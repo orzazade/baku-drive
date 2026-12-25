@@ -1,18 +1,69 @@
-# Baku Drive
+<a href="#the-film"><img src="pictures/top.webp" width="100%" alt="Baku Drive: a red sports car in the streets of Baku, the Crescent, the Heydar Aliyev Center, the Maiden Tower"></a>
 
-Drive a car through the real streets of Baku. Made with Unreal Engine 5.8, free and open source.
+<h1 align="center">Baku Drive</h1>
 
-![The funicular below the Flame Towers](pictures/funicular.jpg)
+<p align="center">
+Drive a car through the real streets of Baku.<br>
+Free and open source, made with Unreal Engine 5.8.
+</p>
 
-The map covers Baku from Bayil to Dernegul and from the bus station to the Olympic Stadium, about 15 by 12 km, and the road to the airport. Streets and houses stand where they stand in the city. Thousands of house walls were copied from street photographs, window by window, and more than a hundred well-known buildings were modelled one by one.
+<p align="center">
+<a href="#play"><img alt="Play on a Mac with an Apple chip" src="https://img.shields.io/badge/Play-Mac%20with%20Apple%20chip-d6431e?style=for-the-badge"></a>
+<a href="LICENSE"><img alt="Code: MIT" src="https://img.shields.io/badge/Code-MIT-2d6c7c?style=for-the-badge"></a>
+<a href="CREDITS.md"><img alt="Models: CC BY 4.0" src="https://img.shields.io/badge/Models-CC%20BY%204.0-2d6c7c?style=for-the-badge"></a>
+<a href="CREDITS.md"><img alt="Map: ODbL" src="https://img.shields.io/badge/Map-ODbL-2d6c7c?style=for-the-badge"></a>
+</p>
 
-| | |
-|---|---|
-| ![A street with shops](pictures/street.jpg) | ![The Music Academy](pictures/music-academy.jpg) |
+<p align="center">
+<a href="#the-film">Film</a> &nbsp;•&nbsp; <a href="#the-city">City</a> &nbsp;•&nbsp; <a href="#on-the-road">On the road</a> &nbsp;•&nbsp; <a href="#play">Play</a> &nbsp;•&nbsp; <a href="#change-it">Change it</a> &nbsp;•&nbsp; <a href="#help">Help</a> &nbsp;•&nbsp; <a href="#azərbaycanca">Azərbaycanca</a>
+</p>
 
-You can drive, drift, crash, knock over lamps and trees, and follow the streets on the small map. There are no people and no night yet, and nothing to win.
+## The film
 
-**Azərbaycanca:** Bakının həqiqi küçələrində maşın sürmək üçün pulsuz oyun. Kodu, xəritəsi və modelləri hamıya açıqdır. Mac kompüterində (Apple çipi ilə) Terminal proqramını açın və [aşağıdakı sətri](#play) yazın. Tanıdığınız küçədə səhv görsəniz, [bizə yazın](https://github.com/orzazade/baku-drive/issues/new?template=street.yml).
+https://github.com/user-attachments/assets/1cbf54db-a8a4-4c38-8546-153213f6af3b
+
+The player starts without sound, so turn it on. For a big screen there is a [full HD copy](https://github.com/orzazade/baku-drive/releases/download/v1/baku-drive-trailer.mp4) (74 MB).
+
+<sub>In-engine footage, filmed with finer settings than the game uses while you play. Music: "Ride The Wind" by [Scott Buckley](https://www.scottbuckley.com.au), shortened, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).</sub>
+
+## The city
+
+The map covers Baku from Bayil to Dernegul and from the bus station to the Olympic Stadium, about 15 by 12 km, and the road to the airport. Thousands of house walls were copied from street photographs, window by window, and more than a hundred well-known buildings were modelled one by one.
+
+<table>
+<tr>
+<td width="50%" align="center"><img src="pictures/funicular.jpg" alt="The funicular climbs to the Flame Towers"><br>Flame Towers and the funicular</td>
+<td width="50%" align="center"><img src="pictures/heydar-aliyev-center.jpg" alt="The white waves of the Heydar Aliyev Center from the air"><br>Heydar Aliyev Center</td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="pictures/old-city.jpg" alt="Roofs, balconies and minarets of the Old City"><br>Old City</td>
+<td width="50%" align="center"><img src="pictures/crescent.jpg" alt="The Crescent hotel with the sun in its arch"><br>The Crescent</td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="pictures/government-house.jpg" alt="Government House in the evening sun"><br>Government House</td>
+<td width="50%" align="center"><img src="pictures/deniz-mall.jpg" alt="Deniz Mall on the boulevard, shaped like a flower"><br>Deniz Mall</td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="pictures/heydar-mosque.jpg" alt="Heydar Mosque with its four minarets"><br>Heydar Mosque</td>
+<td width="50%" align="center"><img src="pictures/maiden-tower.jpg" alt="The Maiden Tower above the roofs of the Old City"><br>Maiden Tower</td>
+</tr>
+</table>
+
+This is all of it. Every line is a road:
+
+![Map of the city in the game, from Bayil to the airport](pictures/map.png)
+
+## On the road
+
+<table>
+<tr>
+<td width="33%" align="center"><img src="pictures/drift.webp" alt="The car slides off the square through a hedge"><br>Slide</td>
+<td width="33%" align="center"><img src="pictures/smash.webp" alt="Street lamps fly as the car hits them"><br>Knock things over</td>
+<td width="33%" align="center"><img src="pictures/hill.webp" alt="The car drives between parked cars on a narrow hill road"><br>Squeeze through</td>
+</tr>
+</table>
+
+Lamps, hedges, benches and young trees break. Other cars drive around you, and the small map shows the streets. There are no people and no night yet, and nothing to win.
 
 ## Play
 
@@ -28,15 +79,15 @@ It downloads about 8 GB, checks the files, puts the game in `~/Applications/Baku
 
 | Key | |
 |---|---|
-| W, S or arrows | gas and brake |
-| A, D | steer: a tap is a small turn, a held key a sharp one |
-| Space | handbrake; with A or D the car drifts |
+| <kbd>W</kbd> <kbd>S</kbd> or arrows | gas and brake |
+| <kbd>A</kbd> <kbd>D</kbd> | steer: a tap is a small turn, a held key a sharp one |
+| <kbd>Space</kbd> | handbrake; with <kbd>A</kbd> or <kbd>D</kbd> the car drifts |
 | Mouse | look round, the wheel brings the camera nearer |
-| Tab | other camera |
-| C | look back |
-| R | back to the road |
-| F11 | whole screen or window |
-| Cmd+Q | end |
+| <kbd>Tab</kbd> | other camera |
+| <kbd>C</kbd> | look back |
+| <kbd>R</kbd> | back to the road |
+| <kbd>F11</kbd> | whole screen or window |
+| <kbd>Cmd</kbd> <kbd>Q</kbd> | end |
 
 ## Change it
 
@@ -71,6 +122,10 @@ To build the whole city from the map you also need [Rust](https://rustup.rs) and
 If you know Baku, you can help without writing code. Drive down a street you know and open an issue: the name of the street, what is wrong, and a photo you took yourself if you have one. Mistakes in the map itself are best corrected in [OpenStreetMap](https://www.openstreetmap.org), where they help everybody.
 
 Please don't send anything taken from Google Maps, Street View or Yandex. Their terms don't allow it.
+
+## Azərbaycanca
+
+Bakının həqiqi küçələrində maşın sürmək üçün pulsuz oyun. Kodu, xəritəsi və modelləri hamıya açıqdır. Mac kompüterində (Apple çipi ilə) Terminal proqramını açın və [yuxarıdakı sətri](#play) yazın. Tanıdığınız küçədə səhv görsəniz, [bizə yazın](https://github.com/orzazade/baku-drive/issues/new?template=street.yml).
 
 ## Licence
 
