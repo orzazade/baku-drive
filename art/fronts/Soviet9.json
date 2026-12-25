@@ -1,0 +1,173 @@
+{
+  "kit": "Soviet9",
+  "bay": 3.0,
+  "ground": 2.8,
+  "floor": 2.8,
+  "floors": [
+    9,
+    9
+  ],
+  "top": 0.68,
+  "out": 0.41,
+  "wall_rgb": [
+    167,
+    165,
+    157
+  ],
+  "far": {
+    "bays": 4,
+    "floors": 4
+  },
+  "pieces": [
+    {
+      "part": "PanelBread",
+      "role": "shop",
+      "weight": 1,
+      "deep": 0.297
+    },
+    {
+      "part": "PanelFlowers",
+      "role": "shop",
+      "weight": 1,
+      "deep": 0.297
+    },
+    {
+      "part": "PanelBooks",
+      "role": "shop",
+      "weight": 1,
+      "deep": 0.297
+    },
+    {
+      "part": "PanelEntry",
+      "role": "door",
+      "weight": 1,
+      "deep": 0.906
+    },
+    {
+      "part": "PanelLowA",
+      "role": "low",
+      "weight": 1,
+      "deep": 0.186
+    },
+    {
+      "part": "PanelLowB",
+      "role": "low",
+      "weight": 1,
+      "deep": 0.186
+    },
+    {
+      "part": "PanelWindowA",
+      "role": "window",
+      "weight": 5,
+      "deep": 0.186
+    },
+    {
+      "part": "PanelWindowB",
+      "role": "window",
+      "weight": 3,
+      "deep": 0.186
+    },
+    {
+      "part": "PanelWindowC",
+      "role": "window",
+      "weight": 4,
+      "deep": 0.186
+    },
+    {
+      "part": "PanelWindowD",
+      "role": "window",
+      "weight": 2,
+      "deep": 0.186
+    },
+    {
+      "part": "PanelWindowE",
+      "role": "window",
+      "weight": 1,
+      "deep": 0.186
+    },
+    {
+      "part": "PanelRibbon",
+      "role": "balcony",
+      "weight": 4,
+      "deep": 1.123
+    },
+    {
+      "part": "PanelZinc",
+      "role": "balcony",
+      "weight": 3,
+      "deep": 1.123
+    },
+    {
+      "part": "PanelWash",
+      "role": "balcony",
+      "weight": 2,
+      "deep": 1.24382
+    },
+    {
+      "part": "PanelOpen",
+      "role": "balcony",
+      "weight": 3,
+      "deep": 1.123
+    },
+    {
+      "part": "PanelVinyl",
+      "role": "balcony",
+      "weight": 4,
+      "deep": 1.123
+    },
+    {
+      "part": "PanelWall",
+      "role": "wall",
+      "weight": 1,
+      "deep": 0.00816
+    },
+    {
+      "part": "PanelCorner",
+      "role": "corner",
+      "weight": 1,
+      "deep": 0.20233
+    },
+    {
+      "part": "PanelCrown",
+      "role": "top",
+      "weight": 1,
+      "deep": 0.287
+    },
+    {
+      "part": "PanelCooler",
+      "role": "hang",
+      "weight": 7,
+      "deep": 0.4292
+    },
+    {
+      "part": "PanelPair",
+      "role": "hang",
+      "weight": 2,
+      "deep": 0.4292
+    },
+    {
+      "part": "PanelDish",
+      "role": "hang",
+      "weight": 3,
+      "deep": 0.87
+    },
+    {
+      "part": "PanelGas",
+      "role": "hang",
+      "weight": 2,
+      "deep": 0.16667
+    },
+    {
+      "part": "PanelCables",
+      "role": "hang",
+      "weight": 2,
+      "deep": 0.193
+    },
+    {
+      "part": "PanelCanopy",
+      "role": "hang",
+      "weight": 1,
+      "deep": 0.683
+    }
+  ]
+}

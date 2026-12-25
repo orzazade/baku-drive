@@ -1,0 +1,155 @@
+[
+  {
+    "name": "Ismailiyya",
+    "lat": 40.36842397,
+    "lon": 49.83381071,
+    "turn": 334.8,
+    "replaces": [
+      153876715
+    ],
+    "clear_m": 0
+  },
+  {
+    "name": "CityHall",
+    "lat": 40.36683487,
+    "lon": 49.83183133,
+    "turn": 285.3,
+    "replaces": [
+      153876698
+    ],
+    "clear_m": 0
+  },
+  {
+    "name": "Philharmonic",
+    "lat": 40.36412698,
+    "lon": 49.83154035,
+    "turn": 297.5,
+    "replaces": [
+      152190848
+    ],
+    "clear_m": 0
+  },
+  {
+    "name": "NizamiMuseum",
+    "lat": 40.3698937,
+    "lon": 49.8364699,
+    "turn": 251.3,
+    "replaces": [
+      2072749
+    ],
+    "clear_m": 0
+  },
+  {
+    "name": "OperaTheatre",
+    "lat": 40.37477985,
+    "lon": 49.84533945,
+    "turn": 156,
+    "replaces": [
+      179120734
+    ],
+    "clear_m": 0
+  },
+  {
+    "name": "DramaTheatre",
+    "lat": 40.37521786,
+    "lon": 49.83095419,
+    "turn": 72,
+    "replaces": [
+      174900796
+    ],
+    "clear_m": 0
+  },
+  {
+    "name": "ShirvanshahPalace",
+    "lat": 40.36620545,
+    "lon": 49.8332096,
+    "turn": 180,
+    "replaces": [
+      1311487140,
+      299450764,
+      299450765,
+      1311487144,
+      1311487151,
+      1311487146
+    ],
+    "clear_m": 0
+  },
+  {
+    "name": "MuhammadMosque",
+    "lat": 40.36539,
+    "lon": 49.83467,
+    "turn": 328.5,
+    "replaces": [],
+    "clear_m": 12,
+    "z": -3.0
+  },
+  {
+    "name": "JumaMosque",
+    "lat": 40.3653969,
+    "lon": 49.83564575,
+    "turn": 104,
+    "replaces": [
+      299418024
+    ],
+    "clear_m": 0
+  },
+  {
+    "name": "SabunchuStation",
+    "lat": 40.37981538,
+    "lon": 49.84801693,
+    "turn": 162,
+    "replaces": [
+      195589273,
+      405712555
+    ],
+    "clear_m": 0
+  },
+  {
+    "name": "StationHall",
+    "lat": 40.380178,
+    "lon": 49.84955719,
+    "turn": 247.1,
+    "replaces": [
+      3983639
+    ],
+    "clear_m": 0
+  },
+  {
+    "name": "TazaPirMosque",
+    "lat": 40.37210325,
+    "lon": 49.82867835,
+    "turn": 354.7,
+    "replaces": [
+      174900792
+    ],
+    "clear_m": 0
+  },
+  {
+    "name": "GuliyevHouse",
+    "lat": 40.37180248,
+    "lon": 49.83092063,
+    "turn": 164.8,
+    "replaces": [
+      9000000001
+    ],
+    "clear_m": 0,
+    "outline": [
+      [
+        40.37168765,
+        49.83087177
+      ],
+      [
+        40.37171827,
+        49.83101895
+      ],
+      [
+        40.3719173,
+        49.8309695
+      ],
+      [
+        40.37188217,
+        49.83082762
+      ]
+    ]
+  }
+]

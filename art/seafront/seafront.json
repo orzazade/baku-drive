@@ -1,0 +1,106 @@
+[
+  {
+    "name": "ParachuteTower",
+    "lat": 40.3685654,
+    "lon": 49.84400475,
+    "turn": 157.0,
+    "replaces": [],
+    "z": -22.9
+  },
+  {
+    "name": "MughamCentre",
+    "lat": 40.36085985,
+    "lon": 49.8349176,
+    "z": -21.3,
+    "turn": 90,
+    "replaces": [
+      152191003
+    ]
+  },
+  {
+    "name": "Carousel",
+    "lat": 40.3698479,
+    "lon": 49.8463456,
+    "turn": 166.6,
+    "replaces": [
+      451796958
+    ]
+  },
+  {
+    "name": "LittleVenice",
+    "lat": 40.3611261,
+    "lon": 49.8357666,
+    "turn": 180,
+    "replaces": [
+      360220302,
+      360220304
+    ]
+  },
+  {
+    "name": "YachtClub",
+    "lat": 40.36200571,
+    "lon": 49.84012749,
+    "turn": 180.0,
+    "replaces": [
+      299177305,
+      299177306
+    ],
+    "z": -24.6
+  },
+  {
+    "name": "FunicularLower",
+    "lat": 40.36025142,
+    "lon": 49.83308886,
+    "turn": 63.87,
+    "replaces": [
+      153134223
+    ],
+    "z": -13.05
+  },
+  {
+    "name": "FunicularUpper",
+    "lat": 40.35847641,
+    "lon": 49.82849573,
+    "turn": 63.87,
+    "replaces": [
+      153134123
+    ],
+    "z": 66.0
+  },
+  {
+    "name": "SeaPort",
+    "lat": 40.3731777,
+    "lon": 49.8569505,
+    "z": -23.0,
+    "turn": 342.45288,
+    "replaces": [
+      25402557
+    ]
+  },
+  {
+    "name": "BahramGur",
+    "lat": 40.3604508,
+    "lon": 49.83364884,
+    "turn": 63.87,
+    "replaces": [],
+    "z": -14.7
+  },
+  {
+    "name": "BayPier",
+    "lat": 40.3652,
+    "lon": 49.8522,
+    "turn": 156.1,
+    "z": -29.0,
+    "replaces": [
+      793956927
+    ]
+  },
+  {
+    "name": "FunicularLine",
+    "lat": 40.3602208,
+    "lon": 49.83300644,
+    "turn": 243.87,
+    "z": -11.75,
+    "replaces": []
+  }
+]

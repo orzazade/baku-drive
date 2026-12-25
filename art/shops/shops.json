@@ -1,0 +1,148 @@
+{
+  "kit": "Shops",
+  "bay": 3.0,
+  "ground": 3.6,
+  "out": 0.41,
+  "pieces": [
+    {
+      "part": "Bread",
+      "role": "shop",
+      "weight": 5,
+      "deep": 1.09,
+      "street": "both"
+    },
+    {
+      "part": "Tea",
+      "role": "shop",
+      "weight": 4,
+      "deep": 1.286,
+      "street": "small"
+    },
+    {
+      "part": "Chemist",
+      "role": "shop",
+      "weight": 6,
+      "deep": 0.91,
+      "street": "both"
+    },
+    {
+      "part": "Money",
+      "role": "shop",
+      "weight": 2,
+      "deep": 0.86,
+      "street": "big"
+    },
+    {
+      "part": "Phone",
+      "role": "shop",
+      "weight": 5,
+      "deep": 0.68,
+      "street": "both"
+    },
+    {
+      "part": "Barber",
+      "role": "shop",
+      "weight": 4,
+      "deep": 0.86,
+      "street": "both"
+    },
+    {
+      "part": "Gold",
+      "role": "shop",
+      "weight": 3,
+      "deep": 0.17,
+      "street": "big"
+    },
+    {
+      "part": "Fruit",
+      "role": "shop",
+      "weight": 5,
+      "deep": 1.36,
+      "street": "small"
+    },
+    {
+      "part": "Butcher",
+      "role": "shop",
+      "weight": 3,
+      "deep": 0.17,
+      "street": "small"
+    },
+    {
+      "part": "Doner",
+      "role": "shop",
+      "weight": 4,
+      "deep": 0.94,
+      "street": "both"
+    },
+    {
+      "part": "Mini",
+      "role": "shop",
+      "weight": 7,
+      "deep": 1.15,
+      "street": "both"
+    },
+    {
+      "part": "Flowers",
+      "role": "shop",
+      "weight": 3,
+      "deep": 1.23,
+      "street": "both"
+    },
+    {
+      "part": "Tailor",
+      "role": "shop",
+      "weight": 3,
+      "deep": 0.86,
+      "street": "small"
+    },
+    {
+      "part": "Books",
+      "role": "shop",
+      "weight": 3,
+      "deep": 0.86,
+      "street": "big"
+    },
+    {
+      "part": "Carpet",
+      "role": "shop",
+      "weight": 2,
+      "deep": 1.04,
+      "street": "both"
+    },
+    {
+      "part": "Tyres",
+      "role": "shop",
+      "weight": 3,
+      "deep": 0.76,
+      "street": "small"
+    },
+    {
+      "part": "Notary",
+      "role": "shop",
+      "weight": 2,
+      "deep": 0.284,
+      "street": "both"
+    },
+    {
+      "part": "Bank",
+      "role": "shop",
+      "weight": 3,
+      "deep": 0.581,
+      "street": "big"
+    },
+    {
+      "part": "Wedding",
+      "role": "shop",
+      "weight": 2,
+      "deep": 0.17,
+      "street": "both"
+    },
+    {
+      "part": "Closed",
+      "role": "shop",
+      "weight": 4,
+      "deep": 0.2434,
+      "street": "small"
+    }
+  ]
+}

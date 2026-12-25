@@ -1,0 +1,11 @@
+[package]
+name = "traffic"
+version = "0.1.0"
+edition = "2021"
+description = "Turns the streets of the city into lanes that cars can follow"
+
+[dependencies]
+serde_json = "1"
+
+[profile.release]
+debug = 1

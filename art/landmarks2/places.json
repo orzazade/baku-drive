@@ -1,0 +1,89 @@
+[
+ {
+  "name": "HeydarMosque",
+  "lat": 40.42927453,
+  "lon": 49.8243691,
+  "turn": 106.531,
+  "replaces": [
+   387570161,
+   387570160
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "HappinessPalace",
+  "lat": 40.3686618,
+  "lon": 49.83169998,
+  "turn": 299.608,
+  "replaces": [
+   387070885,
+   387070884
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "PresidentOffice",
+  "lat": 40.36372031,
+  "lon": 49.83012721,
+  "turn": 109.004,
+  "replaces": [
+   152302601
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "SofazTower",
+  "lat": 40.41492541,
+  "lon": 49.90197628,
+  "turn": 150.4,
+  "replaces": [
+   357399626
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "MirvariCafe",
+  "lat": 40.36767205,
+  "lon": 49.84231514,
+  "turn": 302.3,
+  "replaces": [
+   318180621
+  ],
+  "clear_m": 0,
+  "z": -22.3
+ },
+ {
+  "name": "ShargBazaar",
+  "lat": 40.38712332,
+  "lon": 49.85569953,
+  "turn": 132.364,
+  "replaces": [
+   384863335
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GreenTheatre",
+  "lat": 40.36036481,
+  "lon": 49.83040615,
+  "z": 15.0,
+  "turn": 90.915,
+  "replaces": [
+   280424602
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "HotelTower",
+  "lat": 40.38910092,
+  "lon": 49.86479333,
+  "turn": 36.3,
+  "z": -15.2,
+  "replaces": [
+   249004049,
+   373755972,
+   373755986
+  ],
+  "clear_m": 0
+ }
+]

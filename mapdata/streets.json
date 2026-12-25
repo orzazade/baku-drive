@@ -1,0 +1,2648 @@
+{
+ "made": "2026-12-24",
+ "note": "Colours are judged by eye from photos and set to plain daylight; heights and gaps are estimates. A missing key means not seen.",
+ "source": "Mapillary contributors, CC BY-SA 4.0",
+ "streets": {
+  "Neftchilar Avenue": {
+   "road": "smooth grey asphalt, light wear, very wide (8 or more lanes near Government House)",
+   "paint": "white lane dashes, clear; solid yellow line along the kerb",
+   "kerb": "low, pale grey granite, not painted; about 12 cm",
+   "kerb_rgb": [
+    165,
+    160,
+    150
+   ],
+   "pavement": "granite_grey_large",
+   "stone_cm": "60x40",
+   "pavement_rgb": [
+    140,
+    138,
+    134
+   ],
+   "houses": "stalin_stone",
+   "floors": 5,
+   "wall_rgb": [
+    214,
+    190,
+    145
+   ],
+   "ground": "tall arches, banks, hotel and luxury shops on the city side; park on the sea side",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 10,
+   "lamp_gap_m": 30,
+   "trees": "sea side: leaning pines about 9 m in grass, bare-trunk plane trees at the kerb every 8-10 m; clipped hedge along the park",
+   "edge": "low hedge on the sea side; low sandstone wall at underpasses",
+   "parked": "kerb",
+   "know": "Government House with its arches ahead, dark pines on the sea side and the Flame Towers behind.",
+   "photos": [
+    "202155868179070",
+    "1854908138018244",
+    "1109535152889135"
+   ],
+   "newer": "2018 shows race fences on concrete blocks (about 1 m block, 2.5 m mesh) along the kerb in race season."
+  },
+  "Nizami Street": {
+   "road": "middle part (Fountain Square to Rashid Behbudov side): no cars, dark setts wall to wall. West part, uphill: grey cracked asphalt, two-way. East part: grey asphalt, 4 lanes",
+   "paint": "walking part none; west: white dashes and zebras, pale yellow kerb line; east: double white middle line, zebras",
+   "pavement": "basalt_waves",
+   "stone_cm": "10x10",
+   "pavement_rgb": [
+    72,
+    70,
+    72
+   ],
+   "houses": "tsarist_stone",
+   "floors": 4,
+   "wall_rgb": [
+    205,
+    184,
+    142
+   ],
+   "ground": "shops with big windows and brand signs, black iron railings",
+   "lamp": "black post on a square wood-clad box, one glass lantern on top",
+   "lamp_m": 5,
+   "lamp_gap_m": 20,
+   "trees": "walking part: few, in round stone planters; west: old planes about 14 m; east: thin street trees",
+   "edge": "wooden benches, planters",
+   "parked": "none",
+   "know": "Fish-scale curves of white stone on dark setts between carved stone fronts.",
+   "photos": [
+    "774718539898272",
+    "169097398448083",
+    "2818453651749971",
+    "942447603248032"
+   ],
+   "kerb": "west and east: pink-grey granite, about 15-20 cm; none in the walking part",
+   "kerb_rgb": [
+    158,
+    146,
+    138
+   ]
+  },
+  "Fountains Square": {
+   "road": "no cars",
+   "pavement": "basalt_waves",
+   "stone_cm": "20x10",
+   "pavement_rgb": [
+    82,
+    78,
+    80
+   ],
+   "houses": "stalin_stone",
+   "floors": 5,
+   "wall_rgb": [
+    212,
+    192,
+    150
+   ],
+   "ground": "shops and cafes",
+   "lamp": "grey post with two hanging glass bells at two heights (main square); tapered post with one clear glass cup (west arm)",
+   "lamp_m": 6,
+   "lamp_gap_m": 15,
+   "trees": "plane trees 12-15 m in a row along the houses",
+   "edge": "iron benches; red curved lamp posts along the garden side",
+   "parked": "none",
+   "know": "Big fish-scale curves on the ground, dark on one side and cream on the other, below tall plane trees.",
+   "photos": [
+    "4175530115842993",
+    "2869766016574617",
+    "764037994303558"
+   ],
+   "pavement_note": "basalt_waves: dark setts with cream fish-scale curves on the main square; the west arm by the church is the other way round, cream setts with dark curves (rgb 190,184,170)"
+  },
+  "Samad Vurgun Street": {
+   "road": "grey worn asphalt with long cracks",
+   "paint": "white dashes, faded; yellow line round islands",
+   "kerb": "dark grey stone, about 20 cm, not painted",
+   "kerb_rgb": [
+    95,
+    95,
+    95
+   ],
+   "pavement": "brick_brown",
+   "stone_cm": "20x10",
+   "pavement_rgb": [
+    140,
+    122,
+    108
+   ],
+   "houses": "new_tower",
+   "floors": 14,
+   "wall_rgb": [
+    214,
+    196,
+    160
+   ],
+   "ground": "offices behind fences; clothes shops at the sea end",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 9,
+   "lamp_gap_m": 30,
+   "trees": "leaning pines about 10 m in a wide dry earth middle strip, every 4-6 m; small round shrubs",
+   "edge": "grey steel fence on a stone foot on some plots",
+   "parked": "kerb",
+   "know": "A strip of leaning pines on bare earth down the middle, and the round circus building with its ribbed dome.",
+   "photos": [
+    "317893553175858",
+    "790721881866023",
+    "1923831577780358",
+    "302242194814319"
+   ],
+   "pavement_note": "brick_brown in the north, with a red and green patchwork of small tiles in places; grey setts at the sea end",
+   "houses_note": "new_tower in the north, stalin_stone 4-5 floors at the sea end"
+  },
+  "Nariman Narimanov Avenue": {
+   "road": "smooth mid-grey asphalt",
+   "paint": "white dashes and lane arrows, clear; continuous yellow line along the kerb",
+   "kerb": "dark grey, about 18 cm, not painted",
+   "kerb_rgb": [
+    85,
+    85,
+    85
+   ],
+   "pavement": "check_grey",
+   "stone_cm": "20x20",
+   "pavement_rgb": [
+    175,
+    172,
+    166
+   ],
+   "houses": "stalin_stone",
+   "floors": 7,
+   "wall_rgb": [
+    216,
+    196,
+    152
+   ],
+   "ground": "flats and small shops; many plots are green slopes with walls",
+   "lamp": "north: tall dark curved steel mast, single arm. South: black post, double hanging lamps",
+   "lamp_m": 10,
+   "lamp_gap_m": 30,
+   "trees": "north: young thin maples 5-6 m every 8 m in grass; south: cypress and pine",
+   "edge": "low sandstone wall, about 1 m",
+   "parked": "kerb",
+   "know": "The giant dark Narimanov statue on the hill and long views over the city.",
+   "photos": [
+    "184888676826878",
+    "615399834768049",
+    "212657410433261"
+   ],
+   "newer": "2015 shows a dusty road with metal building fences at 40.3772,49.8239; since 2019 it is a park with new pavement.",
+   "pavement_note": "check_grey: small light and dark grey squares in a chessboard (north, by the park); limestone-coloured slabs near the statue"
+  },
+  "Mehdi Huseyn Street": {
+   "road": "mid-grey asphalt with cracks; the open square by the tower base is grey setts",
+   "paint": "white lines and arrows, thick worn yellow zigzag island marks at the junction",
+   "kerb": "pale stone, about 20 cm, yellow line beside it",
+   "kerb_rgb": [
+    170,
+    160,
+    140
+   ],
+   "houses": "other",
+   "ground": "hill park, walls and steps; big stone tower on the west side (wrapped in 2019)",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 9,
+   "trees": "broad round trees about 8 m, olives and shrubs on the slope",
+   "edge": "low stone wall on the downhill side",
+   "parked": "kerb",
+   "know": "A wide open junction on the hill, where setts meet asphalt and the town lies below.",
+   "photos": [
+    "214370530240847",
+    "797493807804049"
+   ]
+  },
+  "Azerbaijan Avenue": {
+   "road": "grey asphalt, dusty in 2015; dark and smooth in 2019; 5-6 lanes",
+   "paint": "white dashes and arrows, clear; pale yellow line along the kerb",
+   "kerb": "grey granite, about 15 cm, not painted",
+   "kerb_rgb": [
+    160,
+    155,
+    145
+   ],
+   "pavement": "granite_grey_large",
+   "stone_cm": "60x60",
+   "pavement_rgb": [
+    130,
+    132,
+    138
+   ],
+   "houses": "stalin_stone",
+   "floors": 6,
+   "wall_rgb": [
+    196,
+    184,
+    158
+   ],
+   "ground": "banks and chemists behind heavy stone blocks cut in pyramids",
+   "lamp": "black iron post with gold bands and flower baskets, double globes",
+   "lamp_m": 8,
+   "lamp_gap_m": 30,
+   "trees": "plane trees about 12 m in square earth pits every 8-10 m; tall cypresses in the park",
+   "edge": "silver urn bins; black iron railing on the west side in the north part",
+   "parked": "none",
+   "know": "A long straight gap between two high rows of honey stone houses, with a diamond-cut stone corner at the south end.",
+   "photos": [
+    "272324884554278",
+    "314108283754438",
+    "1268617616869633"
+   ],
+   "pavement_note": "granite_grey_large in the south, small grey bricks in the north"
+  },
+  "Azadlig Avenue": {
+   "road": "mid-grey asphalt, some wear",
+   "paint": "white dashes, faded; white line for the bus lane on the right",
+   "kerb": "grey stone, about 15 cm",
+   "kerb_rgb": [
+    150,
+    146,
+    138
+   ],
+   "houses": "stalin_stone",
+   "floors": 5,
+   "wall_rgb": [
+    206,
+    186,
+    146
+   ],
+   "ground": "clothes, perfume and gift shops with dark signs",
+   "lamp": "black post, double hanging bell lamps",
+   "lamp_m": 9,
+   "lamp_gap_m": 30,
+   "trees": "big plane trees 12-15 m; also pruned trees and pines 7-10 m right at the kerb every 6-8 m",
+   "edge": "black iron railing with circles at the corner",
+   "parked": "kerb",
+   "know": "A sand-coloured Moorish building with yellow pointed arches, the 28 Mall corner tower and a tunnel of plane trees.",
+   "photos": [
+    "1288001669776472",
+    "1248652980363588",
+    "1240946586319959"
+   ],
+   "pavement": "brick_brown",
+   "stone_cm": "20x10",
+   "pavement_rgb": [
+    150,
+    142,
+    132
+   ],
+   "newer": "2025 shows the finished 28 Mall and tidy lane paint.",
+   "pavement_note": "brick_brown: grey-brown bricks with some darker ones, dusty"
+  },
+  "28 May Street": {
+   "road": "grey worn asphalt, about 5 lanes",
+   "paint": "white dashes; yellow broken line along the park kerb",
+   "kerb": "very low, grey granite, about 8 cm",
+   "kerb_rgb": [
+    165,
+    162,
+    155
+   ],
+   "pavement": "granite_grey_large",
+   "stone_cm": "60x60",
+   "pavement_rgb": [
+    150,
+    146,
+    138
+   ],
+   "houses": "tsarist_stone",
+   "floors": 2,
+   "wall_rgb": [
+    200,
+    180,
+    138
+   ],
+   "ground": "a long row of small shops: phones, banks, chemist, bright signs, white shutters",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 10,
+   "lamp_gap_m": 30,
+   "trees": "park side: plane trees and pines 8-15 m, clipped hedges 60 cm",
+   "edge": "hedge",
+   "parked": "kerb",
+   "know": "A low two-floor stone row with arched windows looks across at a dark park.",
+   "photos": [
+    "814287772515583",
+    "147580080587229",
+    "156859519702557"
+   ]
+  },
+  "Uzeyir Hajibeyli Street": {
+   "road": "mid-grey asphalt, 3-4 lanes one way",
+   "paint": "white dashes and zebras; yellow line at the kerb",
+   "kerb": "grey stone, about 15 cm",
+   "kerb_rgb": [
+    150,
+    146,
+    138
+   ],
+   "pavement": "granite_grey_large",
+   "stone_cm": "60x40",
+   "pavement_rgb": [
+    135,
+    133,
+    130
+   ],
+   "houses": "glass",
+   "floors": 5,
+   "wall_rgb": [
+    196,
+    186,
+    168
+   ],
+   "ground": "east: bank and fashion shops, pale stone base under blue glass towers; west: older 4-5 floor yellow stone",
+   "lamp": "dark post, double hanging bell lamps",
+   "lamp_m": 9,
+   "lamp_gap_m": 30,
+   "trees": "pruned plane trees and spruces 8-15 m in a strip on the north side",
+   "edge": "wide strip with shrubs",
+   "parked": "kerb",
+   "know": "Blue glass Port Baku towers standing on a pale stone base.",
+   "photos": [
+    "195826409052554",
+    "212968016941743",
+    "837364583535488"
+   ]
+  },
+  "Dilara Aliyeva Street": {
+   "road": "grey asphalt, worn, wide junctions",
+   "paint": "white dashes; yellow line at the kerb by the park",
+   "kerb": "grey stone, about 12 cm",
+   "kerb_rgb": [
+    155,
+    150,
+    142
+   ],
+   "pavement": "granite_grey_large",
+   "stone_cm": "60x60",
+   "pavement_rgb": [
+    168,
+    164,
+    154
+   ],
+   "houses": "soviet_5",
+   "floors": 5,
+   "wall_rgb": [
+    196,
+    170,
+    120
+   ],
+   "ground": "small shops, kiosks",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 10,
+   "lamp_gap_m": 30,
+   "trees": "bent old trees about 8 m in a grass strip; dark pines and planes in the park, 12-15 m",
+   "edge": "low clipped hedge",
+   "parked": "kerb",
+   "know": "A long yellow five-floor block with laundry balconies facing a big dark park.",
+   "photos": [
+    "335525147915154",
+    "157906042930378",
+    "766163180769671"
+   ],
+   "pavement_note": "granite_grey_large by the park, brick_brown in blocks opposite"
+  },
+  "Denizkenari Street": {
+   "road": "smooth dark grey asphalt, 5-6 lanes, wide curve round a grass island (Azneft square)",
+   "paint": "white dashes, clear; yellow line at the kerb",
+   "kerb": "very low, grey stone, about 8 cm",
+   "kerb_rgb": [
+    160,
+    155,
+    148
+   ],
+   "pavement": "granite_grey_large",
+   "stone_cm": "40x40",
+   "pavement_rgb": [
+    172,
+    166,
+    158
+   ],
+   "houses": "other",
+   "floors": 8,
+   "wall_rgb": [
+    204,
+    190,
+    158
+   ],
+   "ground": "hotel arcade of tall round arches",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 10,
+   "lamp_gap_m": 30,
+   "trees": "umbrella pines about 10 m, blue spruces, cone-cut cypresses; clipped green columns",
+   "edge": "black and cream round barrel bins",
+   "parked": "none",
+   "know": "The big sandstone hotel with a green copper roof, and the huge flag above the pines.",
+   "photos": [
+    "465019534566233",
+    "1113032312534185",
+    "139079471573865"
+   ],
+   "pavement_note": "granite_grey_large with thin rust-red bands"
+  },
+  "Shamil Azizbeyov Street": {
+   "road": "patched grey asphalt, dusty edges, potholes, climbs a hill",
+   "paint": "none",
+   "kerb": "broken low concrete, about 8 cm, often missing",
+   "kerb_rgb": [
+    150,
+    142,
+    128
+   ],
+   "pavement": "asphalt",
+   "pavement_rgb": [
+    125,
+    120,
+    112
+   ],
+   "houses": "tsarist_stone",
+   "floors": 3,
+   "wall_rgb": [
+    186,
+    162,
+    124
+   ],
+   "ground": "flats with barred windows, iron doors, few shops",
+   "lamp": "wooden or steel pole with wires and one small lamp",
+   "lamp_m": 8,
+   "trees": "a few tall bare trees at the walls, vines over yards",
+   "edge": "old plastered stone walls 1.5 m, metal sheet building fence",
+   "parked": "kerb",
+   "know": "Old balconies with washing, wires across the road and cars nose to tail on both sides.",
+   "photos": [
+    "2648987032058854",
+    "489085018967306",
+    "300178571823619"
+   ]
+  },
+  "Suleyman Rahimov Street": {
+   "road": "grey asphalt, some wear",
+   "paint": "white zebras, worn; yellow line at the kerb",
+   "kerb": "grey and white stone, about 15 cm",
+   "kerb_rgb": [
+    170,
+    166,
+    158
+   ],
+   "pavement": "setts",
+   "stone_cm": "20x10",
+   "pavement_rgb": [
+    128,
+    128,
+    130
+   ],
+   "houses": "stalin_stone",
+   "floors": 4,
+   "wall_rgb": [
+    196,
+    176,
+    138
+   ],
+   "ground": "clothes and gift shops, flower beds on slope",
+   "lamp": "black post, double lantern",
+   "lamp_m": 7,
+   "trees": "plane trees 10-12 m, pines on a grass slope",
+   "edge": "low stone steps",
+   "parked": "kerb",
+   "know": "A Moorish stone hall with pointed windows on the corner of the busy shopping crossing.",
+   "photos": [
+    "516618519339083",
+    "312510260241460",
+    "1725650937623231"
+   ],
+   "pavement_note": "setts: grey concrete bricks in rows"
+  },
+  "Mirzaagha Aliyev Street": {
+   "road": "grey asphalt, smooth",
+   "paint": "white zebras, yellow line by the kerb",
+   "kerb": "pale grey granite, about 15 cm; old broken limestone in places",
+   "kerb_rgb": [
+    165,
+    162,
+    155
+   ],
+   "pavement": "setts",
+   "stone_cm": "20x10",
+   "pavement_rgb": [
+    140,
+    142,
+    146
+   ],
+   "houses": "tsarist_stone",
+   "floors": 4,
+   "wall_rgb": [
+    212,
+    192,
+    150
+   ],
+   "ground": "chemist, phone shops, basement clubs; pink stone foot 1 m",
+   "lamp": "black post with gold bands, double lamps",
+   "lamp_m": 8,
+   "trees": "spruces and plane trees by the square",
+   "edge": "marble balustrade round the square",
+   "parked": "kerb",
+   "know": "A narrow gap between carved stone houses opposite a square with a marble balustrade.",
+   "photos": [
+    "452534716031003",
+    "772584736786094"
+   ],
+   "pavement_note": "setts: grey bricks in rows"
+  },
+  "Mirzagha Aliyev": {
+   "road": "grey asphalt, smooth",
+   "paint": "white zebras, yellow line by the kerb",
+   "kerb": "pale grey granite, about 15 cm; old broken limestone in places",
+   "kerb_rgb": [
+    165,
+    162,
+    155
+   ],
+   "pavement": "setts",
+   "stone_cm": "20x10",
+   "pavement_rgb": [
+    140,
+    142,
+    146
+   ],
+   "houses": "tsarist_stone",
+   "floors": 4,
+   "wall_rgb": [
+    212,
+    192,
+    150
+   ],
+   "ground": "chemist, phone shops, basement clubs; pink stone foot 1 m",
+   "lamp": "black post with gold bands, double lamps",
+   "lamp_m": 8,
+   "trees": "spruces and plane trees by the square",
+   "edge": "marble balustrade round the square",
+   "parked": "kerb",
+   "know": "A narrow gap between carved stone houses opposite a square with a marble balustrade.",
+   "photos": [
+    "452534716031003",
+    "772584736786094"
+   ],
+   "pavement_note": "setts: grey bricks in rows"
+  },
+  "Mirzagha Aliyev Street": {
+   "road": "grey asphalt, smooth",
+   "paint": "white zebras, yellow line by the kerb",
+   "kerb": "pale grey granite, about 15 cm; old broken limestone in places",
+   "kerb_rgb": [
+    165,
+    162,
+    155
+   ],
+   "pavement": "setts",
+   "stone_cm": "20x10",
+   "pavement_rgb": [
+    140,
+    142,
+    146
+   ],
+   "houses": "tsarist_stone",
+   "floors": 4,
+   "wall_rgb": [
+    212,
+    192,
+    150
+   ],
+   "ground": "chemist, phone shops, basement clubs; pink stone foot 1 m",
+   "lamp": "black post with gold bands, double lamps",
+   "lamp_m": 8,
+   "trees": "spruces and plane trees by the square",
+   "edge": "marble balustrade round the square",
+   "parked": "kerb",
+   "know": "A narrow gap between carved stone houses opposite a square with a marble balustrade.",
+   "photos": [
+    "452534716031003",
+    "772584736786094"
+   ],
+   "pavement_note": "setts: grey bricks in rows"
+  },
+  "Bulbul Avenue": {
+   "road": "grey asphalt, smooth",
+   "paint": "white dashes and arrows, clear; yellow line at the kerb",
+   "kerb": "grey granite, low, about 10 cm",
+   "kerb_rgb": [
+    150,
+    148,
+    144
+   ],
+   "pavement": "brick_mixed",
+   "stone_cm": "24x12",
+   "pavement_rgb": [
+    125,
+    118,
+    108
+   ],
+   "houses": "tsarist_stone",
+   "floors": 4,
+   "wall_rgb": [
+    200,
+    178,
+    136
+   ],
+   "ground": "chemist, phone shops, clothes, green neon crosses",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 9,
+   "lamp_gap_m": 25,
+   "trees": "old dark-trunk trees and planes 8-12 m in small earth squares or a grass strip",
+   "edge": "octagonal concrete tubs with bushes",
+   "parked": "kerb",
+   "know": "Mixed grey and tan bricks underfoot, and the white ribbed circus-like hall at the top end.",
+   "photos": [
+    "2555870334720879",
+    "487229729256068",
+    "250982946711961"
+   ],
+   "pavement_note": "brick_mixed: grey, dark grey and tan bricks mixed"
+  },
+  "Salatyn Asgarova Street": {
+   "road": "grey patched asphalt, broken at the edge",
+   "paint": "white dashes, faded; often none",
+   "kerb": "new parts pale granite 10 cm, old parts none",
+   "kerb_rgb": [
+    170,
+    172,
+    178
+   ],
+   "pavement": "brick_dark",
+   "stone_cm": "20x10",
+   "pavement_rgb": [
+    95,
+    92,
+    92
+   ],
+   "houses": "yard_low",
+   "floors": 1,
+   "wall_rgb": [
+    188,
+    162,
+    118
+   ],
+   "ground": "old one-floor stone rows with roller shutters, small awnings, dishes on roofs",
+   "lamp": "thin grey steel pole, single arm",
+   "lamp_m": 8,
+   "lamp_gap_m": 30,
+   "trees": "near Rashid Behbudov: big planes and thin new trees in iron cages; east: almost none",
+   "edge": "low stone wall and steps at level changes",
+   "parked": "kerb",
+   "know": "Worn one-floor stone rows with satellite dishes, and brand-new towers right behind them.",
+   "photos": [
+    "1136573578322825",
+    "2656547877970767",
+    "571828557116000"
+   ],
+   "newer": "2025 shows new 15-20 floor towers and a dark glass building among the old rows.",
+   "pavement_note": "brick_dark on new parts east of Azadlig; parquet_red (red-brown bricks 20x10, straight rows) near Rashid Behbudov; bare asphalt elsewhere"
+  },
+  "Fuzuli Street": {
+   "road": "smooth mid-grey asphalt with square patches, 3 or more lanes each way",
+   "paint": "white lines and dashes, clear; yellow striped islands with white edges",
+   "kerb": "grey stone, about 15 cm; pale yellow line beside it",
+   "kerb_rgb": [
+    150,
+    146,
+    138
+   ],
+   "houses": "stalin_stone",
+   "floors": 6,
+   "wall_rgb": [
+    208,
+    188,
+    148
+   ],
+   "ground": "chemist, shops; a theatre with tall columns",
+   "lamp": "black post with double hanging lamps in the middle, grey curved single-arm mast at the side",
+   "lamp_m": 10,
+   "lamp_gap_m": 30,
+   "trees": "clipped hedge about 1 m on the middle strip; olives by the houses; planes by 2025",
+   "edge": "hedge",
+   "parked": "kerb",
+   "know": "The theatre with tall columns, the big statue in front and the corner house with a silver dome.",
+   "photos": [
+    "162365899159735",
+    "401540587475073",
+    "1507107787381984"
+   ],
+   "newer": "2025: a tall hedge and grown trees fill the middle strip."
+  },
+  "Bashir Safaroglu Street": {
+   "road": "dark asphalt, narrow",
+   "paint": "bright solid yellow line along the kerb, no middle line",
+   "kerb": "grey granite, about 20 cm",
+   "kerb_rgb": [
+    150,
+    148,
+    145
+   ],
+   "pavement": "setts",
+   "stone_cm": "20x10",
+   "pavement_rgb": [
+    120,
+    120,
+    122
+   ],
+   "houses": "tsarist_stone",
+   "floors": 3,
+   "wall_rgb": [
+    190,
+    166,
+    122
+   ],
+   "ground": "wedding dress shops, offices, basements with bars; yellow gas pipes on walls",
+   "lamp": "black post, double hanging lamps",
+   "lamp_m": 7,
+   "trees": "thin bent trees 7-9 m, small round-cut trees",
+   "edge": "entrance barriers",
+   "parked": "kerb",
+   "know": "Narrow street between brown and cream carved stone, wedding dresses in the corner window.",
+   "photos": [
+    "519762335685196",
+    "455525188874596",
+    "739600943402180"
+   ],
+   "pavement_note": "setts: small grey bricks"
+  },
+  "Abdulla Shaig Street": {
+   "road": "smooth grey asphalt, 5-6 lanes, long slope",
+   "paint": "white dashes and arrows, clear; pale yellow kerb line, dusty",
+   "kerb": "pale grey concrete, about 15 cm",
+   "kerb_rgb": [
+    180,
+    176,
+    166
+   ],
+   "pavement": "check_grey",
+   "stone_cm": "20x20",
+   "pavement_rgb": [
+    186,
+    182,
+    174
+   ],
+   "houses": "other",
+   "ground": "grass slopes on one side, low houses with small shops on the other; long white 9-16 floor blocks on the hill",
+   "lamp": "dark tapered steel mast, slightly curved, single arm",
+   "lamp_m": 11,
+   "lamp_gap_m": 35,
+   "trees": "young trees 5-8 m on grass, every 8-10 m",
+   "edge": "none; a footbridge crosses",
+   "parked": "none",
+   "know": "Wide road between lawns, a footbridge and the long white slab block above.",
+   "photos": [
+    "175590661121313",
+    "370164671098777",
+    "616238468017329"
+   ],
+   "newer": "2025: the young trees are now 8-10 m."
+  },
+  "Inshaatchilar Avenue": {
+   "road": "dark grey asphalt, light cracks, 3 lanes each way",
+   "paint": "double solid white middle line, white dashes, all clear; yellow line at the kerb and yellow bus-stop zigzag",
+   "kerb": "pale concrete, about 15 cm, not painted",
+   "kerb_rgb": [
+    190,
+    182,
+    164
+   ],
+   "houses": "stalin_stone",
+   "floors": 6,
+   "wall_rgb": [
+    226,
+    208,
+    168
+   ],
+   "ground": "shops in pointed stone arches",
+   "lamp": "black post with double hanging lamps on one side, tall grey single-arm mast on the other",
+   "lamp_m": 10,
+   "lamp_gap_m": 30,
+   "trees": "full green rows both sides, 10-14 m, planes and pagoda trees every 8 m",
+   "edge": "clipped hedge 60 cm in a planted strip",
+   "parked": "kerb",
+   "know": "Cream six-floor houses with pointed arches behind two thick rows of trees, and a red banner across the road.",
+   "photos": [
+    "816889035893656",
+    "195830825719645",
+    "1897712060392226"
+   ]
+  },
+  "Murtuza Mukhtarov Street": {
+   "road": "not seen well: grey asphalt",
+   "kerb": "low stone",
+   "houses": "tsarist_stone",
+   "floors": 2,
+   "wall_rgb": [
+    190,
+    166,
+    124
+   ],
+   "ground": "small shop, flats",
+   "trees": "street trees further down, about 8 m",
+   "parked": "kerb",
+   "know": "Carved two-floor corner houses with wood-lined balconies just off upper Nizami.",
+   "photos": [
+    "177867414193833"
+   ]
+  },
+  "Khagani Street": {
+   "road": "pale grey worn asphalt, dusty",
+   "paint": "white zebras near Azadlig; yellow line at the kerb there",
+   "kerb": "grey stone, very low, about 8 cm, not painted by the park; about 15 cm with white paint near Azadlig",
+   "kerb_rgb": [
+    165,
+    160,
+    150
+   ],
+   "pavement": "diamond_grey",
+   "stone_cm": "25x25",
+   "pavement_rgb": [
+    158,
+    155,
+    148
+   ],
+   "houses": "tsarist_stone",
+   "floors": 3,
+   "wall_rgb": [
+    222,
+    204,
+    168
+   ],
+   "ground": "shops, chemist, arched doors",
+   "lamp": "grey steel pole with hanging clear glass cups on short arms (park side); black post (house side)",
+   "lamp_m": 6,
+   "trees": "one row of bent old trees in square pits every 6 m; tall dark cypresses in the sunk park",
+   "edge": "low yellow stone wall round the park, 0.6 m outside",
+   "parked": "kerb",
+   "know": "You look down over a low yellow wall into a sunk park with pink brick paths.",
+   "photos": [
+    "206949527659305",
+    "465928504643012",
+    "934757743983252"
+   ],
+   "pavement_note": "diamond_grey: grey square slabs laid as diamonds"
+  },
+  "Rashid Behbudov Street": {
+   "road": "grey asphalt, light wear",
+   "paint": "white dashes, faded",
+   "kerb": "low grey stone, about 10 cm",
+   "kerb_rgb": [
+    150,
+    146,
+    138
+   ],
+   "pavement": "granite_grey_large",
+   "stone_cm": "60x30",
+   "pavement_rgb": [
+    128,
+    130,
+    132
+   ],
+   "houses": "tsarist_stone",
+   "floors": 4,
+   "wall_rgb": [
+    205,
+    184,
+    142
+   ],
+   "ground": "offices and banks at the sea end; clothes shops at the north end",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 9,
+   "lamp_gap_m": 30,
+   "trees": "pruned trees, trunks painted white, 6-8 m; big old plane trees at the north end",
+   "edge": "short round steel bollards",
+   "parked": "kerb",
+   "know": "Long honey-stone palace fronts at the sea end; north, crooked houses with glazed wood balconies face a red brick block.",
+   "photos": [
+    "303099868100769",
+    "474851046954651",
+    "325052812368609"
+   ],
+   "houses_note": "tsarist_stone at the sea end, new_tower (12 floors, red brick) at the north end"
+  },
+  "Parlament Avenue": {
+   "road": "smooth dark grey asphalt, long cracks, roundabout with a grass disc",
+   "paint": "white dashes, white give-way triangles, yellow striped islands, all clear",
+   "kerb": "pale granite with a slanted face, about 20 cm on the roundabout, yellow line round it",
+   "kerb_rgb": [
+    195,
+    188,
+    175
+   ],
+   "houses": "glass",
+   "floors": 30,
+   "wall_rgb": [
+    96,
+    130,
+    145
+   ],
+   "ground": "hotel entrance with a white canopy",
+   "lamp": "black post, double hanging lamps",
+   "lamp_m": 9,
+   "trees": "olives and pines 5-7 m along the park",
+   "edge": "low walls",
+   "parked": "none",
+   "know": "The Flame Towers right beside the road, the grey parliament block and two thin minarets.",
+   "photos": [
+    "1906045776244734",
+    "328839725295634",
+    "3021508621414042"
+   ]
+  },
+  "Zarifa Aliyeva Street": {
+   "road": "smooth grey asphalt, 4 lanes",
+   "paint": "white lines, arrows and zebra; yellow line at the kerb",
+   "kerb": "pink-grey stone, about 15 cm",
+   "kerb_rgb": [
+    165,
+    150,
+    142
+   ],
+   "pavement": "brick_brown",
+   "stone_cm": "20x10",
+   "pavement_rgb": [
+    148,
+    132,
+    120
+   ],
+   "houses": "stalin_stone",
+   "floors": 5,
+   "wall_rgb": [
+    202,
+    184,
+    146
+   ],
+   "ground": "luxury clothes shops, dark signs, awnings",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 9,
+   "lamp_gap_m": 30,
+   "trees": "plane trees 12 m in a grass strip every 5-6 m, leaning over the road",
+   "edge": "grass strip 1.5 m",
+   "parked": "kerb",
+   "know": "A long tilted row of plane trees between carved shops and a yellow palace with tall columns.",
+   "photos": [
+    "483402303097147",
+    "908832623229765",
+    "456447205583731"
+   ],
+   "newer": "2018 shows race fences on concrete blocks on both kerbs.",
+   "pavement_note": "brick_brown: worn brown-grey bricks"
+  },
+  "Yusif Safarov Street": {
+   "road": "grey asphalt, 4-6 lanes, long crack lines",
+   "paint": "white dashes; yellow line at the kerb on the park side",
+   "kerb": "grey granite, about 15 cm; older one dark",
+   "kerb_rgb": [
+    150,
+    146,
+    140
+   ],
+   "pavement": "granite_grey_large",
+   "stone_cm": "60x60",
+   "pavement_rgb": [
+    165,
+    155,
+    142
+   ],
+   "houses": "other",
+   "floors": 7,
+   "wall_rgb": [
+    150,
+    118,
+    100
+   ],
+   "ground": "office block of brown polished stone with green glass on columns",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 11,
+   "lamp_gap_m": 35,
+   "trees": "pines 7-9 m, single tall one",
+   "edge": "building fence with city pictures (2014-2015)",
+   "parked": "none",
+   "know": "A very wide road between blue glass office blocks and a long sandstone wall, brown stone office at the south junction.",
+   "photos": [
+    "2222108241257291",
+    "968038020402357",
+    "210584980576113",
+    "322726529459732"
+   ],
+   "newer": "2018: a pale middle pavement strip has been laid."
+  },
+  "Rasul Rza Street": {
+   "road": "grey asphalt, narrow",
+   "paint": "white zebra; yellow line at the kerb",
+   "kerb": "pink-grey granite, about 15 cm",
+   "kerb_rgb": [
+    170,
+    160,
+    155
+   ],
+   "pavement": "setts",
+   "stone_cm": "20x10",
+   "pavement_rgb": [
+    150,
+    146,
+    142
+   ],
+   "houses": "tsarist_stone",
+   "floors": 5,
+   "wall_rgb": [
+    218,
+    198,
+    158
+   ],
+   "ground": "luxury brands behind heavy cut-stone arches",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 8,
+   "lamp_gap_m": 25,
+   "trees": "plane trees 8-10 m in iron grids flush with the ground, every 8 m",
+   "edge": "round advert columns, phone booths",
+   "parked": "kerb",
+   "know": "Rich carved shop fronts at the sea end, with trees growing out of iron grids.",
+   "photos": [
+    "175905387720998",
+    "3887990001295285",
+    "477282887053518"
+   ],
+   "pavement_note": "setts: pale grey bricks"
+  },
+  "Tolstoy Street": {
+   "road": "grey patched asphalt, one long repaired trench, one lane",
+   "paint": "none",
+   "kerb": "broken stone, about 10-15 cm",
+   "kerb_rgb": [
+    150,
+    142,
+    128
+   ],
+   "pavement": "asphalt",
+   "pavement_rgb": [
+    140,
+    130,
+    115
+   ],
+   "houses": "tsarist_stone",
+   "floors": 3,
+   "wall_rgb": [
+    196,
+    168,
+    122
+   ],
+   "ground": "pubs, tea house, shut iron shutters",
+   "trees": "almost none",
+   "edge": "printed building fence, concrete blocks, steel bins on wheels",
+   "parked": "pavement",
+   "know": "A tight stone canyon with balconies overhead and building fences on one side.",
+   "photos": [
+    "996020217596541",
+    "464861288102562",
+    "187356853212595"
+   ]
+  },
+  "Shamsi Badalbeyli Street": {
+   "road": "smooth dark asphalt, 3-4 lanes each way, new",
+   "paint": "bright white dashes; pale yellow kerb line",
+   "kerb": "grey stone, about 15 cm",
+   "kerb_rgb": [
+    150,
+    146,
+    138
+   ],
+   "pavement": "limestone",
+   "stone_cm": "40x20",
+   "pavement_rgb": [
+    200,
+    188,
+    166
+   ],
+   "houses": "new_tower",
+   "floors": 16,
+   "wall_rgb": [
+    222,
+    214,
+    196
+   ],
+   "ground": "park with pools and cafes on one side, old stone houses on the other",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps and flower baskets",
+   "lamp_m": 10,
+   "lamp_gap_m": 30,
+   "trees": "palms and small trees; grass strip",
+   "edge": "black iron railing with climbing plants, 1 m",
+   "parked": "none",
+   "know": "White zigzag concrete arches of the cafe in the park, and a white tower with blue glass.",
+   "photos": [
+    "378072636882984",
+    "155349579863895",
+    "464941041253599"
+   ],
+   "newer": "In 2015 the north edge was still bare mud next to old houses (photo 40.3754,49.8344).",
+   "pavement_note": "limestone: cream concrete slabs with a grey granite band"
+  },
+  "Suleyman Alasgarov Street": {
+   "road": "fresh black asphalt, narrow",
+   "paint": "bright solid yellow line along the kerb, no middle line",
+   "kerb": "grey granite, about 20 cm, not painted",
+   "kerb_rgb": [
+    150,
+    148,
+    145
+   ],
+   "pavement": "setts",
+   "stone_cm": "20x10",
+   "pavement_rgb": [
+    120,
+    120,
+    122
+   ],
+   "houses": "tsarist_stone",
+   "floors": 3,
+   "wall_rgb": [
+    190,
+    166,
+    122
+   ],
+   "ground": "offices, wedding dress shop, barred cellar windows; yellow gas pipes on the walls",
+   "trees": "thin bent trees 7-9 m",
+   "edge": "barriers at an entrance",
+   "parked": "kerb",
+   "know": "Brown carved stone, black road and a thick yellow line that bends with the kerb.",
+   "photos": [
+    "389842599026861",
+    "1693561950844806"
+   ],
+   "pavement_note": "setts: small grey bricks"
+  },
+  "Niyazi Street": {
+   "road": "smooth dark asphalt since 2019; grey setts 20x15 cm wall to wall in 2015",
+   "paint": "double white middle line, bold solid yellow line at the kerb",
+   "kerb": "flat, almost none, about 5 cm, grey granite",
+   "kerb_rgb": [
+    175,
+    168,
+    158
+   ],
+   "pavement": "granite_grey_large",
+   "stone_cm": "60x60",
+   "pavement_rgb": [
+    178,
+    168,
+    154
+   ],
+   "houses": "other",
+   "floors": 4,
+   "wall_rgb": [
+    212,
+    196,
+    158
+   ],
+   "ground": "museum and palace fronts with fences; no shops",
+   "lamp": "black post with gold bands and flower baskets, double lamps",
+   "lamp_m": 8,
+   "lamp_gap_m": 30,
+   "trees": "olives, pines and planes over the wall, 8-10 m",
+   "edge": "rough yellow stone wall with a smooth top and stone vases, 0.8-1.5 m",
+   "parked": "kerb",
+   "know": "A curved hill road beside a rough yellow garden wall, with the yellow Philharmonic on top.",
+   "photos": [
+    "846641459276545",
+    "127542129362205",
+    "321348546053298"
+   ],
+   "newer": "Setts in the 2015 photos, asphalt in the 2019 photos."
+  },
+  "Istiglaliyyat Street": {
+   "road": "smooth dark grey asphalt, 2 lanes each way",
+   "paint": "double white middle line, white dashes, bold yellow line at the kerb, all clear",
+   "kerb": "flat, about 5 cm, grey granite",
+   "kerb_rgb": [
+    178,
+    170,
+    160
+   ],
+   "pavement": "granite_grey_large",
+   "stone_cm": "80x60",
+   "pavement_rgb": [
+    176,
+    166,
+    154
+   ],
+   "houses": "tsarist_stone",
+   "floors": 5,
+   "wall_rgb": [
+    200,
+    186,
+    152
+   ],
+   "ground": "optician, offices, few shops; one pink house (rgb 226,160,165) with dark red wood balconies",
+   "lamp": "black post, double globes",
+   "lamp_m": 8,
+   "lamp_gap_m": 30,
+   "trees": "round chestnut-like trees 8 m in a grass strip; small clipped orange-like trees on the house side; palms",
+   "edge": "low grass strip",
+   "parked": "kerb",
+   "know": "The pink house with carved wood balconies opposite the yellow and white Philharmonic.",
+   "photos": [
+    "552457752443443",
+    "179780347327582",
+    "489390458878679"
+   ]
+  },
+  "İstiqlaliyyət küçəsi": {
+   "road": "smooth dark grey asphalt, 2 lanes each way",
+   "paint": "double white middle line, white dashes, bold yellow line at the kerb, all clear",
+   "kerb": "flat, about 5 cm, grey granite",
+   "kerb_rgb": [
+    178,
+    170,
+    160
+   ],
+   "pavement": "granite_grey_large",
+   "stone_cm": "80x60",
+   "pavement_rgb": [
+    176,
+    166,
+    154
+   ],
+   "houses": "tsarist_stone",
+   "floors": 5,
+   "wall_rgb": [
+    200,
+    186,
+    152
+   ],
+   "ground": "optician, offices, few shops; one pink house (rgb 226,160,165) with dark red wood balconies",
+   "lamp": "black post, double globes",
+   "lamp_m": 8,
+   "lamp_gap_m": 30,
+   "trees": "round chestnut-like trees 8 m in a grass strip; small clipped orange-like trees on the house side; palms",
+   "edge": "low grass strip",
+   "parked": "kerb",
+   "know": "The pink house with carved wood balconies opposite the yellow and white Philharmonic.",
+   "photos": [
+    "552457752443443",
+    "179780347327582",
+    "489390458878679"
+   ]
+  },
+  "Azneft dairesi": {
+   "road": "smooth dark asphalt, wide roundabout, one round grass island",
+   "paint": "white dashes, clear; yellow line at the kerb",
+   "kerb": "low grey stone, about 8 cm",
+   "kerb_rgb": [
+    160,
+    155,
+    148
+   ],
+   "pavement": "granite_grey_large",
+   "stone_cm": "40x40",
+   "pavement_rgb": [
+    172,
+    166,
+    158
+   ],
+   "houses": "other",
+   "floors": 8,
+   "wall_rgb": [
+    204,
+    190,
+    158
+   ],
+   "ground": "hotel arcade",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 10,
+   "trees": "umbrella pines, blue spruces, cone-cut cypresses",
+   "edge": "black and cream barrel bins",
+   "parked": "none",
+   "know": "The hotel with the green copper roof on the city side, pines and the flag on the sea side.",
+   "photos": [
+    "465019534566233",
+    "4267496519979117"
+   ],
+   "pavement_note": "granite_grey_large with thin rust-red bands"
+  },
+  "Kichik Gala Street": {
+   "road": "black-blue setts, shiny when wet, with a paler band along the middle",
+   "paint": "none",
+   "kerb": "pale limestone, about 12 cm",
+   "kerb_rgb": [
+    185,
+    170,
+    140
+   ],
+   "pavement": "limestone",
+   "stone_cm": "60x40",
+   "pavement_rgb": [
+    170,
+    155,
+    128
+   ],
+   "houses": "tsarist_stone",
+   "floors": 2,
+   "wall_rgb": [
+    214,
+    190,
+    140
+   ],
+   "ground": "carpet and gift stalls hung on the walls",
+   "lamp": "black post with one lantern",
+   "lamp_m": 4,
+   "trees": "none",
+   "edge": "none",
+   "parked": "none",
+   "know": "Red carpets hanging on the wall next to dark wet setts, just inside the double gate.",
+   "photos": [
+    "987104641825094",
+    "1099950290503933"
+   ],
+   "pavement_note": "limestone slabs"
+  },
+  "Boyuk Gala Street": {
+   "road": "grey-blue setts 15-20 cm, some with pale stone lines; paler and squarer by the double gate",
+   "paint": "none",
+   "kerb": "worn limestone, about 12 cm",
+   "kerb_rgb": [
+    196,
+    184,
+    158
+   ],
+   "pavement": "limestone",
+   "stone_cm": "80x50",
+   "pavement_rgb": [
+    198,
+    186,
+    160
+   ],
+   "houses": "tsarist_stone",
+   "floors": 3,
+   "wall_rgb": [
+    222,
+    204,
+    164
+   ],
+   "ground": "carpets, hats and old copper on tables outside arched doors",
+   "lamp": "black lantern on an iron wall arm",
+   "lamp_m": 4,
+   "trees": "a few pines and one bare tree",
+   "edge": "yellow stone wall with a cut-out pattern, 1.2 m",
+   "parked": "kerb",
+   "know": "Blue-grey setts between honey walls, with fluffy hats and carpets outside the doors.",
+   "photos": [
+    "177999194226597",
+    "3997105497024933",
+    "739878946691336"
+   ],
+   "pavement_note": "limestone: big worn slabs, cracked, only 1 m wide"
+  },
+  "Mirzə Mənsur küçəsi": {
+   "road": "no asphalt: beige sandstone slabs wall to wall, some with wavy brown stripes; too narrow for most cars",
+   "paint": "none",
+   "pavement": "limestone",
+   "stone_cm": "80x40",
+   "pavement_rgb": [
+    190,
+    170,
+    142
+   ],
+   "houses": "tsarist_stone",
+   "floors": 2,
+   "wall_rgb": [
+    220,
+    190,
+    130
+   ],
+   "ground": "house doors, iron grilles",
+   "lamp": "small iron lantern on the wall",
+   "lamp_m": 3,
+   "trees": "one or two dark trees behind walls",
+   "edge": "smooth yellow stone walls, 1.5-2.5 m, rounded corners",
+   "parked": "none",
+   "know": "Striped sandstone slabs and curved yellow walls with no kerb at all.",
+   "photos": [
+    "204476598030774",
+    "965029312962830",
+    "1841029973887940"
+   ],
+   "pavement_note": "limestone: large sandstone slabs, wavy stripes"
+  },
+  "Pushkin Street": {
+   "road": "grey asphalt, wide junction, worn",
+   "paint": "bright wide zebras, white; yellow broken line at the kerb",
+   "kerb": "grey granite, about 12 cm",
+   "kerb_rgb": [
+    150,
+    148,
+    144
+   ],
+   "pavement": "granite_grey_large",
+   "stone_cm": "60x60",
+   "pavement_rgb": [
+    140,
+    138,
+    134
+   ],
+   "houses": "tsarist_stone",
+   "floors": 3,
+   "wall_rgb": [
+    204,
+    184,
+    144
+   ],
+   "ground": "small shops, bank signs; new 16-18 floor blocks behind",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 10,
+   "lamp_gap_m": 30,
+   "trees": "bent bare trees and dark spruces, 7-10 m",
+   "edge": "phone booths and big screens on posts",
+   "parked": "kerb",
+   "know": "Open corner with giant ad screens, old low houses and a pale tower behind.",
+   "photos": [
+    "474720990410012",
+    "473829623953806",
+    "851374125453702"
+   ]
+  },
+  "Jeyhun Hajibeyli": {
+   "road": "mid-grey asphalt, 4 lanes, long hill",
+   "paint": "double white middle line, white dashes, clear; yellow line at the kerb",
+   "kerb": "pale concrete, about 18 cm",
+   "kerb_rgb": [
+    178,
+    172,
+    158
+   ],
+   "pavement": "asphalt",
+   "pavement_rgb": [
+    115,
+    112,
+    108
+   ],
+   "houses": "soviet_5",
+   "floors": 5,
+   "wall_rgb": [
+    190,
+    168,
+    130
+   ],
+   "ground": "flats with barred windows, tool shop, money change sign",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 9,
+   "lamp_gap_m": 25,
+   "trees": "a few bent trees with old leaves, 7 m",
+   "edge": "none",
+   "parked": "kerb",
+   "know": "A straight climb between five-floor houses with mismatched closed balconies and dishes.",
+   "photos": [
+    "1118306975314627",
+    "732012800829185",
+    "307834300735623"
+   ]
+  },
+  "Jeyhun Hajibeyli Street": {
+   "road": "mid-grey asphalt, 4 lanes, long hill",
+   "paint": "double white middle line, white dashes, clear; yellow line at the kerb",
+   "kerb": "pale concrete, about 18 cm",
+   "kerb_rgb": [
+    178,
+    172,
+    158
+   ],
+   "pavement": "asphalt",
+   "pavement_rgb": [
+    115,
+    112,
+    108
+   ],
+   "houses": "soviet_5",
+   "floors": 5,
+   "wall_rgb": [
+    190,
+    168,
+    130
+   ],
+   "ground": "flats with barred windows, tool shop, money change sign",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 9,
+   "lamp_gap_m": 25,
+   "trees": "a few bent trees with old leaves, 7 m",
+   "edge": "none",
+   "parked": "kerb",
+   "know": "A straight climb between five-floor houses with mismatched closed balconies and dishes.",
+   "photos": [
+    "1118306975314627",
+    "732012800829185",
+    "307834300735623"
+   ]
+  },
+  "Kovkab Safaraliyeva Street": {
+   "road": "grey asphalt, 4 lanes, cracks",
+   "paint": "bright white zebras; double white line on the crossing road",
+   "kerb": "dark grey stone, about 12 cm",
+   "kerb_rgb": [
+    120,
+    118,
+    114
+   ],
+   "pavement": "hexagon",
+   "stone_cm": "22x22",
+   "pavement_rgb": [
+    160,
+    132,
+    122
+   ],
+   "houses": "stalin_stone",
+   "floors": 5,
+   "wall_rgb": [
+    222,
+    202,
+    158
+   ],
+   "ground": "bank with dark blue glass, small cafe",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 9,
+   "lamp_gap_m": 30,
+   "trees": "pruned stumps, cypress, thin street trees",
+   "edge": "pale concrete wall with wire on one plot",
+   "parked": "kerb",
+   "know": "Red and grey wavy tiles pushed up by roots, facing a cream five-floor corner with a blue glass bank.",
+   "photos": [
+    "912791482878428",
+    "173962477926699",
+    "137474361689406"
+   ],
+   "pavement_note": "hexagon: wavy-edged tiles, red and grey mixed, uneven (east side); grey bricks (west side)"
+  },
+  "Khatai Avenue": {
+   "road": "grey asphalt, wide, potholes and dust",
+   "paint": "white lines, faded; yellow line at the kerb, worn",
+   "kerb": "concrete, about 15 cm; white paint on some tree pits",
+   "kerb_rgb": [
+    175,
+    170,
+    160
+   ],
+   "pavement": "asphalt",
+   "pavement_rgb": [
+    105,
+    102,
+    100
+   ],
+   "houses": "yard_low",
+   "floors": 2,
+   "wall_rgb": [
+    200,
+    188,
+    166
+   ],
+   "ground": "roller shutters, tent hire, car trade; white block walls",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 10,
+   "lamp_gap_m": 30,
+   "trees": "old thick trees in white-edged pits, 8 m",
+   "edge": "dark stone wall with blind arches on the rail side",
+   "parked": "kerb",
+   "know": "A long dark stone wall with blind arches, and peeling two-floor houses.",
+   "photos": [
+    "635718304052176",
+    "928518041257682",
+    "171299374875406"
+   ]
+  },
+  "Xətai prospekti": {
+   "road": "grey asphalt, wide, potholes and dust",
+   "paint": "white lines, faded; yellow line at the kerb, worn",
+   "kerb": "concrete, about 15 cm; white paint on some tree pits",
+   "kerb_rgb": [
+    175,
+    170,
+    160
+   ],
+   "pavement": "asphalt",
+   "pavement_rgb": [
+    105,
+    102,
+    100
+   ],
+   "houses": "yard_low",
+   "floors": 2,
+   "wall_rgb": [
+    200,
+    188,
+    166
+   ],
+   "ground": "roller shutters, tent hire, car trade; white block walls",
+   "lamp": "black iron post with gold bands, double arm, hanging bell lamps",
+   "lamp_m": 10,
+   "lamp_gap_m": 30,
+   "trees": "old thick trees in white-edged pits, 8 m",
+   "edge": "dark stone wall with blind arches on the rail side",
+   "parked": "kerb",
+   "know": "A long dark stone wall with blind arches, and peeling two-floor houses.",
+   "photos": [
+    "635718304052176",
+    "928518041257682",
+    "171299374875406"
+   ]
+  },
+  "Zivar bay Ahmadbayov Street": {
+   "road": "smooth grey asphalt",
+   "paint": "white arrows and dashes; solid clear yellow line at the kerb",
+   "kerb": "grey stone, about 15 cm",
+   "kerb_rgb": [
+    165,
+    160,
+    152
+   ],
+   "pavement": "asphalt",
+   "pavement_rgb": [
+    125,
+    122,
+    118
+   ],
+   "houses": "stalin_stone",
+   "floors": 4,
+   "wall_rgb": [
+    205,
+    190,
+    158
+   ],
+   "ground": "barber, chemist, shoe repair",
+   "trees": "thick pagoda-like trees 10-12 m every 5-6 m, roots in open earth",
+   "parked": "kerb",
+   "know": "Full green trees so close together that the shops sit in shade.",
+   "photos": [
+    "2866161670291654",
+    "1979204785568326",
+    "510888090051539"
+   ],
+   "newer": "In 2019 the corner house was behind green net and a wood walkway; how it looks now was not seen.",
+   "pavement_note": "asphalt, with sandy earth round the trees"
+  },
+  "Gogol Street": {
+   "road": "grey dusty asphalt, one lane plus parking",
+   "paint": "not seen",
+   "kerb": "grey stone, very low, about 8 cm",
+   "kerb_rgb": [
+    165,
+    160,
+    152
+   ],
+   "pavement": "diamond_grey",
+   "stone_cm": "25x25",
+   "pavement_rgb": [
+    172,
+    166,
+    156
+   ],
+   "houses": "tsarist_stone",
+   "floors": 3,
+   "wall_rgb": [
+    226,
+    208,
+    168
+   ],
+   "ground": "cafes, banks, clothes",
+   "lamp": "grey steel pole, clear glass cups on arms",
+   "lamp_m": 6,
+   "trees": "one row of trees 8 m in square pits every 5-6 m",
+   "edge": "low yellow stone wall round the park, 0.6 m",
+   "parked": "kerb",
+   "know": "A row of rough trunks beside the low yellow park wall, and a cream arcade house at the end.",
+   "photos": [
+    "591121915179439",
+    "2548339445474894",
+    "293833682238641"
+   ],
+   "pavement_note": "diamond_grey: grey square slabs laid as diamonds"
+  },
+  "Mehdi Mehdizade Street": {
+   "road": "grey asphalt, wide, poor drainage, puddles",
+   "paint": "white dashes, faded; yellow line at the kerb",
+   "kerb": "grey stone, about 12 cm, broken in places",
+   "kerb_rgb": [
+    150,
+    146,
+    140
+   ],
+   "pavement": "check_grey",
+   "stone_cm": "20x20",
+   "pavement_rgb": [
+    172,
+    166,
+    154
+   ],
+   "houses": "soviet_5",
+   "floors": 5,
+   "wall_rgb": [
+    190,
+    164,
+    118
+   ],
+   "ground": "shops with green signs, chemist, tyre shop",
+   "lamp": "grey steel mast, two short arms (one side); black post with gold bands (other side)",
+   "lamp_m": 10,
+   "lamp_gap_m": 35,
+   "trees": "row of dark trunks and planes, 10-12 m, in small square pits every 5 m",
+   "edge": "none",
+   "parked": "kerb",
+   "know": "A long yellow five-floor block opposite a one-floor pink chemist with a tower right behind it.",
+   "photos": [
+    "760457537958446",
+    "314144426738480",
+    "242282717680992"
+   ],
+   "pavement_note": "check_grey: pale grey small squares"
+  },
+  "Hasan Salmani Street": {
+   "road": "broken asphalt and mud with big puddles",
+   "paint": "none",
+   "kerb": "none",
+   "pavement": "bare_earth",
+   "houses": "yard_low",
+   "floors": 1,
+   "wall_rgb": [
+    206,
+    160,
+    130
+   ],
+   "ground": "roller shutters, chemist",
+   "trees": "thin crooked trees 5 m",
+   "parked": "pavement",
+   "know": "A muddy lane with pink one-floor shops and a rounded tower over them.",
+   "photos": [
+    "781279309429756"
+   ],
+   "pavement_note": "bare earth"
+  },
+  "Aghadadash Gurbanov Street": {
+   "road": "pale grey dusty asphalt, cracked, narrow",
+   "paint": "none",
+   "kerb": "thin concrete, about 8 cm, broken",
+   "kerb_rgb": [
+    165,
+    155,
+    135
+   ],
+   "pavement": "asphalt",
+   "pavement_rgb": [
+    120,
+    112,
+    102
+   ],
+   "houses": "yard_low",
+   "floors": 1,
+   "wall_rgb": [
+    214,
+    200,
+    172
+   ],
+   "ground": "white and pink plaster coming off yellow stone, barred windows, green gates, gas pipes",
+   "lamp": "small arm on a wood or steel wire pole",
+   "lamp_m": 7,
+   "trees": "almost none",
+   "edge": "none",
+   "parked": "kerb",
+   "know": "One-floor peeling houses, a web of wires and a purple school block above them.",
+   "photos": [
+    "2878277145745159",
+    "511951499827877",
+    "788319298478880"
+   ],
+   "pavement_note": "asphalt, about 1 m wide"
+  },
+  "Ibrahim Abilov Street": {
+   "road": "patched asphalt, potholes, puddles, muddy edges",
+   "paint": "none",
+   "kerb": "broken or missing",
+   "pavement": "asphalt",
+   "pavement_rgb": [
+    118,
+    110,
+    100
+   ],
+   "houses": "yard_low",
+   "floors": 1,
+   "wall_rgb": [
+    204,
+    184,
+    138
+   ],
+   "ground": "tall barred windows; five-floor blocks on the south side; car wash and sport shop",
+   "lamp": "old white tube lamp on a bent steel arm",
+   "lamp_m": 8,
+   "trees": "one tall bare tree, dark spruces",
+   "edge": "steel bins on wheels in the road",
+   "parked": "pavement",
+   "know": "Cars half on the mud beside a yellow one-floor house, with four wires running down the street.",
+   "photos": [
+    "186528759973360",
+    "364459511642831",
+    "1116242355512042"
+   ],
+   "pavement_note": "asphalt, broken"
+  },
+  "Dənizkənarı Milli Park": {
+   "road": "no cars: a walking avenue about 10 m wide",
+   "paint": "none",
+   "kerb": "cream stone edge, about 10 cm",
+   "kerb_rgb": [
+    200,
+    184,
+    150
+   ],
+   "pavement": "brick_brown",
+   "stone_cm": "20x10",
+   "pavement_rgb": [
+    146,
+    130,
+    118
+   ],
+   "houses": "other",
+   "ground": "grass and flower beds",
+   "lamp": "black iron post with gold bands, lower in the park",
+   "lamp_m": 5,
+   "lamp_gap_m": 25,
+   "trees": "planes 12-15 m, pines, dark cypresses",
+   "edge": "clipped hedge 60 cm; brown benches; round black and cream barrel bins",
+   "parked": "none",
+   "know": "The cream line that runs down the middle of the walk, and the striped barrel bins.",
+   "photos": [
+    "291583269116385",
+    "290070286037785",
+    "128201995994652"
+   ],
+   "pavement_note": "brick_brown: grey-brown bricks, with one cream line down the middle between two dark lines"
+  }
+ },
+ "areas": [
+  {
+   "name": "Parliament hill",
+   "south": 40.355,
+   "west": 49.82,
+   "north": 40.361,
+   "east": 49.8275,
+   "road": "smooth dark asphalt, wide",
+   "houses": "glass",
+   "floors": 30,
+   "wall_rgb": [
+    96,
+    130,
+    145
+   ],
+   "lamp": "black post, double hanging lamps",
+   "trees": "olives and pines 5-7 m",
+   "parked": "none",
+   "know": "Only the main junction was seen, no back streets.",
+   "photos": [
+    "328839725295634"
+   ]
+  },
+  {
+   "name": "Highland Park and Bayil slope",
+   "south": 40.355,
+   "west": 49.8275,
+   "north": 40.361,
+   "east": 49.835,
+   "road": "grey setts 15-20 cm in fans, next to pale brown fine asphalt",
+   "paint": "none",
+   "kerb": "low limestone wall instead of a kerb, 0.5-1 m",
+   "kerb_rgb": [
+    205,
+    180,
+    140
+   ],
+   "pavement": "setts",
+   "pavement_rgb": [
+    140,
+    142,
+    150
+   ],
+   "houses": "other",
+   "lamp": "black post, single hanging lamp",
+   "lamp_m": 5,
+   "trees": "wind-bent pines 5-7 m, cypresses, thick shrubs",
+   "edge": "white stone balusters at the view",
+   "parked": "none",
+   "know": "Setts, bent pines and the whole bay below. The lower houses of Bayil were not seen.",
+   "photos": [
+    "4140483949342734",
+    "819484431989099",
+    "455045089061087"
+   ]
+  },
+  {
+   "name": "Upper Mehdi Huseyn",
+   "south": 40.361,
+   "west": 49.82,
+   "north": 40.367,
+   "east": 49.8275,
+   "road": "grey asphalt, some grey setts",
+   "paint": "yellow zigzags, white lines",
+   "houses": "other",
+   "trees": "broad trees 8 m, olives",
+   "edge": "low stone wall",
+   "parked": "kerb",
+   "know": "Hill park and junction only; the houses behind were not seen.",
+   "photos": [
+    "214370530240847"
+   ]
+  },
+  {
+   "name": "Philharmonic and museum hill",
+   "south": 40.361,
+   "west": 49.8275,
+   "north": 40.367,
+   "east": 49.835,
+   "road": "smooth dark asphalt",
+   "paint": "bold yellow kerb line, double white middle line",
+   "kerb": "almost flat granite",
+   "kerb_rgb": [
+    178,
+    170,
+    160
+   ],
+   "pavement": "granite_grey_large",
+   "pavement_rgb": [
+    178,
+    168,
+    154
+   ],
+   "houses": "tsarist_stone",
+   "floors": 5,
+   "wall_rgb": [
+    205,
+    190,
+    155
+   ],
+   "lamp": "black post, double globes",
+   "lamp_gap_m": 30,
+   "trees": "round trees 8 m, palms, pines",
+   "parked": "kerb",
+   "know": "Garden walls of rough yellow stone and big pale fronts.",
+   "photos": [
+    "373735590542247",
+    "499693334543683"
+   ]
+  },
+  {
+   "name": "Old City lanes",
+   "south": 40.361,
+   "west": 49.835,
+   "north": 40.367,
+   "east": 49.8425,
+   "road": "grey-blue setts on the wider lanes, beige sandstone slabs on the narrow ones",
+   "paint": "none",
+   "kerb": "worn limestone or none",
+   "kerb_rgb": [
+    196,
+    184,
+    158
+   ],
+   "pavement": "limestone",
+   "pavement_rgb": [
+    190,
+    172,
+    144
+   ],
+   "houses": "tsarist_stone",
+   "floors": 2,
+   "wall_rgb": [
+    220,
+    194,
+    140
+   ],
+   "lamp": "black iron lantern on the wall",
+   "trees": "almost none",
+   "edge": "yellow stone walls",
+   "parked": "kerb",
+   "know": "Honey walls close enough to touch, iron lanterns and hanging carpets.",
+   "photos": [
+    "204476598030774",
+    "1841029973887940",
+    "182658327073026"
+   ],
+   "newer": "2026 photos show the slab lanes clean and unchanged from 2020."
+  },
+  {
+   "name": "Narimanov statue hill",
+   "south": 40.367,
+   "west": 49.82,
+   "north": 40.373,
+   "east": 49.8275,
+   "road": "smooth grey asphalt",
+   "paint": "white dashes, yellow kerb line",
+   "pavement": "limestone",
+   "pavement_rgb": [
+    205,
+    200,
+    190
+   ],
+   "houses": "stalin_stone",
+   "floors": 6,
+   "wall_rgb": [
+    216,
+    196,
+    152
+   ],
+   "lamp": "black post, double hanging lamps",
+   "trees": "cypress, spruce, clipped box hedge",
+   "edge": "sandstone wall 0.5-1 m",
+   "parked": "kerb",
+   "know": "Neat clipped bushes round the statue. Back streets had no photos.",
+   "photos": [
+    "520864708943340",
+    "129959475761702"
+   ],
+   "pavement_note": "limestone: pale squares"
+  },
+  {
+   "name": "Upper Nizami back streets",
+   "south": 40.367,
+   "west": 49.8275,
+   "north": 40.373,
+   "east": 49.835,
+   "road": "grey cracked asphalt, patched, downhill",
+   "paint": "none",
+   "kerb": "limestone, 15 cm, worn",
+   "kerb_rgb": [
+    160,
+    150,
+    132
+   ],
+   "pavement": "brick_mixed",
+   "pavement_rgb": [
+    128,
+    124,
+    120
+   ],
+   "houses": "tsarist_stone",
+   "floors": 3,
+   "wall_rgb": [
+    176,
+    150,
+    110
+   ],
+   "lamp": "black post, single arm with one bell lamp",
+   "lamp_m": 8,
+   "trees": "old thick trees 12 m, few",
+   "edge": "orange-striped plastic posts, metal building fence",
+   "parked": "kerb",
+   "know": "Brown old houses with hanging closed balconies and a small white police box on the corner.",
+   "photos": [
+    "368244417871167",
+    "2818453651749971",
+    "276875730813143"
+   ],
+   "pavement_note": "brick_mixed: grey bricks, uneven"
+  },
+  {
+   "name": "Fountain Square side streets",
+   "south": 40.367,
+   "west": 49.835,
+   "north": 40.373,
+   "east": 49.8425,
+   "road": "grey asphalt, one lane; no cars on the squares",
+   "paint": "yellow kerb line",
+   "kerb": "pink-grey granite, 15 cm",
+   "kerb_rgb": [
+    170,
+    160,
+    155
+   ],
+   "pavement": "setts",
+   "pavement_rgb": [
+    150,
+    146,
+    142
+   ],
+   "houses": "tsarist_stone",
+   "floors": 4,
+   "wall_rgb": [
+    214,
+    194,
+    152
+   ],
+   "lamp": "black post with gold bands",
+   "lamp_gap_m": 25,
+   "trees": "planes in iron grids, 8-12 m",
+   "parked": "kerb",
+   "know": "Carved cream fronts with brand shops, cars nose to tail.",
+   "photos": [
+    "158065492916181",
+    "1334678116901017"
+   ],
+   "pavement_note": "setts: pale grey bricks"
+  },
+  {
+   "name": "Sahil and the banks",
+   "south": 40.367,
+   "west": 49.8425,
+   "north": 40.373,
+   "east": 49.85,
+   "road": "grey asphalt",
+   "paint": "white dashes, faded",
+   "kerb": "grey stone, low",
+   "kerb_rgb": [
+    150,
+    146,
+    138
+   ],
+   "pavement": "granite_grey_large",
+   "pavement_rgb": [
+    128,
+    130,
+    132
+   ],
+   "houses": "tsarist_stone",
+   "floors": 4,
+   "wall_rgb": [
+    205,
+    184,
+    142
+   ],
+   "lamp": "black post, double hanging lamps",
+   "lamp_gap_m": 30,
+   "trees": "planes with white-painted trunks, tall spruces",
+   "edge": "short steel bollards",
+   "parked": "kerb",
+   "know": "Long heavy stone palaces with a gable-roofed brown and cream school among them.",
+   "photos": [
+    "1345285725857571",
+    "140206764744987",
+    "1144235069378260"
+   ],
+   "pavement_note": "granite_grey_large on wide streets, old asphalt with round glass lights on one"
+  },
+  {
+   "name": "Government House front",
+   "south": 40.367,
+   "west": 49.85,
+   "north": 40.373,
+   "east": 49.8575,
+   "road": "grey asphalt, 8 or more lanes",
+   "paint": "white dashes, solid yellow kerb line",
+   "kerb": "low pale granite",
+   "kerb_rgb": [
+    165,
+    160,
+    150
+   ],
+   "pavement": "granite_grey_large",
+   "pavement_rgb": [
+    140,
+    138,
+    134
+   ],
+   "houses": "stalin_stone",
+   "floors": 11,
+   "wall_rgb": [
+    218,
+    194,
+    146
+   ],
+   "lamp": "black iron post with gold bands, double arm",
+   "lamp_gap_m": 30,
+   "trees": "leaning pines 9 m, planes",
+   "parked": "kerb",
+   "know": "Huge open square; no small streets here.",
+   "photos": [
+    "2903679819906628",
+    "5367145806692306"
+   ],
+   "pavement_note": "granite_grey_large, and small dark setts near the underpass"
+  },
+  {
+   "name": "Central Park west side (old Sovetski)",
+   "south": 40.373,
+   "west": 49.82,
+   "north": 40.379,
+   "east": 49.8275,
+   "road": "smooth grey asphalt on the new road, dusty old asphalt behind",
+   "paint": "white dashes, yellow kerb line",
+   "kerb": "dark grey, 18 cm",
+   "kerb_rgb": [
+    85,
+    85,
+    85
+   ],
+   "pavement": "check_grey",
+   "pavement_rgb": [
+    175,
+    172,
+    166
+   ],
+   "houses": "yard_low",
+   "floors": 2,
+   "wall_rgb": [
+    214,
+    206,
+    186
+   ],
+   "lamp": "dark curved steel mast, single arm",
+   "lamp_m": 11,
+   "lamp_gap_m": 35,
+   "trees": "young maples 5-8 m on lawns",
+   "edge": "short black posts",
+   "parked": "kerb",
+   "know": "Low white houses with outside stairs on one side, a new green park on the other.",
+   "photos": [
+    "1761835521119528",
+    "24783610837924715",
+    "302145394684440"
+   ],
+   "newer": "The old low houses in the park area were pulled down between 2015 and 2019."
+  },
+  {
+   "name": "Theatre and central park east",
+   "south": 40.373,
+   "west": 49.8275,
+   "north": 40.379,
+   "east": 49.835,
+   "road": "smooth wide asphalt; bare mud at the edge of old houses in 2015",
+   "paint": "white dashes",
+   "houses": "stalin_stone",
+   "floors": 6,
+   "wall_rgb": [
+    214,
+    194,
+    152
+   ],
+   "lamp": "black post, double hanging lamps",
+   "lamp_gap_m": 30,
+   "trees": "palms and young trees",
+   "edge": "temporary metal posts",
+   "parked": "none",
+   "know": "New wide road cut through old brown houses, new cream blocks across it.",
+   "photos": [
+    "158618729517394",
+    "897207794460851",
+    "313663796790581"
+   ]
+  },
+  {
+   "name": "Tolstoy and Vidadi back streets",
+   "south": 40.373,
+   "west": 49.835,
+   "north": 40.379,
+   "east": 49.8425,
+   "road": "patched grey asphalt with repaired trenches, one lane",
+   "paint": "none",
+   "kerb": "broken stone, 10-15 cm",
+   "kerb_rgb": [
+    150,
+    142,
+    128
+   ],
+   "pavement": "asphalt",
+   "pavement_rgb": [
+    140,
+    130,
+    115
+   ],
+   "houses": "tsarist_stone",
+   "floors": 3,
+   "wall_rgb": [
+    196,
+    168,
+    122
+   ],
+   "trees": "almost none",
+   "edge": "building fences, concrete blocks, steel bins on wheels",
+   "parked": "pavement",
+   "know": "Dark narrow canyon, balconies overhead, half-built brick blocks between old houses.",
+   "photos": [
+    "187356853212595",
+    "491443195329823",
+    "806802776609184"
+   ]
+  },
+  {
+   "name": "Bashir Safaroglu quarter",
+   "south": 40.373,
+   "west": 49.8425,
+   "north": 40.379,
+   "east": 49.85,
+   "road": "dark asphalt, narrow",
+   "paint": "bold yellow kerb line",
+   "kerb": "grey granite, 20 cm",
+   "kerb_rgb": [
+    150,
+    148,
+    145
+   ],
+   "pavement": "setts",
+   "pavement_rgb": [
+    120,
+    120,
+    122
+   ],
+   "houses": "tsarist_stone",
+   "floors": 3,
+   "wall_rgb": [
+    190,
+    166,
+    122
+   ],
+   "lamp": "black post, double hanging lamps",
+   "lamp_m": 7,
+   "trees": "thin bent trees 7-9 m, small ball-cut trees",
+   "edge": "barriers",
+   "parked": "kerb",
+   "know": "Tidy brown stone streets with yellow gas pipes along the walls.",
+   "photos": [
+    "492404608467779",
+    "311036013748460",
+    "271286834639658"
+   ],
+   "pavement_note": "setts: grey bricks"
+  },
+  {
+   "name": "28 May south side",
+   "south": 40.373,
+   "west": 49.85,
+   "north": 40.379,
+   "east": 49.8575,
+   "road": "grey worn asphalt",
+   "paint": "white dashes",
+   "kerb": "low grey granite",
+   "kerb_rgb": [
+    165,
+    162,
+    155
+   ],
+   "pavement": "granite_grey_large",
+   "pavement_rgb": [
+    150,
+    146,
+    138
+   ],
+   "houses": "tsarist_stone",
+   "floors": 2,
+   "wall_rgb": [
+    200,
+    180,
+    138
+   ],
+   "lamp": "black iron post with gold bands",
+   "lamp_gap_m": 30,
+   "trees": "bent trees and pines 8-15 m",
+   "parked": "kerb",
+   "know": "Low shop rows on the main street. The yards behind were not seen.",
+   "photos": [
+    "2987470568166330",
+    "463158178294247"
+   ]
+  },
+  {
+   "name": "Port Baku back streets",
+   "south": 40.373,
+   "west": 49.8575,
+   "north": 40.379,
+   "east": 49.865,
+   "road": "grey asphalt, cracks",
+   "paint": "white zebras",
+   "kerb": "dark grey, 12 cm",
+   "kerb_rgb": [
+    120,
+    118,
+    114
+   ],
+   "pavement": "hexagon",
+   "pavement_rgb": [
+    160,
+    132,
+    122
+   ],
+   "houses": "stalin_stone",
+   "floors": 5,
+   "wall_rgb": [
+    222,
+    202,
+    158
+   ],
+   "lamp": "black iron post with gold bands",
+   "lamp_gap_m": 30,
+   "trees": "thin trees, cypresses",
+   "edge": "concrete wall with wire",
+   "parked": "kerb",
+   "know": "Red and grey wavy tiles, broken by roots.",
+   "photos": [
+    "1411405695872338",
+    "173962477926699"
+   ]
+  },
+  {
+   "name": "Yasamal side streets",
+   "south": 40.379,
+   "west": 49.82,
+   "north": 40.385,
+   "east": 49.8275,
+   "road": "patched asphalt, potholes, puddles, mud at the edge",
+   "paint": "none",
+   "kerb": "broken or missing",
+   "pavement": "asphalt",
+   "pavement_rgb": [
+    118,
+    110,
+    100
+   ],
+   "houses": "yard_low",
+   "floors": 1,
+   "wall_rgb": [
+    204,
+    184,
+    138
+   ],
+   "lamp": "old tube lamp on a bent steel arm",
+   "lamp_m": 8,
+   "trees": "few, tall and bare",
+   "edge": "steel bins on wheels",
+   "parked": "pavement",
+   "know": "Old one-floor stone houses, five-floor blocks and wires over the road.",
+   "photos": [
+    "364459511642831",
+    "839003676961900",
+    "143262777771177"
+   ]
+  },
+  {
+   "name": "Low houses below Yasamal",
+   "south": 40.379,
+   "west": 49.8275,
+   "north": 40.385,
+   "east": 49.835,
+   "road": "pale dusty asphalt, cracked",
+   "paint": "none",
+   "kerb": "thin broken concrete, 8 cm",
+   "kerb_rgb": [
+    165,
+    155,
+    135
+   ],
+   "pavement": "asphalt",
+   "pavement_rgb": [
+    120,
+    112,
+    102
+   ],
+   "houses": "yard_low",
+   "floors": 1,
+   "wall_rgb": [
+    214,
+    200,
+    172
+   ],
+   "lamp": "small arm on a wire pole",
+   "lamp_m": 7,
+   "trees": "almost none",
+   "parked": "kerb",
+   "know": "White and pink plaster falling off one-floor houses; new blocks stick up behind.",
+   "photos": [
+    "890111794869808",
+    "578745833518320"
+   ]
+  },
+  {
+   "name": "Officers park and circus",
+   "south": 40.379,
+   "west": 49.835,
+   "north": 40.385,
+   "east": 49.8425,
+   "road": "grey asphalt",
+   "paint": "yellow line round islands",
+   "kerb": "dark grey stone, 20 cm",
+   "kerb_rgb": [
+    95,
+    95,
+    95
+   ],
+   "pavement": "brick_brown",
+   "pavement_rgb": [
+    150,
+    120,
+    108
+   ],
+   "houses": "new_tower",
+   "floors": 16,
+   "wall_rgb": [
+    214,
+    204,
+    184
+   ],
+   "lamp": "black iron post with gold bands",
+   "lamp_gap_m": 30,
+   "trees": "pines 10 m in bare earth",
+   "edge": "grey steel fence on a stone foot",
+   "parked": "kerb",
+   "know": "Round white towers seen through leaning pine trunks.",
+   "photos": [
+    "790721881866023",
+    "822178655340035",
+    "1923831577780358"
+   ],
+   "pavement_note": "brick_brown, some red and green patchwork, broken asphalt at corners"
+  },
+  {
+   "name": "Shamil Azizbeyov hill",
+   "south": 40.379,
+   "west": 49.8425,
+   "north": 40.385,
+   "east": 49.85,
+   "road": "patched asphalt with dusty edges",
+   "paint": "none",
+   "kerb": "low broken concrete",
+   "kerb_rgb": [
+    150,
+    142,
+    128
+   ],
+   "pavement": "asphalt",
+   "pavement_rgb": [
+    125,
+    120,
+    112
+   ],
+   "houses": "tsarist_stone",
+   "floors": 3,
+   "wall_rgb": [
+    190,
+    166,
+    128
+   ],
+   "lamp": "wooden or steel wire pole",
+   "lamp_m": 8,
+   "trees": "few, tall and bare; vines over yards",
+   "edge": "plastered stone walls 1.5 m",
+   "parked": "kerb",
+   "know": "Rusty drainpipes, washing on balconies and cars on both sides of a steep road.",
+   "photos": [
+    "152547196874913",
+    "489085018967306",
+    "212803926960273"
+   ]
+  },
+  {
+   "name": "Khatai Avenue rail side",
+   "south": 40.379,
+   "west": 49.85,
+   "north": 40.385,
+   "east": 49.8575,
+   "road": "grey asphalt with potholes",
+   "paint": "white and yellow, worn",
+   "kerb": "concrete, 15 cm",
+   "kerb_rgb": [
+    175,
+    170,
+    160
+   ],
+   "pavement": "asphalt",
+   "pavement_rgb": [
+    105,
+    102,
+    100
+   ],
+   "houses": "yard_low",
+   "floors": 2,
+   "wall_rgb": [
+    200,
+    188,
+    166
+   ],
+   "lamp": "black iron post with gold bands",
+   "lamp_gap_m": 30,
+   "trees": "thick old trees in white-edged pits",
+   "edge": "dark stone wall with blind arches",
+   "parked": "kerb",
+   "know": "Half white, half bare yellow stone houses by the railway wall.",
+   "photos": [
+    "614304479970981",
+    "509698330201817",
+    "928518041257682"
+   ]
+  },
+  {
+   "name": "Black City edge",
+   "south": 40.379,
+   "west": 49.8575,
+   "north": 40.385,
+   "east": 49.865,
+   "road": "broken asphalt, mud, big puddles off the main road",
+   "paint": "none",
+   "kerb": "none",
+   "pavement": "bare_earth",
+   "houses": "yard_low",
+   "floors": 1,
+   "wall_rgb": [
+    206,
+    160,
+    130
+   ],
+   "lamp": "grey steel mast, two short arms",
+   "lamp_m": 10,
+   "trees": "thin crooked trees",
+   "parked": "pavement",
+   "know": "One-floor shops at the foot of brand new towers.",
+   "photos": [
+    "170724324935202",
+    "781279309429756"
+   ],
+   "pavement_note": "bare earth"
+  }
+ ]
+}

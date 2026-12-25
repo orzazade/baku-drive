@@ -1,0 +1,71 @@
+[
+ {
+  "number": 9000000101,
+  "what": "Zargarpalan 33, built 1897, architecture monument 3568. The spot is LIKELY right to 2 m: the pins of four photos, the empty ground, the clinic next door.",
+  "height": 14.8,
+  "outline": [
+   [
+    40.3731547,
+    49.8316842
+   ],
+   [
+    40.3733186,
+    49.8316383
+   ],
+   [
+    40.3732961,
+    49.8314876
+   ],
+   [
+    40.3731186,
+    49.8315323
+   ]
+  ]
+ },
+ {
+  "number": 9000000901,
+  "what": "Yard of the Sabunchu station, north side: plain two-storey house, the station's own outline in the map covers it.",
+  "height": 8.0,
+  "outline": [
+   [
+    40.3799963,
+    49.8474391
+   ],
+   [
+    40.3801967,
+    49.8482453
+   ],
+   [
+    40.380254,
+    49.848221
+   ],
+   [
+    40.3800537,
+    49.8474147
+   ]
+  ]
+ },
+ {
+  "number": 9000000902,
+  "what": "Yard of the Sabunchu station, east side: the same.",
+  "height": 8.0,
+  "outline": [
+   [
+    40.3800456,
+    49.8483157
+   ],
+   [
+    40.3800693,
+    49.8484109
+   ],
+   [
+    40.3802791,
+    49.8483217
+   ],
+   [
+    40.3802554,
+    49.8482266
+   ]
+  ]
+ }
+]

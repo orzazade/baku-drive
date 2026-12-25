@@ -1,0 +1,173 @@
+{
+  "kit": "Yard",
+  "bay": 2.8,
+  "ground": 3.2,
+  "floor": 3.2,
+  "floors": [
+    1,
+    2
+  ],
+  "top": 0.486,
+  "out": 0.41,
+  "wall_rgb": [
+    180,
+    158,
+    127
+  ],
+  "far": {
+    "bays": 4,
+    "floors": 4
+  },
+  "pieces": [
+    {
+      "part": "YardBread",
+      "role": "shop",
+      "weight": 1,
+      "deep": 0.297
+    },
+    {
+      "part": "YardFlowers",
+      "role": "shop",
+      "weight": 1,
+      "deep": 0.297
+    },
+    {
+      "part": "YardBooks",
+      "role": "shop",
+      "weight": 1,
+      "deep": 0.297
+    },
+    {
+      "part": "YardEntry",
+      "role": "door",
+      "weight": 1,
+      "deep": 0.906
+    },
+    {
+      "part": "YardGate",
+      "role": "door",
+      "weight": 3,
+      "deep": 0.56
+    },
+    {
+      "part": "YardLowA",
+      "role": "low",
+      "weight": 1,
+      "deep": 0.186
+    },
+    {
+      "part": "YardLowB",
+      "role": "low",
+      "weight": 1,
+      "deep": 0.186
+    },
+    {
+      "part": "YardWindowA",
+      "role": "window",
+      "weight": 5,
+      "deep": 0.186
+    },
+    {
+      "part": "YardWindowB",
+      "role": "window",
+      "weight": 3,
+      "deep": 0.186
+    },
+    {
+      "part": "YardWindowC",
+      "role": "window",
+      "weight": 4,
+      "deep": 0.186
+    },
+    {
+      "part": "YardWindowD",
+      "role": "window",
+      "weight": 2,
+      "deep": 0.186
+    },
+    {
+      "part": "YardWindowE",
+      "role": "window",
+      "weight": 1,
+      "deep": 0.186
+    },
+    {
+      "part": "YardWalnut",
+      "role": "balcony",
+      "weight": 4,
+      "deep": 1.253
+    },
+    {
+      "part": "YardAzure",
+      "role": "balcony",
+      "weight": 2,
+      "deep": 1.253
+    },
+    {
+      "part": "YardSage",
+      "role": "balcony",
+      "weight": 2,
+      "deep": 1.253
+    },
+    {
+      "part": "YardChalk",
+      "role": "balcony",
+      "weight": 3,
+      "deep": 1.253
+    },
+    {
+      "part": "YardWall",
+      "role": "wall",
+      "weight": 1,
+      "deep": 0.00816
+    },
+    {
+      "part": "YardCorner",
+      "role": "corner",
+      "weight": 1,
+      "deep": 0.20233
+    },
+    {
+      "part": "YardCrown",
+      "role": "top",
+      "weight": 1,
+      "deep": 0.484
+    },
+    {
+      "part": "YardCooler",
+      "role": "hang",
+      "weight": 7,
+      "deep": 0.4292
+    },
+    {
+      "part": "YardPair",
+      "role": "hang",
+      "weight": 2,
+      "deep": 0.4292
+    },
+    {
+      "part": "YardDish",
+      "role": "hang",
+      "weight": 3,
+      "deep": 0.87
+    },
+    {
+      "part": "YardGas",
+      "role": "hang",
+      "weight": 2,
+      "deep": 0.16667
+    },
+    {
+      "part": "YardCables",
+      "role": "hang",
+      "weight": 2,
+      "deep": 0.193
+    },
+    {
+      "part": "YardCanopy",
+      "role": "hang",
+      "weight": 1,
+      "deep": 0.683
+    }
+  ]
+}

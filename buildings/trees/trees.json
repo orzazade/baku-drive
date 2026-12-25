@@ -1,0 +1,162 @@
+{
+  "EldarPineA": {
+    "height_m": 9.8,
+    "crown_width_m": 6.8,
+    "depth_m": 7.0,
+    "trunk_width_at_1m_m": 0.374,
+    "best": "boulevard",
+    "triangles": 198112
+  },
+  "EldarPineB": {
+    "height_m": 7.6,
+    "crown_width_m": 5.4,
+    "depth_m": 6.0,
+    "trunk_width_at_1m_m": 0.393,
+    "best": "hill",
+    "triangles": 165598
+  },
+  "EldarPineC": {
+    "height_m": 11.6,
+    "crown_width_m": 7.8,
+    "depth_m": 7.0,
+    "trunk_width_at_1m_m": 0.42,
+    "best": "park",
+    "triangles": 203526
+  },
+  "OliveA": {
+    "height_m": 4.25,
+    "crown_width_m": 4.0,
+    "depth_m": 4.04,
+    "trunk_width_at_1m_m": 0.47,
+    "best": "yard",
+    "triangles": 74381
+  },
+  "OliveB": {
+    "height_m": 4.95,
+    "crown_width_m": 4.0,
+    "depth_m": 3.97,
+    "trunk_width_at_1m_m": 0.368,
+    "best": "park",
+    "triangles": 71061
+  },
+  "PlaneA": {
+    "height_m": 12.5,
+    "crown_width_m": 9.0,
+    "depth_m": 8.6,
+    "trunk_width_at_1m_m": 0.569,
+    "best": "street",
+    "triangles": 184299
+  },
+  "PlaneBare": {
+    "height_m": 12.495,
+    "crown_width_m": 8.998,
+    "depth_m": 8.579,
+    "trunk_width_at_1m_m": 0.569,
+    "best": "street",
+    "triangles": 52323
+  },
+  "PlaneB": {
+    "height_m": 14.4,
+    "crown_width_m": 9.0,
+    "depth_m": 9.2,
+    "trunk_width_at_1m_m": 0.568,
+    "best": "park",
+    "triangles": 185827
+  },
+  "MulberryA": {
+    "height_m": 6.0,
+    "crown_width_m": 6.0,
+    "depth_m": 5.88,
+    "trunk_width_at_1m_m": 0.578,
+    "best": "yard",
+    "triangles": 84977
+  },
+  "MulberryBare": {
+    "height_m": 6.0,
+    "crown_width_m": 5.993,
+    "depth_m": 5.875,
+    "trunk_width_at_1m_m": 0.578,
+    "best": "yard",
+    "triangles": 36377
+  },
+  "AcaciaA": {
+    "height_m": 8.0,
+    "crown_width_m": 7.0,
+    "depth_m": 6.93,
+    "trunk_width_at_1m_m": 0.331,
+    "best": "street",
+    "triangles": 94748
+  },
+  "CypressA": {
+    "height_m": 9.0,
+    "crown_width_m": 1.6,
+    "depth_m": 1.54,
+    "trunk_width_at_1m_m": 0.187,
+    "best": "park",
+    "triangles": 65896
+  },
+  "CypressB": {
+    "height_m": 6.0,
+    "crown_width_m": 1.2,
+    "depth_m": 1.15,
+    "trunk_width_at_1m_m": 0.134,
+    "best": "park",
+    "triangles": 39956
+  },
+  "PalmA": {
+    "height_m": 7.0,
+    "crown_width_m": 4.5,
+    "depth_m": 4.42,
+    "trunk_width_at_1m_m": 0.366,
+    "best": "boulevard",
+    "triangles": 16048
+  },
+  "PalmB": {
+    "height_m": 4.0,
+    "crown_width_m": 3.7,
+    "depth_m": 3.33,
+    "trunk_width_at_1m_m": 0.317,
+    "best": "boulevard",
+    "triangles": 13464
+  },
+  "BushRound": {
+    "height_m": 1.2,
+    "crown_width_m": 1.2,
+    "depth_m": 1.2,
+    "trunk_width_at_1m_m": 0.0,
+    "best": "park",
+    "triangles": 22730
+  },
+  "BushCloud": {
+    "height_m": 1.6,
+    "crown_width_m": 1.55,
+    "depth_m": 1.12,
+    "trunk_width_at_1m_m": 0.111,
+    "best": "street",
+    "triangles": 19248
+  },
+  "HedgePiece": {
+    "height_m": 0.9,
+    "crown_width_m": 2.0,
+    "depth_m": 0.6,
+    "trunk_width_at_1m_m": 0.0,
+    "best": "street",
+    "triangles": 24020
+  },
+  "Oleander": {
+    "height_m": 2.2,
+    "crown_width_m": 2.05,
+    "depth_m": 1.92,
+    "trunk_width_at_1m_m": 0.0,
+    "best": "boulevard",
+    "triangles": 31442
+  },
+  "TreePit": {
+    "height_m": 0.15,
+    "crown_width_m": 1.2,
+    "depth_m": 1.2,
+    "trunk_width_at_1m_m": 0.0,
+    "best": "street",
+    "triangles": 1438
+  }
+}

@@ -1,0 +1,13 @@
+#!/bin/zsh -f
+# Builds the tool, makes the city in target/city and runs its checks. Prints CITY OK and exits 0 when all is well.
+set -eu
+here=${0:A:h}; root=${here:h:h}
+# SUMS throws each tile away once it is counted: never in the folder the game is made from.
+[[ -n ${SUMS:-} && ${OUT:-city} == city ]] && { print "FAIL SUMS=1 needs OUT=<name>, or it empties target/city"; exit 1 }
+source $root/tools/room.zsh
+cargo build --release --quiet --manifest-path $here/Cargo.toml
+marks=$root/art/astra/target/landmarks.json
+[[ -f $marks ]] || (cd $root/art/astra && python3 placement.py)
+more=($root/art/astra/target/skyline.json(N) $root/art/astra/target/east.json(N) $root/art/places/places.json(N) $root/art/seafront/seafront.json(N) $root/art/oldcity/places.json(N) $root/art/westtown/places.json(N) $root/art/north/places.json(N) $root/art/modern/places.json(N) $root/art/heritage/places.json(N) $root/art/southsea/places.json(N) $root/art/westside/places.json(N) $root/art/eastside/places.json(N) $root/art/landmarks2/places.json(N) $root/art/westtown/things.json(N) $root/art/north/things.json(N) $root/art/modern/things.json(N) $root/art/southsea/things.json(N) $root/art/westside/things.json(N) $root/art/eastside/things.json(N) $root/mapdata/squares/things.json $root/mapdata/squares/oldwall.json $root/art/cars/cars.json(N) $root/mapdata/source/mapillary-things-*.json.gz(N) $root/mapdata/streets.json $root/mapdata/bigroads.json $root/mapdata/source/osm-more-2026-12-24.json.gz $root/mapdata/source/osm-more-southwest-2026-12-24.json.gz $root/mapdata/source/osm-more-east-2026-12-24.json.gz $root/mapdata/source/houses-more-2026-12-24.json.gz $root/mapdata/source/houses-more-southwest-2026-12-24.json.gz $root/mapdata/source/houses-more-east-2026-12-24.json.gz $root/mapdata/source/osm-more-airport-2026-12-25.json.gz $root/mapdata/source/houses-more-airport-2026-12-25.json.gz $root/mapdata/source/srtm-30m-n40e050.tif $root/art/fronts $root/mapdata/fronts $root/mapdata/roads $root/mapdata/roads/lamps.json)
+# No `exec` here: it would give the turn away (`room.zsh`) while the work goes on.
+$here/target/release/citygen $root/mapdata/source/osm-central-baku-2026-12-23.json.gz $root/mapdata/source/srtm-30m-n40e049.tif $root/target/${OUT:-city} $root/mapdata/source/houses-extra-2026-12-23.json.gz $marks $more

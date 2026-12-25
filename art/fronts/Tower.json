@@ -1,0 +1,169 @@
+{
+  "kit": "Tower",
+  "bay": 3.3,
+  "ground": 4.5,
+  "floor": 3.2,
+  "floors": [
+    12,
+    20
+  ],
+  "top": 1.02,
+  "out": 0.41,
+  "wall_rgb": [
+    215,
+    191,
+    154
+  ],
+  "far": {
+    "bays": 4,
+    "floors": 4
+  },
+  "pieces": [
+    {
+      "part": "TowerBread",
+      "role": "shop",
+      "weight": 1,
+      "deep": 0.297
+    },
+    {
+      "part": "TowerFlowers",
+      "role": "shop",
+      "weight": 1,
+      "deep": 0.297
+    },
+    {
+      "part": "TowerBooks",
+      "role": "shop",
+      "weight": 1,
+      "deep": 0.297
+    },
+    {
+      "part": "TowerEntry",
+      "role": "door",
+      "weight": 1,
+      "deep": 0.906
+    },
+    {
+      "part": "TowerLowA",
+      "role": "low",
+      "weight": 1,
+      "deep": 0.186
+    },
+    {
+      "part": "TowerLowB",
+      "role": "low",
+      "weight": 1,
+      "deep": 0.186
+    },
+    {
+      "part": "TowerWindowA",
+      "role": "window",
+      "weight": 5,
+      "deep": 0.186
+    },
+    {
+      "part": "TowerWindowB",
+      "role": "window",
+      "weight": 3,
+      "deep": 0.186
+    },
+    {
+      "part": "TowerWindowC",
+      "role": "window",
+      "weight": 4,
+      "deep": 0.186
+    },
+    {
+      "part": "TowerArchD",
+      "role": "window",
+      "weight": 2,
+      "deep": 0.186,
+      "last": true
+    },
+    {
+      "part": "TowerArchE",
+      "role": "window",
+      "weight": 1,
+      "deep": 0.186,
+      "last": true
+    },
+    {
+      "part": "TowerBow",
+      "role": "balcony",
+      "weight": 6,
+      "deep": 1.257
+    },
+    {
+      "part": "TowerPlain",
+      "role": "balcony",
+      "weight": 4,
+      "deep": 1.257
+    },
+    {
+      "part": "TowerFluted",
+      "role": "balcony",
+      "weight": 2,
+      "deep": 1.257
+    },
+    {
+      "part": "TowerSpindles",
+      "role": "balcony",
+      "weight": 1,
+      "deep": 1.257
+    },
+    {
+      "part": "TowerWall",
+      "role": "wall",
+      "weight": 1,
+      "deep": 0.00816
+    },
+    {
+      "part": "TowerCorner",
+      "role": "corner",
+      "weight": 1,
+      "deep": 0.22
+    },
+    {
+      "part": "TowerCrown",
+      "role": "top",
+      "weight": 1,
+      "deep": 0.465
+    },
+    {
+      "part": "TowerBand",
+      "role": "band",
+      "weight": 1,
+      "deep": 0.265
+    },
+    {
+      "part": "TowerCooler",
+      "role": "hang",
+      "weight": 7,
+      "deep": 0.4292
+    },
+    {
+      "part": "TowerPair",
+      "role": "hang",
+      "weight": 2,
+      "deep": 0.4292
+    },
+    {
+      "part": "TowerDish",
+      "role": "hang",
+      "weight": 3,
+      "deep": 0.87
+    },
+    {
+      "part": "TowerCables",
+      "role": "hang",
+      "weight": 2,
+      "deep": 0.193
+    },
+    {
+      "part": "TowerCanopy",
+      "role": "hang",
+      "weight": 1,
+      "deep": 0.683
+    }
+  ]
+}

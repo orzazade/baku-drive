@@ -1,0 +1,129 @@
+{
+ "note": "Outer face of the wall (y = 0 of the pieces CityWall*.glb), points [lat, lon] exactly 10 m apart, only the last one of a line can be nearer. Follow the points of a line: the outer side is on the hand named. near_point: the point of its line, counted from 0. metres_off: how far the line can be from the real wall. Towers of the real wall stand every 25 to 40 m; the ones listed are those on the map or on photographs.",
+ "licence": "Lines from OpenStreetMap, (c) OpenStreetMap contributors, ODbL",
+ "gates": {
+  "origin": [40.368766, 49.8363],
+  "turn": 180.0,
+  "note": "x of the model runs to the west, its front looks north"
+ },
+ "lines": [
+  {
+   "name": "east",
+   "what": "east of the gates",
+   "begins": "the wall piece at the east end of DoubleGates.glb",
+   "ends": "free end at the street",
+   "outer_side": "north",
+   "outer_is_on_the": "left",
+   "sure": "sure",
+   "metres_off": 0.5,
+   "source": "outline 1502989778 on OpenStreetMap; the free end stands at its last point",
+   "points": [
+    [40.368772, 49.836543], [40.368778, 49.836661], [40.368783, 49.836778], [40.368738, 49.83688], [40.368673, 49.836961], [40.368633, 49.837064]
+   ],
+   "towers": [
+    {"at": [40.368772, 49.836821], "near_point": 2, "radius": 2.7, "kind": "half round", "sure": "sure"}
+   ],
+   "gates": []
+  },
+  {
+   "name": "west",
+   "what": "west of the gates",
+   "begins": "the wall piece at the west end of DoubleGates.glb",
+   "ends": "free end at the steps up to the street",
+   "outer_side": "north",
+   "outer_is_on_the": "right",
+   "sure": "sure",
+   "metres_off": 0.5,
+   "source": "outline 1502989779 on OpenStreetMap",
+   "points": [
+    [40.368772, 49.836082], [40.368773, 49.835964], [40.368773, 49.835846], [40.368764, 49.835729], [40.368742, 49.835615], [40.36872, 49.8355], [40.368689, 49.835389], [40.368645, 49.835287], [40.3686, 49.835184], [40.36856, 49.835078], [40.368517, 49.834975], [40.368475, 49.834871], [40.368439, 49.834763], [40.368402, 49.834655], [40.368369, 49.834545], [40.368341, 49.834433], [40.368314, 49.83432], [40.368308, 49.834297]
+   ],
+   "towers": [
+    {"at": [40.368781, 49.835774], "near_point": 3, "radius": 4, "kind": "big, round", "sure": "sure"},
+    {"at": [40.368709, 49.835437], "near_point": 6, "radius": 2.7, "kind": "half round", "sure": "sure"},
+    {"at": [40.368588, 49.835148], "near_point": 8, "radius": 2.7, "kind": "half round", "sure": "sure"},
+    {"at": [40.368471, 49.834859], "near_point": 11, "radius": 2.7, "kind": "half round", "sure": "sure"},
+    {"at": [40.368376, 49.834556], "near_point": 14, "radius": 2.7, "kind": "half round", "sure": "sure"}
+   ],
+   "gates": [
+    {"at": [40.36853, 49.835007], "near_point": 10, "width": 1.5, "kind": "low passage with steps, no car", "sure": "sure"}
+   ]
+  },
+  {
+   "name": "north-west",
+   "what": "north west, outside Kicik Qala street",
+   "begins": "at the steps",
+   "ends": "free end where a street goes out",
+   "outer_side": "north-west",
+   "outer_is_on_the": "right",
+   "sure": "likely",
+   "metres_off": 5,
+   "source": "middle of the street moved outwards, places of photographs",
+   "points": [
+    [40.368233, 49.834228], [40.36815, 49.834182], [40.368083, 49.834103], [40.368032, 49.834006], [40.367984, 49.833906], [40.367937, 49.833805], [40.367887, 49.833707], [40.367831, 49.833614], [40.367776, 49.833522], [40.367712, 49.833439], [40.367646, 49.833358], [40.36758, 49.833278], [40.367515, 49.833197], [40.367449, 49.833117], [40.367385, 49.833034], [40.367321, 49.83295], [40.367258, 49.832867], [40.367204, 49.832772], [40.367167, 49.832665], [40.367129, 49.832557], [40.367091, 49.832451], [40.367085, 49.832434]
+   ],
+   "towers": [
+    {"at": [40.368098, 49.834145], "near_point": 2, "radius": 3, "kind": "square", "sure": "likely"},
+    {"at": [40.367792, 49.83359], "near_point": 7, "radius": 3, "kind": "half round", "sure": "likely"},
+    {"at": [40.367226, 49.832835], "near_point": 16, "radius": 4, "kind": "horseshoe, open to the town", "sure": "likely"}
+   ],
+   "gates": []
+  },
+  {
+   "name": "south-west",
+   "what": "west and south, along the garden of the Philharmonic",
+   "begins": "round tower beside the glass roof of the metro",
+   "ends": "at the corner of the hotel",
+   "outer_side": "west, then south",
+   "outer_is_on_the": "right",
+   "sure": "likely",
+   "metres_off": 5,
+   "source": "middle of the street moved outwards, two gates marked on OpenStreetMap, places of photographs",
+   "points": [
+    [40.366101, 49.83202], [40.366012, 49.832038], [40.365924, 49.832055], [40.365835, 49.832076], [40.365747, 49.832097], [40.365658, 49.832119], [40.365571, 49.832147], [40.365483, 49.832175], [40.365396, 49.832203], [40.365309, 49.832232], [40.365222, 49.83226], [40.365133, 49.832281], [40.365044, 49.832297], [40.364955, 49.832314], [40.364866, 49.832331], [40.364777, 49.832348], [40.364692, 49.832385], [40.364609, 49.832432], [40.364527, 49.832479], [40.364444, 49.832526], [40.364361, 49.832573], [40.364295, 49.832652], [40.364233, 49.832738], [40.364172, 49.832825], [40.364127, 49.832927], [40.364085, 49.833031], [40.364043, 49.833135], [40.363995, 49.833235], [40.363947, 49.833335], [40.363899, 49.833435], [40.363851, 49.833534], [40.363808, 49.833638], [40.363768, 49.833744], [40.36372, 49.833844], [40.363665, 49.833937], [40.363612, 49.834032], [40.363565, 49.834133], [40.363525, 49.834239], [40.363493, 49.834349], [40.363429, 49.834432], [40.363355, 49.8345], [40.363305, 49.834546]
+   ],
+   "towers": [
+    {"at": [40.366101, 49.83202], "near_point": 0, "radius": 3.5, "kind": "round, the free end", "sure": "likely"},
+    {"at": [40.365733, 49.832091], "near_point": 4, "radius": 5, "kind": "big, round", "sure": "likely"},
+    {"at": [40.364339, 49.832551], "near_point": 20, "radius": 2.7, "kind": "half round, slim", "sure": "guess"},
+    {"at": [40.364033, 49.833071], "near_point": 26, "radius": 5, "kind": "big, round", "sure": "guess"},
+    {"at": [40.363493, 49.834322], "near_point": 38, "radius": 2.7, "kind": "half round", "sure": "guess"}
+   ],
+   "gates": [
+    {"at": [40.365922, 49.832056], "near_point": 2, "width": 3.2, "kind": "pointed gate with iron leaves, for walkers", "sure": "sure"},
+    {"at": [40.363745, 49.833803], "near_point": 33, "width": 2.0, "kind": "small pointed gate with iron leaves, for walkers", "sure": "sure"}
+   ]
+  }
+ ],
+ "breaks": [
+  {
+   "between": [
+    "east",
+    "west"
+   ],
+   "kind": "the Double Gates themselves: DoubleGates.glb, origin and turn below",
+   "width": 39.0,
+   "sure": "sure"
+  },
+  {
+   "between": [
+    "west",
+    "north-west"
+   ],
+   "at": [40.368273, 49.834281],
+   "kind": "steps from the outer pavement up to Kicik Qala street",
+   "width": 9.0,
+   "sure": "likely"
+  },
+  {
+   "between": [
+    "north-west",
+    "south-west"
+   ],
+   "at": [40.366596, 49.832221],
+   "kind": "no wall: street, car park, glass roof of the metro",
+   "width": 115.0,
+   "sure": "likely"
+  }
+ ]
+}

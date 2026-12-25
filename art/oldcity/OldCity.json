@@ -1,0 +1,161 @@
+{
+  "kit": "OldCity",
+  "bay": 2.6,
+  "ground": 3.4,
+  "floor": 3.3,
+  "floors": [
+    2,
+    3
+  ],
+  "top": 0.46,
+  "out": 0.41,
+  "wall_rgb": [
+    207,
+    187,
+    154
+  ],
+  "far": {
+    "bays": 4,
+    "floors": 4
+  },
+  "pieces": [
+    {
+      "role": "door",
+      "part": "OldCityCarved",
+      "weight": 1,
+      "deep": 0.32
+    },
+    {
+      "role": "door",
+      "part": "OldCityStudded",
+      "weight": 2,
+      "deep": 0.562
+    },
+    {
+      "role": "window",
+      "part": "OldCityArch",
+      "weight": 3,
+      "deep": 0.167
+    },
+    {
+      "role": "window",
+      "part": "OldCityShutters",
+      "weight": 3,
+      "deep": 0.167
+    },
+    {
+      "role": "window",
+      "part": "OldCityShebeke",
+      "weight": 1,
+      "deep": 0.167
+    },
+    {
+      "role": "window",
+      "part": "OldCityPlain",
+      "weight": 5,
+      "deep": 0.167
+    },
+    {
+      "role": "low",
+      "part": "OldCityBars",
+      "weight": 4,
+      "deep": 0.167
+    },
+    {
+      "role": "low",
+      "part": "OldCityNiche",
+      "weight": 1,
+      "deep": 0.167
+    },
+    {
+      "role": "low",
+      "part": "OldCityBench",
+      "weight": 1,
+      "deep": 0.484
+    },
+    {
+      "role": "shop",
+      "part": "OldCityCarpets",
+      "weight": 1,
+      "deep": 0.25
+    },
+    {
+      "role": "shop",
+      "part": "OldCityTea",
+      "weight": 1,
+      "deep": 0.659361
+    },
+    {
+      "role": "shop",
+      "part": "OldCityGifts",
+      "weight": 1,
+      "deep": 0.316
+    },
+    {
+      "role": "balcony",
+      "part": "OldCityWalnut",
+      "weight": 4,
+      "deep": 1.235
+    },
+    {
+      "role": "balcony",
+      "part": "OldCityBlue",
+      "weight": 2,
+      "deep": 1.235
+    },
+    {
+      "role": "balcony",
+      "part": "OldCityVeranda",
+      "weight": 2,
+      "deep": 1.235
+    },
+    {
+      "role": "balcony",
+      "part": "OldCityIron",
+      "weight": 3,
+      "deep": 1.061
+    },
+    {
+      "role": "wall",
+      "part": "OldCityStone",
+      "weight": 1,
+      "deep": 0.02545
+    },
+    {
+      "role": "corner",
+      "part": "OldCityQuoins",
+      "weight": 1,
+      "deep": 0.132
+    },
+    {
+      "role": "top",
+      "part": "OldCitySpouts",
+      "weight": 1,
+      "deep": 0.457
+    },
+    {
+      "role": "hang",
+      "part": "OldCityLantern",
+      "weight": 5,
+      "deep": 0.772339
+    },
+    {
+      "role": "hang",
+      "part": "OldCityBracket",
+      "weight": 2,
+      "deep": 0.743
+    },
+    {
+      "role": "hang",
+      "part": "OldCityVine",
+      "weight": 1,
+      "deep": 0.126406
+    },
+    {
+      "role": "hang",
+      "part": "OldCityGas",
+      "weight": 2,
+      "deep": 0.17
+    }
+  ]
+}

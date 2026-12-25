@@ -1,0 +1,9 @@
+[package]
+name = "streetphotos"
+version = "0.1.0"
+edition = "2021"
+description = "Fetches open street photos (Mapillary) that look at a place in Baku"
+
+[dependencies]
+flate2 = "1"
+serde_json = "1"

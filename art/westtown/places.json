@@ -1,0 +1,342 @@
+[
+ {
+  "name": "WestTownSlab1",
+  "model": "WestTownSlab",
+  "lat": 40.42332749,
+  "lon": 49.85933031,
+  "turn": 241.5,
+  "replaces": [
+   1124456230
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WestTownSlab2",
+  "model": "WestTownSlab",
+  "lat": 40.42306695,
+  "lon": 49.85875204,
+  "turn": 61.5,
+  "replaces": [
+   1124456229
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WestTownSlab3",
+  "model": "WestTownSlab",
+  "lat": 40.42281294,
+  "lon": 49.85819063,
+  "turn": 241.5,
+  "replaces": [
+   1124456231
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WestTownSlab4",
+  "model": "WestTownSlab",
+  "lat": 40.42255637,
+  "lon": 49.85761887,
+  "turn": 61.5,
+  "replaces": [
+   1124456232
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WestTownPair1A",
+  "model": "WestTownBlockA",
+  "lat": 40.42390264,
+  "lon": 49.8585342,
+  "turn": 329.6,
+  "replaces": [
+   1234233177
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WestTownPair1B",
+  "model": "WestTownBlockB",
+  "lat": 40.42381293,
+  "lon": 49.85820167,
+  "turn": 329.6,
+  "replaces": [
+   9000000201
+  ],
+  "clear_m": 0,
+  "outline": [
+   [
+    40.4239597,
+    49.85828908
+   ],
+   [
+    40.42382618,
+    49.85799153
+   ],
+   [
+    40.42366617,
+    49.85811426
+   ],
+   [
+    40.42379969,
+    49.85841182
+   ]
+  ]
+ },
+ {
+  "name": "WestTownPair2A",
+  "model": "WestTownBlockA",
+  "lat": 40.42337856,
+  "lon": 49.85800384,
+  "turn": 329.6,
+  "replaces": [
+   1202364696
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WestTownPair2B",
+  "model": "WestTownBlockB",
+  "lat": 40.42332581,
+  "lon": 49.85764432,
+  "turn": 329.6,
+  "replaces": [
+   9000000202
+  ],
+  "clear_m": 0,
+  "outline": [
+   [
+    40.42347258,
+    49.85773173
+   ],
+   [
+    40.42333906,
+    49.85743418
+   ],
+   [
+    40.42317905,
+    49.85755691
+   ],
+   [
+    40.42331257,
+    49.85785447
+   ]
+  ]
+ },
+ {
+  "name": "WestTownPair3A",
+  "model": "WestTownBlockA",
+  "lat": 40.42305457,
+  "lon": 49.85709338,
+  "turn": 59.6,
+  "replaces": [
+   1234233178
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WestTownPair3B",
+  "model": "WestTownBlockB",
+  "lat": 40.42325618,
+  "lon": 49.85686092,
+  "turn": 59.6,
+  "replaces": [
+   9000000203
+  ],
+  "clear_m": 0,
+  "outline": [
+   [
+    40.42318933,
+    49.85705281
+   ],
+   [
+    40.42341691,
+    49.85687824
+   ],
+   [
+    40.42332304,
+    49.85666904
+   ],
+   [
+    40.42309545,
+    49.85684361
+   ]
+  ]
+ },
+ {
+  "name": "WestTownSingle1",
+  "model": "WestTownSingle",
+  "lat": 40.42399159,
+  "lon": 49.85915125,
+  "turn": 149.6,
+  "replaces": [
+   1202364697
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WestTownSingle2",
+  "model": "WestTownSingle",
+  "lat": 40.42386654,
+  "lon": 49.85772781,
+  "turn": 239.0,
+  "replaces": [
+   1234233176
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WestTownTower1",
+  "model": "WestTownTower",
+  "lat": 40.42454364,
+  "lon": 49.86029047,
+  "turn": 0.2,
+  "replaces": [
+   1202364472
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WestTownTower2",
+  "model": "WestTownTower",
+  "lat": 40.42445156,
+  "lon": 49.85959665,
+  "turn": 59.6,
+  "replaces": [
+   1310833989
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WestTownTower3",
+  "model": "WestTownTower",
+  "lat": 40.42444612,
+  "lon": 49.85882134,
+  "turn": 58.7,
+  "replaces": [
+   1310833988
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WestTownTower4",
+  "model": "WestTownTower",
+  "lat": 40.42443698,
+  "lon": 49.85804478,
+  "turn": 57.2,
+  "replaces": [
+   1202364471
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WestTownTower5",
+  "model": "WestTownTower",
+  "lat": 40.42442806,
+  "lon": 49.85728034,
+  "turn": 57.6,
+  "replaces": [
+   1202364470
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "LandauSchool",
+  "model": "LandauSchool",
+  "lat": 40.4238592,
+  "lon": 49.85688599,
+  "turn": 149.8,
+  "replaces": [
+   1310833991,
+   1310833990
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WestTownKindergarten",
+  "model": "WestTownKindergarten",
+  "lat": 40.42295692,
+  "lon": 49.8562835,
+  "turn": 329.6,
+  "replaces": [
+   9000000204
+  ],
+  "clear_m": 0,
+  "outline": [
+   [
+    40.42310632,
+    49.85644193
+   ],
+   [
+    40.42292403,
+    49.85603571
+   ],
+   [
+    40.42280752,
+    49.85612508
+   ],
+   [
+    40.4229898,
+    49.8565313
+   ]
+  ]
+ },
+ {
+  "name": "WestTownGate",
+  "model": "WestTownGate",
+  "lat": 40.42314482,
+  "lon": 49.85638302,
+  "turn": 329.6,
+  "replaces": [
+   9000000205
+  ],
+  "clear_m": 0,
+  "outline": [
+   [
+    40.42321555,
+    49.85642432
+   ],
+   [
+    40.42315175,
+    49.85628214
+   ],
+   [
+    40.42307408,
+    49.85634172
+   ],
+   [
+    40.42313788,
+    49.8564839
+   ]
+  ]
+ },
+ {
+  "name": "WestTownSportsHall",
+  "model": "WestTownSportsHall",
+  "lat": 40.42351945,
+  "lon": 49.85630459,
+  "turn": 329.6,
+  "replaces": [
+   9000000206
+  ],
+  "clear_m": 0,
+  "outline": [
+   [
+    40.42368599,
+    49.85644304
+   ],
+   [
+    40.42350826,
+    49.85604697
+   ],
+   [
+    40.42335291,
+    49.85616614
+   ],
+   [
+    40.42353064,
+    49.8565622
+   ]
+  ]
+ }
+]

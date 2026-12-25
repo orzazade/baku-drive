@@ -1,0 +1,27 @@
+[
+  {
+    "name": "WallRun",
+    "length": 4,
+    "height": 8
+  },
+  {
+    "name": "WallRunB",
+    "length": 4,
+    "height": 8
+  },
+  {
+    "name": "WallRunC",
+    "length": 4,
+    "height": 8
+  },
+  {
+    "name": "WallEnd",
+    "length": 4,
+    "height": 8
+  },
+  {
+    "name": "WallTower",
+    "length": 7,
+    "height": 10
+  }
+]

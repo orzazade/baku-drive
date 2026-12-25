@@ -1,0 +1,269 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "WheeledVehiclePawn.h"
+#include "BakuDrivePawn.generated.h"
+
+class UCameraComponent;
+class USpringArmComponent;
+class UInputAction;
+class UChaosWheeledVehicleMovementComponent;
+struct FInputActionValue;
+
+/**
+ *  Vehicle Pawn class
+ *  Handles common functionality for all vehicle types,
+ *  including input handling and camera management.
+ *  
+ *  Specific vehicle configurations are handled in subclasses.
+ */
+UCLASS(abstract)
+class ABakuDrivePawn : public AWheeledVehiclePawn
+{
+	GENERATED_BODY()
+
+	/** Spring Arm for the front camera */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category ="Components", meta = (AllowPrivateAccess = "true"))
+	USpringArmComponent* FrontSpringArm;
+
+	/** Front Camera component */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category ="Components", meta = (AllowPrivateAccess = "true"))
+	UCameraComponent* FrontCamera;
+
+	/** Spring Arm for the back camera */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category ="Components", meta = (AllowPrivateAccess = "true"))
+	USpringArmComponent* BackSpringArm;
+
+	/** Back Camera component */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category ="Components", meta = (AllowPrivateAccess = "true"))
+	UCameraComponent* BackCamera;
+
+	/** Cast pointer to the Chaos Vehicle movement component */
+	TObjectPtr<UChaosWheeledVehicleMovementComponent> ChaosVehicleMovement;
+
+protected:
+
+	/** Steering Action */
+	UPROPERTY(EditAnywhere, Category="Input")
+	UInputAction* SteeringAction;
+
+	/** Throttle Action */
+	UPROPERTY(EditAnywhere, Category="Input")
+	UInputAction* ThrottleAction;
+
+	/** Brake Action */
+	UPROPERTY(EditAnywhere, Category="Input")
+	UInputAction* BrakeAction;
+
+	/** Handbrake Action */
+	UPROPERTY(EditAnywhere, Category="Input")
+	UInputAction* HandbrakeAction;
+
+	/** Look Around Action */
+	UPROPERTY(EditAnywhere, Category="Input")
+	UInputAction* LookAroundAction;
+
+	/** Toggle Camera Action */
+	UPROPERTY(EditAnywhere, Category="Input")
+	UInputAction* ToggleCameraAction;
+
+	/** Reset Vehicle Action */
+	UPROPERTY(EditAnywhere, Category="Input")
+	UInputAction* ResetVehicleAction;
+
+	UPROPERTY()
+	TObjectPtr<class UBakuCrash> Crash;
+	UPROPERTY()
+	TObjectPtr<class UBakuHelp> Help;
+	UPROPERTY()
+	TObjectPtr<class UBakuDriving> Driving;
+	UPROPERTY()
+	TObjectPtr<class UBakuTyres> Tyres;
+	UPROPERTY()
+	TObjectPtr<class UBakuBreak> Breaks;
+	UPROPERTY()
+	TObjectPtr<class UBakuBits> Bits;
+	// Not a UPROPERTY on purpose: the packed city knows the fields of this class by their order, and this one came after the last pack. The actor itself keeps its components alive.
+	class UBakuDiary* Diary = nullptr;
+	UPROPERTY()
+	TObjectPtr<class UBakuChase> Chase;
+
+	/** The map in the corner and the name of the street */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<class UBakuMap> Map;
+
+	/** Keeps track of which camera is active */
+	bool bFrontCameraActive = false;
+
+	/** Keeps track of whether the car is flipped. If this is true for two flip checks, resets the vehicle automatically */
+	bool bPreviousFlipCheck = false;
+
+	/** Where and when R was used last, and how often in a row */
+	FVector LastPlace = FVector::ZeroVector;
+	double LastReset = -100.0;
+	int32 Tries = 0;
+
+	/** Time between automatic flip checks */
+	UPROPERTY(EditAnywhere, Category="Flip Check", meta = (Units = "s"))
+	float FlipCheckTime = 3.0f;
+
+	/** Minimum dot product value for the vehicle's up direction that we still consider upright */
+	UPROPERTY(EditAnywhere, Category="Flip Check")
+	float FlipCheckMinDot = -0.2f;
+
+	/** Flip check timer */
+	FTimerHandle FlipCheckTimer;
+
+	/** The last spots where the car stood on dry land, newest last. After a drive into the sea it comes back to the oldest. */
+	TArray<FTransform> DrySpots;
+	FTimerHandle SeaCheckTimer;
+	float SeaLevel = -1000000.0f;
+
+public:
+	ABakuDrivePawn();
+
+	// Begin Pawn interface
+
+	/** After the settings of the Blueprint are in, before the physics of the car is made. */
+	virtual void PreRegisterAllComponents() override;
+
+	virtual void SetupPlayerInputComponent(UInputComponent* InputComponent) override;
+
+	// End Pawn interface
+
+	// Begin Actor interface
+
+	/** Initialization */
+	virtual void BeginPlay() override;
+
+	/** Cleanup */
+	virtual void EndPlay(EEndPlayReason::Type EndPlayReason) override;
+
+	/** Update */
+	virtual void Tick(float Delta) override;
+
+	// End Actor interface
+
+protected:
+
+	/** The camera: the mouse, the right stick, the wheel of the mouse */
+	bool MouseCounts(float Value) const;
+	void MouseAside(float Value);
+	void MouseUp(float Value);
+	void StickAside(float Value);
+	void StickUp(float Value);
+	void Nearer();
+	void Farther();
+
+	/** Handles steering input */
+	void Steering(const FInputActionValue& Value);
+
+	/** Handles throttle input */
+	void Throttle(const FInputActionValue& Value);
+
+	/** Handles brake input */
+	void Brake(const FInputActionValue& Value);
+
+	/** Handles brake start/stop inputs */
+	void StartBrake(const FInputActionValue& Value);
+	void StopBrake(const FInputActionValue& Value);
+
+	/** Handles handbrake start/stop inputs */
+	void StartHandbrake(const FInputActionValue& Value);
+	void StopHandbrake(const FInputActionValue& Value);
+
+	/** Handles look around input */
+	void LookAround(const FInputActionValue& Value);
+
+	/** Handles toggle camera input */
+	void ToggleCamera(const FInputActionValue& Value);
+
+	/** Handles reset vehicle input */
+	void ResetVehicle(const FInputActionValue& Value);
+
+public:
+
+	/** Handle steering input by input actions or mobile interface */
+	UFUNCTION(BlueprintCallable, Category="Input")
+	void DoSteering(float SteeringValue);
+
+	/** Handle throttle input by input actions or mobile interface */
+	UFUNCTION(BlueprintCallable, Category="Input")
+	void DoThrottle(float ThrottleValue);
+
+	/** Handle brake input by input actions or mobile interface */
+	UFUNCTION(BlueprintCallable, Category="Input")
+	void DoBrake(float BrakeValue);
+
+	/** Handle brake start input by input actions or mobile interface */
+	UFUNCTION(BlueprintCallable, Category="Input")
+	void DoBrakeStart();
+
+	/** Handle brake stop input by input actions or mobile interface */
+	UFUNCTION(BlueprintCallable, Category="Input")
+	void DoBrakeStop();
+
+	/** Handle handbrake start input by input actions or mobile interface */
+	UFUNCTION(BlueprintCallable, Category="Input")
+	void DoHandbrakeStart();
+
+	/** Handle handbrake stop input by input actions or mobile interface */
+	UFUNCTION(BlueprintCallable, Category="Input")
+	void DoHandbrakeStop();
+
+	/** Handle look input by input actions or mobile interface */
+	UFUNCTION(BlueprintCallable, Category="Input")
+	void DoLookAround(float YawDelta);
+
+	/** Handle toggle camera input by input actions or mobile interface */
+	UFUNCTION(BlueprintCallable, Category="Input")
+	void DoToggleCamera();
+
+	/** Handle reset vehicle input by input actions or mobile interface */
+	UFUNCTION(BlueprintCallable, Category="Input")
+	void DoResetVehicle();
+
+private:
+
+	class UBakuTraffic* Traffic = nullptr;	// one of the parts of this car, which holds it
+
+protected:
+
+	/** Called when the brake lights are turned on or off */
+	UFUNCTION(BlueprintImplementableEvent, Category="Vehicle")
+	void BrakeLights(bool bBraking);
+
+	void LookBack();
+	void LookAhead();
+
+	/** Checks if the car is flipped upside down and automatically resets it */
+	UFUNCTION()
+	void FlippedCheck();
+
+	/** Called twice a second: brings the car back when it is in the sea or fell off the world. */
+	void SeaCheck();
+
+public:
+	class UBakuCrash* GetCrash() const { return Crash; }
+	class UBakuHelp* GetHelp() const { return Help; }
+	class UBakuDriving* GetDriving() const { return Driving; }
+	class UBakuTyres* GetTyres() const { return Tyres; }
+	class UBakuBreak* GetBreaks() const { return Breaks; }
+	class UBakuBits* GetBits() const { return Bits; }
+	class UBakuChase* GetChase() const { return Chase; }
+	class UBakuMap* GetMap() const { return Map; }
+	/** The other cars. None before the game has begun. */
+	class UBakuTraffic* GetTraffic() const { return Traffic; }
+	/** Returns the front spring arm subobject */
+	FORCEINLINE USpringArmComponent* GetFrontSpringArm() const { return FrontSpringArm; }
+	/** Returns the front camera subobject */
+	FORCEINLINE UCameraComponent* GetFollowCamera() const { return FrontCamera; }
+	/** Returns the back spring arm subobject */
+	FORCEINLINE USpringArmComponent* GetBackSpringArm() const { return BackSpringArm; }
+	/** Returns the back camera subobject */
+	FORCEINLINE UCameraComponent* GetBackCamera() const { return BackCamera; }
+	/** Returns the cast Chaos Vehicle Movement subobject */
+	FORCEINLINE const TObjectPtr<UChaosWheeledVehicleMovementComponent>& GetChaosVehicleMovement() const { return ChaosVehicleMovement; }
+};

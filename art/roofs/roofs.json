@@ -1,0 +1,260 @@
+{
+  "kit": "Roofs",
+  "pieces": [
+    {
+      "part": "Tank",
+      "size": [
+        1.225,
+        2.227,
+        1.371
+      ],
+      "weight": {
+        "yard": 8,
+        "soviet": 5,
+        "stalin": 2,
+        "tower": 0,
+        "glass": 0
+      }
+    },
+    {
+      "part": "TankPair",
+      "size": [
+        2.651,
+        2.227,
+        1.371
+      ],
+      "weight": {
+        "yard": 4,
+        "soviet": 3,
+        "stalin": 1,
+        "tower": 0,
+        "glass": 0
+      }
+    },
+    {
+      "part": "StairHut",
+      "size": [
+        3.0,
+        2.4,
+        2.5
+      ],
+      "weight": {
+        "yard": 1,
+        "soviet": 8,
+        "stalin": 6,
+        "tower": 7,
+        "glass": 3
+      }
+    },
+    {
+      "part": "Dish",
+      "size": [
+        1.2628,
+        1.6584,
+        1.0282
+      ],
+      "weight": {
+        "yard": 7,
+        "soviet": 7,
+        "stalin": 4,
+        "tower": 2,
+        "glass": 0
+      }
+    },
+    {
+      "part": "DishGroup",
+      "size": [
+        3.0194,
+        1.2044,
+        0.7787
+      ],
+      "weight": {
+        "yard": 4,
+        "soviet": 6,
+        "stalin": 2,
+        "tower": 1,
+        "glass": 0
+      }
+    },
+    {
+      "part": "Antenna",
+      "size": [
+        2.088,
+        3.68,
+        2.036
+      ],
+      "weight": {
+        "yard": 8,
+        "soviet": 6,
+        "stalin": 3,
+        "tower": 1,
+        "glass": 0
+      }
+    },
+    {
+      "part": "CoolerBig",
+      "size": [
+        2.083,
+        1.373,
+        0.985
+      ],
+      "weight": {
+        "yard": 1,
+        "soviet": 3,
+        "stalin": 4,
+        "tower": 9,
+        "glass": 10
+      }
+    },
+    {
+      "part": "Vents",
+      "size": [
+        2.344,
+        1.63,
+        0.408
+      ],
+      "weight": {
+        "yard": 2,
+        "soviet": 6,
+        "stalin": 4,
+        "tower": 6,
+        "glass": 7
+      }
+    },
+    {
+      "part": "Chimney",
+      "size": [
+        1.221,
+        2.405,
+        0.922
+      ],
+      "weight": {
+        "yard": 8,
+        "soviet": 3,
+        "stalin": 7,
+        "tower": 0,
+        "glass": 0
+      }
+    },
+    {
+      "part": "Solar",
+      "size": [
+        2.0545,
+        1.858,
+        1.776
+      ],
+      "weight": {
+        "yard": 2,
+        "soviet": 1,
+        "stalin": 0,
+        "tower": 1,
+        "glass": 0
+      }
+    },
+    {
+      "part": "Pigeons",
+      "size": [
+        2.23,
+        1.801,
+        1.344
+      ],
+      "weight": {
+        "yard": 4,
+        "soviet": 2,
+        "stalin": 1,
+        "tower": 0,
+        "glass": 0
+      }
+    },
+    {
+      "part": "WashingRoof",
+      "size": [
+        4.039,
+        2.123,
+        1.1057
+      ],
+      "weight": {
+        "yard": 6,
+        "soviet": 3,
+        "stalin": 1,
+        "tower": 0,
+        "glass": 0
+      }
+    },
+    {
+      "part": "Parapet",
+      "size": [
+        3.0,
+        0.6,
+        0.25
+      ],
+      "weight": {
+        "yard": 5,
+        "soviet": 8,
+        "stalin": 7,
+        "tower": 9,
+        "glass": 8
+      }
+    },
+    {
+      "part": "TinRoof",
+      "size": [
+        10.0,
+        1.648,
+        8.0
+      ],
+      "weight": {
+        "yard": 6,
+        "soviet": 2,
+        "stalin": 4,
+        "tower": 1,
+        "glass": 0
+      }
+    },
+    {
+      "part": "TinRoofGrey",
+      "size": [
+        10.0,
+        1.648,
+        8.0
+      ],
+      "weight": {
+        "yard": 8,
+        "soviet": 4,
+        "stalin": 5,
+        "tower": 1,
+        "glass": 0
+      }
+    },
+    {
+      "part": "TinRoofBlue",
+      "size": [
+        10.0,
+        1.648,
+        8.0
+      ],
+      "weight": {
+        "yard": 2,
+        "soviet": 1,
+        "stalin": 1,
+        "tower": 0,
+        "glass": 0
+      }
+    },
+    {
+      "part": "SignFrame",
+      "size": [
+        8.0,
+        2.901,
+        1.821
+      ],
+      "weight": {
+        "yard": 0,
+        "soviet": 2,
+        "stalin": 1,
+        "tower": 3,
+        "glass": 2
+      }
+    }
+  ]
+}

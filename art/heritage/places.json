@@ -1,0 +1,117 @@
+[
+ {
+  "name": "ArtMuseum1",
+  "lat": 40.36313735,
+  "lon": 49.83175935,
+  "turn": 25.938,
+  "replaces": [
+   3977156
+  ],
+  "clear_m": 0,
+  "z": -4.6
+ },
+ {
+  "name": "ArtMuseum2",
+  "lat": 40.36334549,
+  "lon": 49.83114942,
+  "turn": 26.14,
+  "replaces": [
+   152110152
+  ],
+  "clear_m": 0,
+  "z": -1.6
+ },
+ {
+  "name": "LutheranChurch",
+  "lat": 40.37715235,
+  "lon": 49.84764725,
+  "turn": 156.677,
+  "replaces": [
+   285609946
+  ],
+  "clear_m": 0,
+  "z": -15.7
+ },
+ {
+  "name": "MusicAcademy",
+  "lat": 40.37730063,
+  "lon": 49.84454722,
+  "turn": 344.8,
+  "replaces": [
+   5721786
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "Manuscripts",
+  "lat": 40.36815201,
+  "lon": 49.83319952,
+  "turn": 328.09,
+  "replaces": [
+   153876684
+  ],
+  "clear_m": 0,
+  "z": 6.9
+ },
+ {
+  "name": "EconomicUniversity",
+  "lat": 40.36761792,
+  "lon": 49.83228657,
+  "turn": 316.911,
+  "replaces": [
+   152110144
+  ],
+  "clear_m": 0,
+  "z": 9.1
+ },
+ {
+  "name": "PuppetTheatre",
+  "lat": 40.3669851,
+  "lon": 49.83917542,
+  "turn": 323.819,
+  "replaces": [
+   152184311
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "MyrrhbearersCathedral",
+  "lat": 40.38971574,
+  "lon": 49.82102039,
+  "turn": 264.6,
+  "replaces": [
+   377851489
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "CatholicChurch",
+  "lat": 40.38020706,
+  "lon": 49.87678102,
+  "turn": 261.4,
+  "replaces": [
+   286020253,
+   355444365
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "NationalLibrary",
+  "lat": 40.37417656,
+  "lon": 49.84593841,
+  "turn": 155.909,
+  "replaces": [
+   177428532
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "MuseumCentre",
+  "lat": 40.36974649,
+  "lon": 49.84256181,
+  "turn": 148.0,
+  "replaces": [
+   25359715
+  ]
+ }
+]

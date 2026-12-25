@@ -1,0 +1,22 @@
+{
+  "Bread": "Stock",
+  "Tea": "Lane",
+  "Chemist": "Aptek",
+  "Money": "May",
+  "Phone": "Glass",
+  "Barber": "Lane",
+  "Gold": "Dress",
+  "Fruit": "Road",
+  "Butcher": "Avenue",
+  "Doner": "Stock",
+  "Mini": "Steps",
+  "Flowers": "Road",
+  "Tailor": "Lane",
+  "Books": "Steps",
+  "Carpet": "Rugs",
+  "Tyres": "Shutters",
+  "Notary": "Office",
+  "Bank": "Office",
+  "Wedding": "Dress",
+  "Closed": "Shutters"
+}

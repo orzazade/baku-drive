@@ -1,0 +1,6 @@
+{
+  "Tank":"Tanks", "TankPair":"Tanks", "StairHut":"Hut", "Dish":"Dish", "DishGroup":"Dish",
+  "Antenna":"Yagi", "CoolerBig":"Air", "Vents":"Stacks", "Chimney":"Chimney",
+  "Solar":"Solar", "Pigeons":"Loft", "WashingRoof":"LaundryTwo", "Parapet":"Tanks",
+  "TinRoof":"Metal", "TinRoofGrey":"Metal", "TinRoofBlue":"Metal", "SignFrame":"Steel"
+}

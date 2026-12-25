@@ -1,0 +1,24 @@
+target/
+.DS_Store
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+footage/
+# Copied from Unreal by tools/unreal-setup.zsh, or made from the map by tools/unreal-city.zsh
+unreal/Content/VehicleTemplate/
+unreal/Content/Vehicles/
+unreal/Content/Input/
+unreal/Content/City/
+unreal/Content/Tyres/
+unreal/Content/Pieces/
+unreal/Content/Sounds/
+art/pieces/*.glb
+*.xcworkspace/
+*.xcodeproj/
+__pycache__/
+# Fetched by tools/surfaces.zsh
+art/surfaces/*/
+# Built from code by tools/heroes.zsh
+art/heroes/

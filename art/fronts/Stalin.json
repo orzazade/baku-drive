@@ -1,0 +1,161 @@
+{
+  "kit": "Stalin",
+  "bay": 3.2,
+  "ground": 4.6,
+  "floor": 3.7,
+  "floors": [
+    4,
+    7
+  ],
+  "top": 1.16,
+  "out": 0.41,
+  "wall_rgb": [
+    214,
+    196,
+    160
+  ],
+  "far": {
+    "bays": 4,
+    "floors": 4
+  },
+  "pieces": [
+    {
+      "part": "StalinBread",
+      "role": "shop",
+      "weight": 1,
+      "deep": 0.297
+    },
+    {
+      "part": "StalinFlowers",
+      "role": "shop",
+      "weight": 1,
+      "deep": 0.297
+    },
+    {
+      "part": "StalinBooks",
+      "role": "shop",
+      "weight": 1,
+      "deep": 0.297
+    },
+    {
+      "part": "StalinEntry",
+      "role": "door",
+      "weight": 1,
+      "deep": 0.906
+    },
+    {
+      "part": "StalinLowA",
+      "role": "low",
+      "weight": 1,
+      "deep": 0.186
+    },
+    {
+      "part": "StalinLowB",
+      "role": "low",
+      "weight": 1,
+      "deep": 0.186
+    },
+    {
+      "part": "StalinWindowA",
+      "role": "window",
+      "weight": 5,
+      "deep": 0.186
+    },
+    {
+      "part": "StalinWindowB",
+      "role": "window",
+      "weight": 3,
+      "deep": 0.186
+    },
+    {
+      "part": "StalinWindowC",
+      "role": "window",
+      "weight": 4,
+      "deep": 0.186
+    },
+    {
+      "part": "StalinWindowD",
+      "role": "window",
+      "weight": 2,
+      "deep": 0.186
+    },
+    {
+      "part": "StalinWindowE",
+      "role": "window",
+      "weight": 1,
+      "deep": 0.186
+    },
+    {
+      "part": "StalinScroll",
+      "role": "balcony",
+      "weight": 4,
+      "deep": 1.146
+    },
+    {
+      "part": "StalinBaluster",
+      "role": "balcony",
+      "weight": 2,
+      "deep": 1.146
+    },
+    {
+      "part": "StalinDiamond",
+      "role": "balcony",
+      "weight": 3,
+      "deep": 1.146
+    },
+    {
+      "part": "StalinWall",
+      "role": "wall",
+      "weight": 1,
+      "deep": 0.00816
+    },
+    {
+      "part": "StalinCorner",
+      "role": "corner",
+      "weight": 1,
+      "deep": 0.22
+    },
+    {
+      "part": "StalinCrown",
+      "role": "top",
+      "weight": 1,
+      "deep": 0.704
+    },
+    {
+      "part": "StalinBand",
+      "role": "band",
+      "weight": 1,
+      "deep": 0.265
+    },
+    {
+      "part": "StalinCooler",
+      "role": "hang",
+      "weight": 7,
+      "deep": 0.4292
+    },
+    {
+      "part": "StalinPair",
+      "role": "hang",
+      "weight": 2,
+      "deep": 0.4292
+    },
+    {
+      "part": "StalinDish",
+      "role": "hang",
+      "weight": 3,
+      "deep": 0.87
+    },
+    {
+      "part": "StalinCables",
+      "role": "hang",
+      "weight": 2,
+      "deep": 0.193
+    },
+    {
+      "part": "StalinCanopy",
+      "role": "hang",
+      "weight": 1,
+      "deep": 0.683
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+/** Short sounds out of Content/Sounds, mixed by tools/sounds.py from real recordings: tree, lamp, sign, plank, box, stone, glass, bush, bump, crash. Another one of its kind each time, never twice the same pitch. */
+namespace BakuSounds
+{
+	/** Plays one now. `Loud` 0 to 1, `Deep` below 1 is a lower voice, for bigger things. */
+	void Play(const UObject* World, const FString& Kind, float Loud, float Deep = 1.0f);
+
+	/** One of a kind as it lies in its file: 48,000 numbers a second. Empty when there is none. */
+	TConstArrayView<int16> Raw(const FString& Kind, int32 Which);
+
+	/** How many sounds of a kind are there. */
+	int32 Number(const FString& Kind);
+
+	/** Played so far, for tests. */
+	extern int32 Played;
+}

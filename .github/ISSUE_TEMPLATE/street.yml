@@ -1,0 +1,23 @@
+name: This street is wrong / Bu küçə səhvdir
+description: A house, a street or a sign that does not look like the real one. You can write in Azerbaijani, English or Russian.
+labels: [street]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where? / Harada?
+      description: Street and house number, or a link to the place on openstreetmap.org
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is different in the real city? / Əslində necədir?
+      description: For example "the house has 9 floors, not 5", "this street is one way", "the balconies are closed with glass"
+    validations:
+      required: true
+  - type: textarea
+    id: photo
+    attributes:
+      label: Your own photo / Öz şəkliniz
+      description: Only a photo you took yourself. We look at it to rebuild the place and do not put it into the game. Please, no faces and no number plates.

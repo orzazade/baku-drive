@@ -1,0 +1,75 @@
+#include "BakuSounds.h"
+#include "BakuDrive.h"
+#include "HAL/FileManager.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Sound/SoundWaveProcedural.h"
+
+namespace BakuSounds
+{
+	int32 Played = 0;
+
+	static const TMap<FString, TArray<TArray<uint8>>>& All()
+	{
+		static TMap<FString, TArray<TArray<uint8>>> Kinds;
+		static bool bRead = false;
+		if (!bRead)
+		{
+			bRead = true;
+			const FString Folder = FPaths::ProjectContentDir() / TEXT("Sounds");
+			TArray<FString> Files;
+			IFileManager::Get().FindFiles(Files, *(Folder / TEXT("*.wav")), true, false);
+			Files.Sort();
+			for (const FString& File : Files)
+			{
+				TArray<uint8> Raw;
+				if (!FFileHelper::LoadFileToArray(Raw, *(Folder / File)) || Raw.Num() < 1000) { continue; }
+				// The sound itself comes after the word "data" and four bytes with its length.
+				int32 At = 12;
+				while (At + 8 < Raw.Num() && FMemory::Memcmp(&Raw[At], "data", 4) != 0) { At += 8 + *reinterpret_cast<const int32*>(&Raw[At + 4]); }
+				if (At + 8 >= Raw.Num()) { continue; }
+				Raw.RemoveAt(0, At + 8);
+				FString Kind, Rest;
+				if (File.Split(TEXT("_"), &Kind, &Rest)) { Kinds.FindOrAdd(Kind).Add(MoveTemp(Raw)); }
+			}
+			UE_LOG(LogBakuDrive, Log, TEXT("Sounds: %d files of %d kinds"), Files.Num(), Kinds.Num());
+		}
+		return Kinds;
+	}
+
+	TConstArrayView<int16> Raw(const FString& Kind, int32 Which)
+	{
+		const TArray<TArray<uint8>>* In = All().Find(Kind);
+		if (!In || !In->IsValidIndex(Which)) { return {}; }
+		return MakeArrayView(reinterpret_cast<const int16*>((*In)[Which].GetData()), (*In)[Which].Num() / 2);
+	}
+
+	int32 Number(const FString& Kind) { const TArray<TArray<uint8>>* In = All().Find(Kind); return In ? In->Num() : 0; }
+
+	void Play(const UObject* World, const FString& Kind, float Loud, float Deep)
+	{
+		const TArray<TArray<uint8>>* In = All().Find(Kind);
+		if (!In || In->IsEmpty()) { return; }
+		static TMap<FString, int32> Before;
+		static TMap<FString, double> When;
+		// Ten hedges in a row are not ten sounds at once.
+		const double Now = FPlatformTime::Seconds();
+		double& Then = When.FindOrAdd(Kind);
+		if (Now - Then < 0.07) { return; }
+		Then = Now;
+		int32& Was = Before.FindOrAdd(Kind, -1);
+		int32 Which = FMath::RandRange(0, In->Num() - 1);
+		if (Which == Was) { Which = (Which + 1) % In->Num(); }
+		Was = Which;
+		const TArray<uint8>& Raw = (*In)[Which];
+		USoundWaveProcedural* Wave = NewObject<USoundWaveProcedural>();
+		Wave->SetSampleRate(48000);
+		Wave->NumChannels = 1;
+		Wave->Duration = Raw.Num() / 96000.0f;
+		Wave->bLooping = false;
+		Wave->QueueAudio(Raw.GetData(), Raw.Num());
+		UGameplayStatics::PlaySound2D(World, Wave, FMath::Clamp(Loud, 0.0f, 1.0f), Deep * FMath::FRandRange(0.94f, 1.06f));
+		Played++;
+	}
+}

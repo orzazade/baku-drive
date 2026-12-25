@@ -1,0 +1,91 @@
+[
+ {
+  "name": "BakuCircus",
+  "lat": 40.38306662,
+  "lon": 49.83956228,
+  "turn": 256.0,
+  "replaces": [
+   95198493
+  ],
+  "clear_m": 0,
+  "z": 18.75
+ },
+ {
+  "name": "DenizMall",
+  "lat": 40.35824505,
+  "lon": 49.83741625,
+  "turn": 300.0,
+  "replaces": [
+   732972138,
+   -3444,
+   -3445,
+   -3446,
+   -3447,
+   -3448
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "PortBakuTower1",
+  "lat": 40.37541968,
+  "lon": 49.86176236,
+  "turn": 168.263,
+  "replaces": [
+   152193991
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "PortBakuTower2",
+  "lat": 40.37643686,
+  "lon": 49.86375438,
+  "turn": 169.935,
+  "replaces": [
+   997697649
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "PortBakuMall",
+  "lat": 40.3754631,
+  "lon": 49.8601461,
+  "turn": 165.701,
+  "replaces": [
+   286020273,
+   153131528
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "AbsheronHotel",
+  "lat": 40.3744588,
+  "lon": 49.85653329,
+  "turn": 161.046,
+  "replaces": [
+   153128834
+  ],
+  "clear_m": 0,
+  "z": -21.2
+ },
+ {
+  "name": "WhiteCityHotel",
+  "lat": 40.37532232,
+  "lon": 49.88364622,
+  "turn": 185.15,
+  "replaces": [
+   355493536
+  ],
+  "clear_m": 0,
+  "z": -23.7
+ },
+ {
+  "name": "FourSeasons",
+  "lat": 40.36353568,
+  "lon": 49.83502241,
+  "turn": 115.474,
+  "replaces": [
+   152190583
+  ],
+  "clear_m": 0
+ }
+]

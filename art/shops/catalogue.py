@@ -1,0 +1,23 @@
+# Lettering, fascia and ink, door centre, aperture width, sill, awning, street, weight.
+shops={
+'Bread':('TƏNDİR','isti çörək','Georgia Bold','8b3723','ffe7af',-.79,2.53,.56,1.09,'both',5),
+'Tea':('Nar kölgəsi','Ç A Y   E V İ','Times New Roman Bold Italic','193f38','fac975',.78,2.40,.74,1.28,'small',4),
+'Chemist':('APTEK','Şəfa bağı  •  24 saat','Arial Bold','f0eee3','007145',-.12,2.74,.27,0,'both',6),
+'Money':('VALYUTA','M Ü B A D İ L Ə S İ','Arial Bold','183668','ffce36',-.68,2.23,.98,0,'big',2),
+'Phone':('Mobil usta','TELEFON TƏMİRİ','Trebuchet MS Bold Italic','ed8425','1b2838',.87,2.68,.39,0,'both',5),
+'Barber':('Qayçı','K İ Ş İ   S A L O N U','Georgia Bold Italic','212127','f7efe2',-.81,2.57,.64,0,'both',4),
+'Gold':('ZƏR  İZİ','Z Ə R G Ə R L İ K','Times New Roman','352126','f9d691',.21,2.65,.81,0,'big',3),
+'Fruit':('BAĞDAN','meyvə və tərəvəz','Tahoma Bold','638134','fff2ba',.80,2.48,.47,1.36,'small',5),
+'Butcher':('ƏT DÜKANI','Təzə quzu əti','Tahoma Bold','bb2525','fff6dd',-.01,2.32,.92,0,'small',3),
+'Doner':('DÖNƏR','Köz üstə','Arial Bold','f6bc35','9a251b',-.88,2.71,1.01,.94,'both',4),
+'Mini':('MİNİ MARKET','Gündəlik ərzaq','Tahoma Bold','185a92','fffafa',-.17,2.75,.36,1.15,'both',7),
+'Flowers':('İpək ləçək','G Ü L   S A L O N U','Georgia Italic','773a53','f8d6bd',-.874,2.70,.29,1.23,'both',3),
+'Tailor':('İynə & sap','DƏRZİ  •  GEYİM TƏMİRİ','Times New Roman Italic','477b80','f9e6bd',.735,2.38,.72,0,'small',3),
+'Books':('SƏTİR','K İ T A B   E V İ','Georgia Bold','5c3024','ead695',.86,2.66,.35,0,'big',3),
+'Carpet':('QOŞA BUTA','X A L Ç A L A R','Times New Roman Bold','782130','f2d090',.04,2.66,.38,1.04,'both',2),
+'Tyres':('TƏKƏR','TƏMİR  •  BALANS','Arial Bold Italic','2a3030','eec541',0,2.79,.15,0,'small',3),
+'Notary':('NOTARİAT','Sənəd qəbulu','Times New Roman Bold','283a49','dfbe82',-.64,2.18,.96,0,'both',2),
+'Bank':('Qövs bank','B A N K O M A T','Trebuchet MS Bold','065864','fbf7de',0,2.83,.18,0,'big',3),
+'Wedding':('Ağ duvaq','G Ə L İ N L İ K','Georgia Italic','e9d9ca','694553',.88,2.78,.19,0,'both',2),
+'Closed':('','', 'Arial','736559','dbcda1',0,2.46,.14,0,'small',4),
+}

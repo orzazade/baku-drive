@@ -1,0 +1,6 @@
+target/
+views/
+*.py
+*.glb
+made.md5
+SOURCES.md

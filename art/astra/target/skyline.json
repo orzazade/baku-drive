@@ -1,0 +1,128 @@
+[
+  {
+    "name": "FlameSouth",
+    "lat": 40.35912103,
+    "lon": 49.82685597,
+    "turn": 252,
+    "replaces": [
+      253081850
+    ],
+    "z": 83.7
+  },
+  {
+    "name": "FlameNorth",
+    "lat": 40.36065652,
+    "lon": 49.82658956,
+    "turn": 95,
+    "replaces": [
+      253081914
+    ],
+    "z": 78.0
+  },
+  {
+    "name": "FlameWest",
+    "lat": 40.35992147,
+    "lon": 49.82576649,
+    "turn": 5,
+    "replaces": [
+      253082095
+    ],
+    "z": 69.0
+  },
+  {
+    "name": "FlamePodium",
+    "lat": 40.35912103,
+    "lon": 49.82685597,
+    "turn": 252,
+    "z": 83.7,
+    "replaces": [
+      687226634,
+      687226633
+    ]
+  },
+  {
+    "name": "HiltonBaku",
+    "lat": 40.37211685,
+    "lon": 49.84955128,
+    "turn": 249,
+    "replaces": [
+      152192792
+    ]
+  },
+  {
+    "name": "GovernmentHouse",
+    "lat": 40.37379365,
+    "lon": 49.85266001,
+    "turn": 156.6,
+    "replaces": [
+      152809510
+    ]
+  },
+  {
+    "name": "ParkBulvar",
+    "lat": 40.37081406,
+    "lon": 49.84990805,
+    "turn": 156.6,
+    "replaces": [
+      152192493
+    ]
+  },
+  {
+    "name": "CentralBank",
+    "lat": 40.3786265,
+    "lon": 49.84539495,
+    "turn": 251,
+    "replaces": [
+      191695266
+    ]
+  },
+  {
+    "name": "HeydarPalace",
+    "lat": 40.37777725,
+    "lon": 49.84151803,
+    "turn": 74.2,
+    "replaces": [
+      211468839
+    ]
+  },
+  {
+    "name": "MallTwentyEight",
+    "lat": 40.37903046,
+    "lon": 49.84663358,
+    "z": -16.7, "turn": 161,
+    "replaces": [
+      188605211
+    ]
+  },
+  {
+    "name": "ADNSU",
+    "lat": 40.37865628,
+    "lon": 49.84871676,
+    "turn": 159,
+    "replaces": [
+      3983666
+    ]
+  },
+  {
+    "name": "CarpetMuseum",
+    "lat": 40.35989794,
+    "lon": 49.83555953,
+    "turn": 190,
+    "replaces": [
+      253082269
+    ]
+  },
+  {
+    "name": "CrescentHotel",
+    "lat": 40.37179874,
+    "lon": 49.85843052,
+    "turn": 199.5,
+    "replaces": [
+      901738189
+    ]
+  },
+ {"name": "RailwayStation", "lat": 40.38021688, "lon": 49.85041346, "turn": 132.9, "replaces": [249188770, 1374974685, 1374974686, 1374974687, 1374974688]},
+ {"name": "CrescentTower", "lat": 40.37348067, "lon": 49.85791011, "turn": 351.1, "replaces": [1067699501]},
+ {"name": "BakuTower", "lat": 40.41314503, "lon": 49.8979578, "turn": 239.7, "replaces": [669647656]},
+ {"name": "CrescentMall", "lat": 40.37397508, "lon": 49.85976691, "turn": 348.9, "replaces": [793956928, 388388715]}
+]

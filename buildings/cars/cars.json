@@ -1,0 +1,42 @@
+{
+  "units": "m",
+  "colours": [
+    {"srgb":[248,247,241],"weight":26},
+    {"srgb":[226,230,229],"weight":12},
+    {"srgb":[25,26,29],"weight":15},
+    {"srgb":[38,41,47],"weight":5},
+    {"srgb":[192,194,195],"weight":12},
+    {"srgb":[122,128,135],"weight":7},
+    {"srgb":[70,75,80],"weight":5},
+    {"srgb":[39,61,86],"weight":4},
+    {"srgb":[86,124,151],"weight":2},
+    {"srgb":[151,36,40],"weight":4},
+    {"srgb":[203,183,151],"weight":5},
+    {"srgb":[52,79,71],"weight":3}
+  ],
+  "pieces": {
+    "SovietSaloon": {"length":4.16,"width":1.86,"height":1.44,"parkedPercent":1.3,"halfPavement":true},
+    "SmallSaloon": {"length":4.39,"width":2.02,"height":1.49,"parkedPercent":17.7,"halfPavement":true},
+    "BigSaloon": {"length":4.77,"width":2.04,"height":1.43,"parkedPercent":4.9,"halfPavement":true},
+    "Offroader": {"length":4.65,"width":2.21,"height":1.86,"parkedPercent":4.4,"halfPavement":true},
+    "SovietSaloonOld": {"length":4.14,"width":1.83,"height":1.44,"parkedPercent":0.6,"halfPavement":true},
+    "ModernSaloon": {"length":4.85,"width":2.13,"height":1.49,"parkedPercent":23.3,"halfPavement":true},
+    "Crossover": {"length":4.49,"width":2.18,"height":1.63,"parkedPercent":9.4,"halfPavement":true},
+    "Van": {"length":5.03,"width":2.23,"height":1.89,"parkedPercent":1.9,"halfPavement":true},
+    "LondonTaxi": {"length":4.55,"width":2.07,"height":1.81,"parkedPercent":0,"halfPavement":false,"fixedSrgb":[92,45,120]},
+    "CityBus": {"length":12.03,"width":2.93,"height":3.12,"parkedPercent":0,"halfPavement":false,"fixedSrgb":[190,25,35]},
+    "BudgetSaloon": {"length":4.41,"width":2.0,"height":1.5,"parkedPercent":8.6,"halfPavement":true},
+    "ExecutiveSaloon": {"length":4.83,"width":2.12,"height":1.47,"parkedPercent":9.0,"halfPavement":true},
+    "Hatchback": {"length":4.21,"width":2.09,"height":1.48,"parkedPercent":3.9,"halfPavement":true},
+    "CityHatch": {"length":3.51,"width":1.75,"height":1.48,"parkedPercent":1.5,"halfPavement":true},
+    "SmallCrossover": {"length":4.28,"width":2.09,"height":1.64,"parkedPercent":5.2,"halfPavement":true},
+    "BigOffroader": {"length":4.96,"width":2.36,"height":1.92,"parkedPercent":3.6,"halfPavement":true},
+    "SovietEstate": {"length":4.14,"width":1.86,"height":1.49,"parkedPercent":0.5,"halfPavement":true},
+    "SovietOffroader": {"length":3.82,"width":1.91,"height":1.61,"parkedPercent":0.6,"halfPavement":true},
+    "FamilyVan": {"length":4.63,"width":2.1,"height":1.68,"parkedPercent":1.4,"halfPavement":true},
+    "DeliveryVan": {"length":5.88,"width":2.35,"height":2.56,"parkedPercent":0.9,"halfPavement":false},
+    "Pickup": {"length":5.38,"width":2.16,"height":1.76,"parkedPercent":0.8,"halfPavement":true},
+    "SmallLorry": {"length":5.26,"width":2.14,"height":2.8,"parkedPercent":0.5,"halfPavement":false},
+    "WhiteTaxi": {"length":4.49,"width":2.05,"height":1.63,"parkedPercent":0,"halfPavement":false,"fixedSrgb":[248,247,241]}
+  }
+}

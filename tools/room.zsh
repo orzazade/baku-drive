@@ -1,0 +1,43 @@
+# Read by the heavy tools (source it, $root is set).
+# One heavy tool at a time: the next one waits here for its turn. A tool that calls another one keeps its turn.
+if [[ -z ${BAKU_TURN:-} ]]; then
+  zmodload zsh/system; mkdir -p $root/target; : >> $root/target/heavy.lock
+  zsystem flock -t 0 $root/target/heavy.lock 2> /dev/null || { print "another heavy tool runs, this one waits for its turn"; zsystem flock $root/target/heavy.lock }
+  # The lock is gone when a tool was stopped, but its Unreal, or the app it tested, may still be there and take 20 GB.
+  told=
+  while pgrep -f "UnrealEditor-Cmd $root/|BakuDrive.app/Contents/MacOS/BakuDrive -Baku" > /dev/null; do [[ -n $told ]] || print "an Unreal of a stopped tool still runs, waiting for it"; told=1; sleep 3; done
+  export BAKU_TURN=1
+fi
+# Below 25 GB free on the disk nothing heavy starts: when memory runs out, macOS writes it to the same disk, 30 GB in a minute.
+free=$(df -g $root | awk 'NR == 2 { print $4 }')
+(( free >= 25 )) || { print "only $free GB free on the disk, 25 are needed: make room first"; exit 1 }
+# While a heavy tool runs a guard looks every 3 seconds: below 14 GB free on the disk, or when the map maker holds more than 30 GB of
+# memory or all of the tool more than 38 (macOS writes what does not fit to the same disk), it stops the tool and everything the tool started. Nothing else is touched. The least room and the
+# most memory of the last run stay in target/guard.txt. (25 Dec 2026: a run of 190 pictures took 24 GB of the disk in 7 minutes.)
+# The tool `$1` and all that came from it, without the guard: MB of memory, those of the map maker, the numbers of the processes.
+family() { ps -axo pid=,ppid=,rss=,comm= | awk -v top=$1 -v me=$guard_pid '{ up[$1] = $2; mem[$1] = $3; if ($4 ~ /\/citygen$/) map[$1] = 1 } END { for (p in up) { q = p; d = 0; while (q != top && q != me && q in up && q > 1 && d < 40) { q = up[q]; d++ } if (q == top && p != me) { sum += mem[p]; s = s " " p; if (p in map) city += mem[p] } } print int(sum / 1024) " " int(city / 1024) s }' }
+guard() {
+  local top=$1 name=$2 out=$root/target/guard.txt least=999999 most=0 free why; local -a held
+  while kill -0 $top 2> /dev/null; do
+    free=$(df -m $root | awk 'NR == 2 { print $4 }')
+    held=($(family $top))
+    (( free < least )) && least=$free; (( held[1] > most )) && most=$held[1]
+    print "$name: least room $least MB, most memory $most MB, $(date +%T)" > $out
+    why=
+    (( free < ${BAKU_LEAST:-14336} )) && why="only $free MB free on the disk"
+    (( held[1] > ${BAKU_MOST:-38912} )) && why="the tool holds $held[1] MB of memory"
+    (( held[2] > 30720 )) && why="the map maker holds $held[2] MB of memory"
+    if [[ -n $why ]]; then
+      print "GUARD: $why, $name is stopped" | tee -a $out >&2
+      # Held still first, so that nothing new starts and gets away.
+      kill -STOP $held[3,-1] 2> /dev/null; held=($(family $top))
+      kill -TERM $held[3,-1] 2> /dev/null; kill -CONT $held[3,-1] 2> /dev/null; sleep 4; kill -KILL $held[3,-1] 2> /dev/null
+      return
+    fi
+    sleep 3
+  done
+}
+if [[ -z ${BAKU_GUARD:-} ]]; then
+  export BAKU_GUARD=1
+  () { zmodload zsh/system; local top=$$; ( guard_pid=$sysparams[pid]; guard $top ${ZSH_ARGZERO:t} ) &! }
+fi
