@@ -20,7 +20,7 @@ Free and open source, made with Unreal Engine 5.8.
 
 ## The film
 
-<a href="pictures/find-me.mp4"><img src="pictures/film.jpg" width="100%" alt="Play the film: at night a man walks up to his father's red sports car"></a>
+<a href="https://cdn.jsdelivr.net/gh/orzazade/baku-drive@main/pictures/find-me.mp4"><img src="pictures/film.jpg" width="100%" alt="Play the film: at night a man walks up to his father's red sports car"></a>
 
 "Find Me", two minutes. Ten years ago a father drove into the night and never came home. Tonight his car did, with a map of seven places in it. There is a [full HD copy](https://github.com/orzazade/baku-drive/releases/download/v1/find-me.mp4) for a big screen (136 MB).
 
