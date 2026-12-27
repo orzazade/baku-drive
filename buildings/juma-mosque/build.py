@@ -17,7 +17,7 @@ for k, s in S.items():                          # shade in the corners, soot und
     if k in ('HeroStone', 'HeroOld', 'HeroBand', 'HeroPanel', 'HeroPave'):
         left = 1 - .08*(big - .4) - .07*(small - .4); left *= 1 - .20*np.clip(N[:, 2] - .5, 0, 1)*2*(.4 + big)*(k in ('HeroStone', 'HeroOld')); left *= 1 - .50*np.clip(.72 - a, 0, 1)/.72*(.6 + .8*small)
         if k in ('HeroStone', 'HeroBand'):
-            run = np.clip(glb.noise3(P*[1, 1, .08], .45, 5)*2.1 - .55, 0, 1); on = P[:, 1] > -19.; z = P[:, 2]; left *= 1 - on*run*(.90*np.exp(-np.clip(8.35 - z, 0, 9)/.50)*(z < 8.35) + .34*np.exp(-np.clip(6.9 - z, 0, 9)/.5)*(z < 6.9) + .75*(z >= 8.35)*(z < 8.8))
+            run = np.clip(glb.noise3(P*[1, 1, .08], .45, 5)*2.1 - .38, 0, 1); on = P[:, 1] > -19.; z = P[:, 2]; left *= 1 - on*run*(.90*np.exp(-np.clip(8.35 - z, 0, 9)/.50)*(z < 8.35) + .34*np.exp(-np.clip(6.9 - z, 0, 9)/.5)*(z < 6.9) + .75*(z >= 8.35)*(z < 8.8))
         C = mason.soiled(C, np.clip(left, .16, 1.05))
     else: C = C*(.60 + .40*a[:, None])
     s['C'] = np.clip(C, 0, 1)

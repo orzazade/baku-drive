@@ -3,11 +3,12 @@ outside, d out of the wall, z up; `front(y)`, `east(x)`, `back(y)`, `west(x)` se
 import itertools
 import numpy as np
 from math import sin, cos, pi, tau
-import mason as m, carve as c, finestone as fs, painted as P, gothic as g, hotel, metalroof as mr, strapwork as sw
+import mason as m, carve as c, finestone as fs, painted as P, gothic as g, hotel, metalroof as mr, strapwork as sw, court
 from mason import at, box, boxes, rect, lin, around, moulding, window
 from shape import *
 
-WHITE, YELLOW, SMOOTH = np.array([.720, .705, .665]), np.array([.525, .345, .155]), np.array([.525, .340, .148])
+WHITE, YELLOW, SMOOTH = np.array([.720, .705, .665]), np.array([.620, .432, .250]), np.array([.600, .396, .208])
+fs.JOINT = .68          # smooth plaster, the lines of the blocks are fine and shallow
 m.SHARE = np.full(5, .2); m.TONES[:] = np.array([WHITE]*len(m.TONES)); m.TRIM = WHITE; m.MORTAR = YELLOW*.5
 GRANITE, CURB, PLASTIC, WOOD, BAKED = np.array([.085, .073, .066]), np.array([.42, .315, .20]), np.array([.60, .61, .61]), np.array([.026, .013, .009]), np.array([.165, .070, .042])
 STEEL, LAMP, METAL, DULL, SOIL = np.array([.20, .21, .22]), np.array([.10, .105, .11]), np.array([.22, .215, .205]), np.array([.36, .30, .20]), np.array([.045, .034, .024])
@@ -27,7 +28,7 @@ def _rows():
 ROWS = _rows()
 def blocks(u0, u1, z0, z1, d=0., holes=(), **k):
     """Yellow plaster with the lines of large blocks cut into it."""
-    if u1 - u0 > .02: fs.wall(u0, u1, z0, z1, d, holes, zs=ROWS, length=(.53, .56), seed=next(seeds), bevel=.011, sink=.012, look=lambda n, u, z, r: (YELLOW*(1 + r.normal(0, .008, n))[:, None], r.normal(0, .0006, n)), deep=.0 if z0 < -1 else None, **k)
+    if u1 - u0 > .02: fs.wall(u0, u1, z0, z1, d, holes, zs=ROWS, length=(.53, .56), seed=next(seeds), bevel=.0035, sink=.0028, look=lambda n, u, z, r: (YELLOW*(1 + r.normal(0, .006, n))[:, None], np.zeros(n)), deep=.0 if z0 < -1 else None, **k)
 
 
 def wider(h, o=.012): return [tuple(q) for q in m.grow(h, o)]
@@ -325,7 +326,7 @@ def stairs():
 def wings():
     for s, W in sides(): wing(s); side(s, W)
     ledges()
-PARTS = {'wings': wings, 'block': block, 'attic': attic, 'cornice': cornice, 'rear': rear, 'stairs': stairs}
+PARTS = {'wings': wings, 'block': block, 'attic': attic, 'cornice': cornice, 'rear': rear, 'stairs': stairs, 'court': court.build}
 def build(parts=None):
     for k in parts or [*PARTS, *STATUES]: (PARTS.get(k) or STATUES[k])()
 
@@ -340,3 +341,4 @@ def hull():
     foot = EDGE - TREAD*(STEPS - 1); q = [w for _, w in SPREAD]; m.hull_prism([(AX - q[2], foot), (AX + q[2], foot), (AX + q[0], EDGE), (AX - q[0], EDGE)], DEEP, [RISE, RISE, FLOOR, FLOOR]); B(AX - q[0], AX + q[0], EDGE - .01, WY + .3, DEEP, FLOOR)
     for s in (-1, 1):
         for a, b, y, z in ((9.36, 14.3, EDGE - 1.42, 1.8), (11.12, 17.2, EDGE - 2.78, 1.12), (13.22, 19.5, EDGE - 4.12, .56)): u, v = sorted((AX + s*a, AX + s*b)); B(u, v, y, WY + .3, DEEP, z)
+    court.hull()

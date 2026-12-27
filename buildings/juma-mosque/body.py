@@ -10,9 +10,9 @@ ROWS = np.concatenate([[-1.8, -1., -.2, .6, 1.2, 1.75, 2.29], 2.29 + .39*np.aran
 def wall(u0, u1, d=0., holes=(), seed=1, z1=HIGHZ, z0=LOWZ, core=(.04, .04)):
     """Deep joints up to 6.2 m, smooth courses over them."""
     k = dict(look=p.look, core=core, d=d)
-    fs.wall(u0, u1, z0, 2.29, zs=ROWS, length=(.7, 1.3), seed=seed, bevel=.004, sink=.006, **k)
-    if z1 > 2.3: fs.wall(u0, u1, 2.29, min(z1, 6.19), zs=ROWS, holes=holes, length=(.56, .86), seed=seed + 100, bevel=.013, sink=.016, **k)
-    if z1 > 6.2: fs.wall(u0, u1, 6.19, z1, zs=ROWS, length=(.5, 1.0), seed=seed + 200, bevel=.004, sink=.006, **k)
+    fs.wall(u0, u1, z0, 2.29, zs=ROWS, length=(.7, 1.3), seed=seed, bevel=.0022, sink=.004, **k)
+    if z1 > 2.3: fs.wall(u0, u1, 2.29, min(z1, 6.19), zs=ROWS, holes=holes, length=(.56, .86), seed=seed + 100, bevel=.0065, sink=.012, **k)
+    if z1 > 6.2: fs.wall(u0, u1, 6.19, z1, zs=ROWS, length=(.5, 1.0), seed=seed + 200, bevel=.0022, sink=.004, **k)
 
 
 def window(uc, d=-sh.IN, w=sh.W2, sill=sh.SILL, spring=sh.SPRING, ring=True, room=0):
@@ -56,9 +56,10 @@ def strips(L, seed=1):
 def pilaster(c, seed):
     """A wide pilaster with a head of hanging folds."""
     w = .735; o = .35; wall(c - w, c + w, o, (), seed, z1=7.46)
+    for s in (-1, 1): a, b = sorted((c + s*(w - .060), c + s*(w - .016))); box(a, b, o - .060, o - .016, LOWZ, 7.46, LIME*.5, sides='udD')      # a post inside each corner: no look slips through a joint
     for s in (-1, 1):
         with m.at(c + s*w, -o/2, 1 if s > 0 else 3): wall(-o/2, o/2, 0., (), seed + 5 + s, z1=7.46)
-    box(c - w, c + w, -.05, o - .005, 7.452, 8.26, LIME*.8, sides='uD'); p.drops(c - w, c + w, 6, 7.44, 8.0, o, o + .10, LIME, corner=True)
+    box(c - w + .004, c + w - .004, -.05, o - .005, 7.452, 8.26, LIME*.8, sides='uD'); p.drops(c - w, c + w, 6, 7.44, 8.0, o, o + .10, LIME, corner=True)
     for s in (-1, 1):
         with m.at(c + s*w, -o/2, 1 if s > 0 else 3): p.drops(-o/2 + .004, o/2 - .004, 2, 7.44, 8.0, 0., .10, LIME)
 
@@ -123,7 +124,7 @@ def shaped_leaf(b, z, tone):
 
 def block():
     """The low block between the hall and the minaret."""
-    x, a, b, top = sh.BLOCK; w = (x - sh.X)/2; L = (b - a)/2; z = ROWS[ROWS < 6.3]; k = dict(look=p.look, bevel=.013, sink=.016, length=(.56, .86), zs=np.r_[z, top - .5])
+    x, a, b, top = sh.BLOCK; w = (x - sh.X)/2; L = (b - a)/2; z = ROWS[ROWS < 6.3]; k = dict(look=p.look, bevel=.0065, sink=.012, length=(.56, .86), zs=np.r_[z, top - .5])
     for cx, cy, t, h, s in ((sh.X + w, a, 0, w, 121), (sh.X + w, b, 2, w, 123), (x, (a + b)/2, 1, L, 125)):
         with m.at(cx, cy, t): fs.wall(-h, h, LOWZ, top - .45, seed=s, **k); [fs.wall(e*(h - .36) - .36 - .07*(e < 0), e*(h - .36) + .36 + .07*(e > 0), 2.29, top - .9, d=.07, seed=s + 7 + e, **k) for e in ((-1, 1) if t == 1 else (1,) if t == 0 else (-1,))]
     P = [(sh.X - .2, a), (x, a), (x, b), (sh.X - .2, b)]; around(P, [(-.12, 1.), (.07, 1.), (.07, 2.16), (.03, 2.26), (-.12, 2.30)], shut=False); around(P, [(-.12, top - .95), (.05, top - .94), (.09, top - .86), (.09, top - .82), (-.10, top - .8)], shut=False); around(P, [(-.16, top - .46), (.05, top - .46), (.05, top - .40), (.14, top - .30), (.14, top - .24), (.28, top - .17), (.32, top - .12), (.32, top), (-.4, top + .03)], shut=False)

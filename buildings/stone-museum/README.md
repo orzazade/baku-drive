@@ -1,13 +1,13 @@
 # Museum of Stone (Daş Salnamə)
 
 The old power station of Bayil, two halls of rough yellow limestone side by side, a museum since June 2015. A turbine of the station stands on a block of stone before it and belongs to the model. The front is as in the newest photograph,
-**April 2019**; the sides towards the sea and the south-west as in pictures of **2014 and 2015**, nothing newer was found. Made from code: `shape.py` holds the numbers, `hall.py` builds the halls, `machine.py` the turbine and the fenced yard,
+**April 2019**; the sides towards the sea and the south-west as in pictures of **2014 and 2015**, nothing newer was found. Made from code: `shape.py` holds the numbers, `hall.py` builds the halls, `machine.py` the turbine and the fenced yard, `garden.py` what is built in the garden (round 2), `ground.py` writes `ground.json`,
 `textures.py` the pictures, `view.py` the eyes for the test pictures, `check.py` the proof, `lines.json` the outer lines it holds. Shared code is in `../kit`. Sources and licences: `SOURCES.md`.
 
 | File | Triangles | Materials | MB |
 | --- | --- | --- | --- |
-| `StoneMuseum.glb` | 60,942 | 9 | 7.8 |
-| `StoneMuseumHit.glb` | 216 | 1 | 0.02 |
+| `StoneMuseum.glb` | 143,929 | 10 | 12.9 |
+| `StoneMuseumHit.glb` | 544 | 1 | 0.05 |
 
 ```
 nice blender -b --factory-startup -P textures.py
@@ -15,6 +15,24 @@ nice blender -b -t 5 --factory-startup --python-exit-code 1 -P build.py -- out=/
 nice blender -b --factory-startup --python-exit-code 1 -P check.py -- /tmp/baku/StoneMuseum.glb hit=/tmp/baku/StoneMuseumHit.glb
 nice blender -b -t 5 --factory-startup --python-exit-code 1 -P view.py -- /tmp/baku/StoneMuseum.glb /tmp/pictures p19 p15 sea west door above sky=<some .hdr>
 ```
+
+## Round 2, 26 Dec 2026: the garden
+
+Only the ground is new; halls and turbine are those of round 1 (`check.py`: walls from 10 to 12 m, capitals, gables and turbine moved 0.0 cm).
+
+- **`ground.json`**: 22 areas, 57 trees. Pale slabs, the terrace of brown boards before the door, the board walk on the north-east side, ten lawns, the delivery road, olives, umbrella pines, oleanders, clipped bushes
+  of the second bed. Outlines of lawns, paths and road and most trees are OpenStreetMap's (ODbL); boards, the second bed and what grows in the beds are read off the photograph of 2019 with its solved camera.
+- **In the model** (`garden.py`, outlines in `garden_beds.py`): stone kerbs round the three beds nearest to the house and along the board walk, bushes clipped round in two of them, two benches of brown
+  boards, three lamps with a cone for a head, a clipped hedge on the sea side. They are in the hull.
+- **The ground falls** from the walls to about .55 m below zero at y -58: only so do the beds of the photograph lie where the street map has them. Kerbs go 3 m down, benches .8 m, bushes half a
+  metre, so they hold on ground that follows the street.
+
+| Screen numbers, red green blue | Photograph 2019, cloud | In `ground.json` or model | Test picture, same eye |
+| --- | --- | --- | --- |
+| Pale slabs | 220, 222, 217 | 186, 184, 177 | 215, 225, 252 (blue test sky) |
+| Boards before the door | 181, 161, 132 | 156, 136, 114 | |
+| Board walk, older | 194, 183, 164 | 162, 148, 132 | |
+| Smooth stone of the foot, not changed | 176, 164, 137 | | 174, 158, 141 |
 
 ## The right house?
 
@@ -59,6 +77,8 @@ Averages in linear light. The photograph of 2019 is strongly coloured, that of 2
 
 ## What the map needs, within 60 m
 
+Since round 2 most of this is in `ground.json`; lamps, benches and the hedge are in the model.
+
 Metres of the model: x to the right as seen from the square before the door, y to the sea.
 
 - **Replaces** OpenStreetMap way 1082401221. **The turbine block is not on the map**; it stands at x -17.2 to -9.3, y -35.7 to -15.9. Footway 1592369727 is drawn straight through it (y about -20): lead it round the front, y -38 or less.
@@ -100,6 +120,8 @@ The foot of the model goes 3 m down everywhere.
 
 ## What still differs from the photographs
 
+- Garden: no flowers in the lawn with the pines, no thin young trees on the slabs (bare in the photograph, any tree of the map would hide the door), no round pool at about (-22, 57), no litter bins, no bollards at the road.
+  The four olives on the sea lawns are a guess. What stood there for an event in 2019 (stage, black frames, platforms) is left out on purpose.
 - In 2015 one looks through the arches out of the windows behind them. The model has closed dark glass.
 - The turbine has fewer pipes, flanges and bolts than the real one, and no maker's plate.
 - The net of the metal stair is a picture on a plain body; in the evening one could look into the real one.
@@ -107,22 +129,23 @@ The foot of the model goes 3 m down everywhere.
 
 ## Proof
 
-Last run of 25 December 2026, ends with 0. `StoneMuseum.glb` built twice, both times sha256 `62687e7d1161…`.
+Last run of 26 December 2026 (round 2), ends with 0.
 
 ```
-ok   60,942 triangles (at most 1,500,000)
-ok   9 materials (at most 10)
+ok   143,929 triangles (at most 1,500,000)
+ok   10 materials (at most 10)
 ok   14 pictures, the largest side 2048 (at most 2048)
-ok   7.8 MB (at most 60)
+ok   12.9 MB (at most 60)
 ok   needs no extension
 ok   0 triangles with two corners in one spot (Unreal hangs on them)
 ok   footprint, all heights: moved 0.0 cm (at most 5)
 ok   footprint, foot, -3 m: moved 0.0 cm (at most 5)
+ok   footprint, walls, 10 to 12 m: moved 0.0 cm (at most 5)
 ok   footprint, capitals, 17.3 to 17.9 m: moved 0.0 cm (at most 5)
 ok   footprint, gables, above 21 m: moved 0.0 cm (at most 5)
 ok   footprint, turbine, 6.5 to 9 m: moved 0.0 cm (at most 5)
 ok   0 open edges, 0.0 m, of 3,414 looked at
-ok   0 of 132,959 looks at the house end on the back of a stone
+ok   0 of 133,386 looks at the house end on the back of a stone
 ok   0 of 120,000 spots lie on two faces in one plane
 ok   goes down to -3.00 m
 ok   walls 46.40 by 32.59 m, the street map has 46.2 by 32.5 (within 0.35 and 0.2)
@@ -132,14 +155,14 @@ ok   ridge of the right gable at 11.35, 11.65 in the photograph (within 0.35)
 ok   arched windows: 3 in the north-east, 5 in the south-west, 6 towards the sea; 3, 5 and 6 in the photographs
 ok   turbine to 9.75 m, 9.0 and its hooks 9.6 in the photographs (within 0.3)
 ok   block 5.85 m wide, its front at -35.70; 5.6 and -35.5 in the photographs (within 0.4)
-ok   hull: 216 triangles (at most 3,000), 19 KB
+ok   hull: 544 triangles (at most 3,000), 46 KB
 ok   hull: 0 open edges
-ok   hull: outer lines 31.7 cm from those of the house (at most 80)
-ok   hull: the thinnest part is 0.65 m (at least 0.50)
-ALL GOOD in 3 s
+ok   hull: outer lines 48.1 cm from those of the house (at most 80)
+ok   hull: the thinnest part is 0.54 m (at least 0.50)
+ALL GOOD in 4 s
 ```
 
-A mistake made on purpose, the foot only 1 m deep and the right gable 0.75 m off its middle (ends with 1):
+A mistake made on purpose in round 1, the foot only 1 m deep and the right gable 0.75 m off its middle (ends with 1):
 
 ```
 FAIL footprint, foot, -3 m: moved 3572.0 cm (at most 5)

@@ -55,7 +55,7 @@ def saloon():
                    ('lamp', [('f', 0, .605), ('f', .345, .605), ('f', .345, .815), ('f', 0, .815)], deep('grid', .022), dict(closed=False, round=.010)),
                    ('lamp', [('r', .40, .60), ('r', .735, .60), ('r', .735, .78), ('r', .40, .78)], lens('tailold'), dict(round=.012)), LID],
              areas=[(('t', 0, 1.6), dict(tile='roof', uv='roof'))],
-             fit=[old_fit('00-SV-107', more, mirror=(-.50, .975, dict(tile='trim', size=(.075, .035, .055), foot=.05)), pipes=[(-.42, .25, .020)], zf=.46, yf=.118, zr=.68,
+             fit=[old_fit('10-WS-107', more, mirror=(-.50, .975, dict(tile='trim', size=(.075, .035, .055), foot=.05)), pipes=[(-.42, .25, .020)], zf=.46, yf=.118, zr=.68,
                           chrome=[([('f', 0, .822), ('f', .355, .822)], 'chrome', .016, .010), ([('f', 0, .598), ('f', .355, .598)], 'chrome', .014, .010), ([('f', .352, .60), ('f', .352, .82)], 'chrome', .014, .010),
                                   ([('f', .385, .775), ('f', .67, .775)], 'chrome', .008, .005), ([('f', .385, .615), ('f', .67, .615)], 'chrome', .008, .005)])])
     return k
@@ -84,7 +84,7 @@ def saloon_old():
                    ('lamp', [('r', .53, .60), ('r', .73, .60), ('r', .73, .79), ('r', .53, .79)], lens('tailold'), dict(round=.012)),
                    ('gap', [('r', 0, .55), ('r', .48, .55), ('r', .50, .60), ('r', .50, .86), ('t', .60, 1.89), ('t', .64, 1.6), ('t', .645, 1.24), ('b', 1.12, 1)], None, dict(closed=False, round=.03))],
              areas=[(('t', 0, 1.6), dict(tile='roof', uv='roof'))],
-             fit=[old_fit('00-KH-046', more, mirror=(-.50, .975, dict(tile='chrome', size=(.065, .030, .048), foot=.06)), pipes=[(-.42, .25, .020)], zf=.455, yf=.112, zr=.68,
+             fit=[old_fit('10-WK-046', more, mirror=(-.50, .975, dict(tile='chrome', size=(.065, .030, .048), foot=.06)), pipes=[(-.42, .25, .020)], zf=.455, yf=.112, zr=.68,
                           chrome=[([('f', 0, .795), ('f', .70, .795)], 'chrome', .014, .008), ([('f', 0, .595), ('f', .70, .595)], 'chrome', .012, .008), ([('f', .35, .60), ('f', .35, .79)], 'chrome', .012, .008)])])
     return k
 
@@ -104,7 +104,7 @@ def estate():
                    ('lamp', [('f', 0, .61), ('f', .37, .61), ('f', .37, .785), ('f', 0, .785)], deep('slotted', .020), dict(closed=False, round=.010)),
                    ('lamp', [('r', .60, .58), ('r', .735, .58), ('r', .735, .86), ('r', .60, .86)], lens('tailold'), dict(round=.012)),
                    ('gap', [('r', 0, .53), ('r', .56, .53), ('r', .575, .58), ('r', .575, .88), ('b', 1.80, 1)], None, dict(closed=False, round=.03))],
-             fit=[old_fit('00-EH-204', more, mirror=(-.50, .975, dict(tile='trim', size=(.075, .035, .055), foot=.05)), pipes=[(-.42, .25, .020)], zf=.46, yf=.118, zr=.64)])
+             fit=[old_fit('10-EW-204', more, mirror=(-.50, .975, dict(tile='trim', size=(.075, .035, .055), foot=.05)), pipes=[(-.42, .25, .020)], zf=.46, yf=.118, zr=.64)])
     return k
 
 
@@ -133,7 +133,7 @@ def offroader():
              cuts=[('lamp', [('f', 0, .685), ('f', .42, .685), ('f', .42, .855), ('f', 0, .855)], deep('slotted', .022), dict(closed=False, round=.012)),
                    ('lamp', [('r', .56, .64), ('r', .735, .64), ('r', .735, .80), ('r', .56, .80)], lens('tailold'), dict(round=.012)),
                    ('gap', [('r', 0, .62), ('r', .51, .62), ('r', .53, .66), ('r', .53, .97), ('b', 1.66, 1)], None, dict(closed=False, round=.03))],
-             fit=[old_fit('00-NV-121', more, handles=[(.28, .90)], mirror=(-.50, 1.095, dict(tile='trim', size=(.075, .035, .060), foot=.05)), pipes=[(-.45, .36, .020)], zf=.555, yf=.118, zr=.74)])
+             fit=[old_fit('10-WN-121', more, handles=[(.28, .90)], mirror=(-.50, 1.095, dict(tile='trim', size=(.075, .035, .060), foot=.05)), pipes=[(-.45, .36, .020)], zf=.555, yf=.118, zr=.74)])
     return k
 
 

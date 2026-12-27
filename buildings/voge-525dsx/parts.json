@@ -1,0 +1,442 @@
+{
+ "axes": "x to the left, y to the back, z up (in glTF: x, z, -y); zero on the ground in the middle between the wheels",
+ "wheelbase": 1.45,
+ "tyreRadius": {
+  "front": 0.3265,
+  "rear": 0.3185
+ },
+ "rake": 26.3,
+ "trail": 0.0956,
+ "forkTravel": {
+  "out": 0.059,
+  "into": 0.115
+ },
+ "rearWheelTravel": {
+  "down": 0.033,
+  "up": 0.092
+ },
+ "parts": {
+  "Body": {
+   "parent": null,
+   "what": "frame, engine, fairing, lamps, instrument, windscreen, seat, rack, exhaust, folded centre stand"
+  },
+  "Bars": {
+   "parent": "Body",
+   "pivot": [
+    0.0,
+    -0.3754,
+    0.9
+   ],
+   "axis": [
+    0.0,
+    0.44307,
+    0.89649
+   ],
+   "turn": [
+    -34,
+    34
+   ],
+   "turnForkIn": [
+    -22,
+    22
+   ],
+   "what": "bar, clamps, upper fork, mirrors, hand guards, switches; plus is to the left; the axis leans back 26.3 degrees from upright"
+  },
+  "Throttle": {
+   "parent": "Bars",
+   "pivot": [
+    -0.312,
+    -0.15804,
+    1.14333
+   ],
+   "axis": [
+    -0.89878,
+    0.43142,
+    -0.07789
+   ],
+   "turn": [
+    0,
+    70
+   ],
+   "what": "right grip; plus opens"
+  },
+  "FrontLever": {
+   "parent": "Bars",
+   "pivot": [
+    -0.208,
+    -0.25,
+    1.15
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "turn": [
+    -5.5,
+    0
+   ],
+   "what": "brake lever, right hand; minus pulls"
+  },
+  "ClutchLever": {
+   "parent": "Bars",
+   "pivot": [
+    0.208,
+    -0.25,
+    1.15
+   ],
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "turn": [
+    0,
+    5.5
+   ],
+   "what": "clutch lever, left hand; plus pulls"
+  },
+  "ForkLower": {
+   "parent": "Bars",
+   "pivot": [
+    0,
+    -0.725,
+    0.3265
+   ],
+   "axis": [
+    0.0,
+    0.44307,
+    0.89649
+   ],
+   "slide": [
+    -0.059,
+    0.115
+   ],
+   "what": "lower fork, mudguard, calipers; plus is in"
+  },
+  "FrontWheel": {
+   "parent": "ForkLower",
+   "pivot": [
+    0,
+    -0.725,
+    0.3265
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "turn": "free",
+   "what": "wheel with both discs; plus rolls forwards"
+  },
+  "Swingarm": {
+   "parent": "Body",
+   "pivot": [
+    0.0,
+    0.177,
+    0.437
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "turn": [
+    -3.5,
+    9.5
+   ],
+   "what": "arm, rear caliper, chain guard; plus lifts the wheel"
+  },
+  "RearWheel": {
+   "parent": "Swingarm",
+   "pivot": [
+    0,
+    0.725,
+    0.3185
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "turn": "free",
+   "what": "wheel with disc and chain wheel; plus rolls forwards"
+  },
+  "Chain": {
+   "parent": "Swingarm",
+   "pivot": [
+    0.0,
+    0.177,
+    0.437
+   ],
+   "links": 110,
+   "pitch": 0.015875,
+   "what": "every link modelled; show it when the bike stands or crawls"
+  },
+  "ChainRun": {
+   "parent": "Swingarm",
+   "pivot": [
+    0.0,
+    0.177,
+    0.437
+   ],
+   "run": "u",
+   "uPerMetre": 31.4961,
+   "what": "the same loop as a band with a picture; hide it when Chain is shown, else move its picture along u"
+  },
+  "ShockBody": {
+   "parent": "Body",
+   "pivot": [
+    0.0,
+    0.255,
+    0.65
+   ],
+   "axis": [
+    0.0,
+    0.11684,
+    -0.99315
+   ],
+   "aim": "ShockRod",
+   "what": "point it at ShockRod"
+  },
+  "ShockSpring": {
+   "parent": "Body",
+   "pivot": [
+    0.0,
+    0.255,
+    0.65
+   ],
+   "axis": [
+    0.0,
+    0.11684,
+    -0.99315
+   ],
+   "aim": "ShockRod",
+   "length": 0.222,
+   "what": "point it at ShockRod and squeeze it along the axis: (distance - 0.110) / 0.112 of the coils between 0.062 and 0.222"
+  },
+  "ShockRod": {
+   "parent": "Swingarm",
+   "pivot": [
+    0.0,
+    0.285,
+    0.395
+   ],
+   "axis": [
+    0.0,
+    -0.11684,
+    0.99315
+   ],
+   "aim": "ShockBody",
+   "what": "point it at ShockBody"
+  },
+  "SideStand": {
+   "parent": "Body",
+   "pivot": [
+    0.118,
+    0.14025,
+    0.27893
+   ],
+   "axis": [
+    -0.86031,
+    -0.0277,
+    -0.50902
+   ],
+   "turn": [
+    0,
+    94.4
+   ],
+   "what": "drawn folded; the last angle is down, the bike then leans to the left by about 8 degrees"
+  },
+  "BrakePedal": {
+   "parent": "Body",
+   "pivot": [
+    -0.176,
+    0.2333,
+    0.29288
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "turn": [
+    0,
+    9
+   ],
+   "what": "right foot; plus presses"
+  },
+  "GearPedal": {
+   "parent": "Body",
+   "pivot": [
+    0.172,
+    0.248,
+    0.296
+   ],
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "turn": [
+    -5,
+    5
+   ],
+   "what": "left foot; plus is down"
+  }
+ },
+ "people": {
+  "rider": {
+   "hands": [
+    [
+     -0.318,
+     -0.15516,
+     1.14281
+    ],
+    [
+     0.318,
+     -0.15516,
+     1.14281
+    ]
+   ],
+   "feet": [
+    [
+     -0.246,
+     0.23861,
+     0.3314
+    ],
+    [
+     0.246,
+     0.23861,
+     0.3314
+    ]
+   ],
+   "seat": [
+    0,
+    0.33,
+    0.812
+   ],
+   "knees": [
+    [
+     -0.205,
+     0.02,
+     0.77
+    ],
+    [
+     0.205,
+     0.02,
+     0.77
+    ]
+   ],
+   "eyes": [
+    0,
+    0.2,
+    1.5
+   ],
+   "foldedBars": "right first, then left"
+  },
+  "passenger": {
+   "hands": [
+    [
+     -0.165,
+     0.66,
+     0.915
+    ],
+    [
+     0.165,
+     0.66,
+     0.915
+    ]
+   ],
+   "feet": [
+    [
+     -0.205,
+     0.505,
+     0.52
+    ],
+    [
+     0.205,
+     0.505,
+     0.52
+    ]
+   ],
+   "seat": [
+    0,
+    0.62,
+    0.905
+   ],
+   "knees": [
+    [
+     -0.21,
+     0.22,
+     0.8
+    ],
+    [
+     0.21,
+     0.22,
+     0.8
+    ]
+   ],
+   "pegs": "drawn folded back"
+  }
+ },
+ "lamps": {
+  "lowBeam": "LowBeam",
+  "highBeam": "HighBeam",
+  "dayLight": "DayLight",
+  "fog": "FogLight",
+  "tail": "TailLight",
+  "brake": "BrakeLight",
+  "plate": "PlateLight",
+  "indicators": [
+   "IndicatorFrontLeft",
+   "IndicatorFrontRight",
+   "IndicatorRearLeft",
+   "IndicatorRearRight"
+  ],
+  "screen": "InstrumentScreen"
+ },
+ "lampPlaces": {
+  "lowBeam": [
+   [
+    0.13,
+    -0.606,
+    1.004
+   ],
+   [
+    -0.13,
+    -0.606,
+    1.004
+   ]
+  ],
+  "highBeam": [
+   [
+    0.07,
+    -0.645,
+    0.991
+   ],
+   [
+    -0.07,
+    -0.645,
+    0.991
+   ]
+  ],
+  "fog": [
+   [
+    0.202,
+    -0.556,
+    0.835
+   ],
+   [
+    -0.202,
+    -0.556,
+    0.835
+   ]
+  ],
+  "tail": [
+   0,
+   0.93,
+   0.895
+  ]
+ }
+}

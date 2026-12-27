@@ -1,7 +1,7 @@
 //! The ground: a square net of heights, smooth under the roads, with the sea cut out.
 use std::collections::HashMap;
 use crate::osm::{Frame, P};
-use crate::region::Region;
+pub use crate::region::Region;
 use crate::{dist, mix};
 use std::collections::VecDeque;
 
@@ -69,7 +69,7 @@ impl Dem {
     }
 }
 
-fn blur(z: &mut Vec<f32>, nx: usize, ny: usize, r: usize) {
+pub fn blur(z: &mut Vec<f32>, nx: usize, ny: usize, r: usize) {
     // Three box passes come close to a soft round blur.
     for _ in 0..3 {
         for (count, len, step, jump) in [(ny, nx, 1, nx), (nx, ny, nx, 1)] {

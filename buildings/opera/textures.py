@@ -22,19 +22,8 @@ def walls():
 
 
 def panes():
-    """8 x 4 rooms seen from below by day. What a pane sends back is part sky, part room; base colour and metal are solved so that both come out right."""
-    W, H = 256, 512; col, mr = np.zeros((4*H, 8*W, 3)), np.zeros((4*H, 8*W, 3)); v, u = np.mgrid[:H, :W]; u, v = (u + .5)/W, (v + .5)/H
-    for k in range(32):
-        r = np.random.default_rng(400 + k); kind = k % 8                      # 0-2 dark foyer, 3 lit ceiling, 4-5 white drapes at the sides, 6 sheer, 7 boards
-        D = np.stack([np.full((H, W), c) for c in (.024, .021, .017)], 2)*(1 + 1.6*np.exp(-((v - 1)/.30)**2)[..., None]); hang = np.zeros_like(u); fold = .72 + .2*np.sin(tau*(u*r.uniform(8, 13) + .3*np.sin(u*9 + k)))
-        if kind in (1, 3): D += (np.clip((v - r.uniform(.62, .78))/.05, 0, 1)*.10)[..., None]*np.array([1, .95, .82])
-        if r.random() < .5: x = r.random(); D += (np.exp(-((u - x)/.10)**2 - ((v - .80)/.05)**2)*.5)[..., None]*np.array([1, .86, .6])     # a chandelier
-        if kind in (4, 5): a, b = r.uniform(.10, .26, 2); hang = ((u < a*(1 + .3*(1 - v))) | (u > 1 - b*(1 + .3*(1 - v)))).astype(float)
-        elif kind == 6: hang = np.full_like(u, .75)
-        elif kind == 7: hang = (v < r.uniform(.2, .5)).astype(float); fold = np.full_like(u, .5)
-        D = D*(1 - hang[..., None]) + np.array([.42, .41, .37])*r.uniform(.7, 1.1)*(fold*hang)[..., None]; F0 = .30 + .05*r.random(); L = D.mean(2); q = np.clip(((F0 + L) - np.sqrt((F0 + L)**2 - .16*L))/.08, .02, 1)
-        dust = np.clip(.5*np.exp(-v/.06) + .25*np.exp(-np.minimum(u, 1 - u)/.03), 0, 1); j, i = k//8, k % 8; s = (slice(j*H, j*H + H), slice(i*W, i*W + W)); col[s] = np.clip(D/q[..., None], 0, 1)*np.array([.84, 1., 1.06]); mr[s] = np.stack([np.ones_like(u), .05 + .12*dust + .02*r.random(), 1 - q], 2)
-    save('pane_color', enc(col), 90); save('pane_orm', mr, 90)
+    """Dark windows, nearly grey, with a dim room behind here and there: kit/darkpanes.py."""
+    import darkpanes; darkpanes.make(os.path.join(here, 'textures'), 95)
 
 
 # --- four posters: a swan, a moon over the desert, a violin, a mask before the curtain. Drawn here, no real poster ------------------------------------------

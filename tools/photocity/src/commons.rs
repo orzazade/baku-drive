@@ -77,14 +77,17 @@ fn info(files: &[String], folder: &Path) -> Res<BTreeMap<String, Value>> {
 }
 
 /// The small map: the house in the middle, a number at each of its walls. North is up.
-fn plan(city: &City, house: usize) -> RgbImage {
+fn plan(city: &City, house: usize) -> RgbImage { picture(city, house, 22.0).0 }
+
+/// The same with `room` metres round the house, and how a spot on the map becomes a dot in it.
+pub fn picture(city: &City, house: usize, room: f64) -> (RgbImage, impl Fn(P) -> (i64, i64)) {
     const SIZE: i64 = 560;
     let h = &city.houses[house];
     let (lo, hi) = h.rings[0].iter().fold(([f64::MAX; 2], [f64::MIN; 2]), |(l, u), p| ([l[0].min(p[0]), l[1].min(p[1])], [u[0].max(p[0]), u[1].max(p[1])]));
-    let (mid, reach) = (mix(lo, hi, 0.5), (hi[0] - lo[0]).max(hi[1] - lo[1]) / 2.0 + 22.0);
+    let (mid, reach) = (mix(lo, hi, 0.5), (hi[0] - lo[0]).max(hi[1] - lo[1]) / 2.0 + room);
     let fine = SIZE as f64 / 2.0 / reach;
     let mut im = RgbImage::from_pixel(SIZE as u32, SIZE as u32, Rgb([40, 42, 46]));
-    let dot = |p: P| ((SIZE as f64 / 2.0 + (p[0] - mid[0]) * fine) as i64, (SIZE as f64 / 2.0 - (p[1] - mid[1]) * fine) as i64);
+    let dot = move |p: P| ((SIZE as f64 / 2.0 + (p[0] - mid[0]) * fine) as i64, (SIZE as f64 / 2.0 - (p[1] - mid[1]) * fine) as i64);
     let mut stroke = |a: P, b: P, c: [u8; 3], thick: i64| { let n = (dist(a, b) * fine).ceil().max(1.0) as usize; for k in 0..=n { let (x, y) = dot(mix(a, b, k as f64 / n as f64)); for i in 0..thick { for j in 0..thick { line(&mut im, x + i, y + j, 1.0, c) } } } };
     for e in city.near([mid[0] - reach, mid[1] - reach], [mid[0] + reach, mid[1] + reach]) { let e = &city.edges[e as usize]; if e.house != house { stroke(e.a, e.b, [130, 130, 135], 1) } }
     for r in &h.rings { for i in 0..r.len() { stroke(r[i], r[(i + 1) % r.len()], [255, 90, 80], 2) } }
@@ -93,9 +96,24 @@ fn plan(city: &City, house: usize) -> RgbImage {
         let l = dist(*a, *b);
         let out = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
         let (x, y) = dot([(a[0] + b[0]) / 2.0 + out[0] * 14.0 / fine, (a[1] + b[1]) / 2.0 + out[1] * 14.0 / fine]);
-        write(&mut im, x - 5, y - 7, k as i64);
+        write(&mut im, x - 5, y - 7, h.nth[k] as i64);
     }
-    im
+    (im, dot)
+}
+
+/// What a reader has to know of a house, and one line for the map maker for each of its walls.
+pub fn facts(city: &City, streets: &[Street], house: usize, from: &[Value]) -> (Value, Vec<Value>) {
+    let h = &city.houses[house];
+    let r2 = |v: f64| (v * 100.0).round() / 100.0;
+    let walls: Vec<Value> = h.walls.iter().enumerate().map(|(k, (a, b))| {
+        let m = mix(*a, *b, 0.5);
+        let o = [b[1] - a[1], -(b[0] - a[0])];
+        let sky = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][((o[0].atan2(o[1]).to_degrees() + 382.5) / 45.0) as usize % 8];
+        let street = streets.iter().filter(|s| !s.name.is_empty()).map(|s| (s.line.windows(2).map(|w| far(m, w)).fold(f64::MAX, f64::min), &s.name)).filter(|s| s.0 < 30.0).min_by(|a, b| a.0.total_cmp(&b.0)).map_or("", |s| s.1);
+        json!({"nth": h.nth[k], "wall": format!("c{}_{}", h.id, h.nth[k]), "long": r2(dist(*a, *b)), "looks": sky, "street": street})
+    }).collect();
+    let task = json!({"sheet": format!("c{}", h.id), "map_high": r2(h.top - h.base), "walls": walls});
+    (task, h.walls.iter().enumerate().map(|(k, (a, b))| json!({"sheet": format!("c{}_{}", h.id, h.nth[k]), "wall": format!("c{}_{}", h.id, h.nth[k]), "house": h.id, "a": a.map(r2), "b": b.map(r2), "from": 0.0, "to": r2(dist(*a, *b)), "photos": from})).collect())
 }
 
 pub fn run(city: &City, streets: &[Street], folder: &Path, not: &HashSet<i64>, out: &Path) -> Res<()> {
@@ -125,16 +143,9 @@ pub fn run(city: &City, streets: &[Street], folder: &Path, not: &HashSet<i64>, o
         let mut file = std::io::BufWriter::new(std::fs::File::create(out.join(format!("c{}.jpg", h.id))).ok()?);
         image::codecs::jpeg::JpegEncoder::new_with_quality(&mut file, 88).encode_image(&full).ok()?;
         let from: Vec<Value> = own.iter().map(|(n, _)| json!([n.trim_start_matches("File:"), plain(all[*n]["extmetadata"]["Artist"]["value"].as_str().unwrap_or("")), all[*n]["extmetadata"]["LicenseShortName"]["value"]])).collect();
-        let r2 = |v: f64| (v * 100.0).round() / 100.0;
-        let walls: Vec<Value> = h.walls.iter().enumerate().map(|(k, (a, b))| {
-            let m = mix(*a, *b, 0.5);
-            let o = [b[1] - a[1], -(b[0] - a[0])];
-            let sky = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][((o[0].atan2(o[1]).to_degrees() + 382.5) / 45.0) as usize % 8];
-            let street = streets.iter().filter(|s| !s.name.is_empty()).map(|s| (s.line.windows(2).map(|w| far(m, w)).fold(f64::MAX, f64::min), &s.name)).filter(|s| s.0 < 30.0).min_by(|a, b| a.0.total_cmp(&b.0)).map_or("", |s| s.1);
-            json!({"nth": k, "wall": format!("c{}_{k}", h.id), "long": r2(dist(*a, *b)), "looks": sky, "street": street})
-        }).collect();
-        let task = json!({"sheet": format!("c{}", h.id), "map_high": r2(h.top - h.base), "walls": walls, "photos": own.iter().map(|p| p.0.trim_start_matches("File:")).collect::<Vec<_>>()}).to_string();
-        Some((task, h.walls.iter().enumerate().map(|(k, (a, b))| json!({"sheet": format!("c{}_{k}", h.id), "wall": format!("c{}_{k}", h.id), "house": h.id, "a": a.map(r2), "b": b.map(r2), "from": 0.0, "to": r2(dist(*a, *b)), "photos": from}).to_string()).collect()))
+        let (mut task, sheets) = facts(city, streets, f.house, &from);
+        task["photos"] = own.iter().map(|p| p.0.trim_start_matches("File:")).collect();
+        Some((task.to_string(), sheets.iter().map(|l| l.to_string()).collect::<Vec<_>>()))
     }).collect();
     std::fs::write(out.join("tasks.jsonl"), lines.iter().map(|l| l.0.clone() + "\n").collect::<String>())?;
     std::fs::write(out.join("commons.jsonl"), lines.iter().flat_map(|l| &l.1).map(|l| l.clone() + "\n").collect::<String>())?;

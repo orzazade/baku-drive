@@ -4,8 +4,9 @@ from math import sin, cos, pi, tau, radians, hypot
 import mason as m, carve, baroque as b, finestone as fs, moorish as mo, palazzo as p, painted
 from mason import at, rect, moulding, box, boxes, turned, window, tube, flat
 from plaster import quad
-import outline as ol, shape as S
+import outline as ol, shape as S, garden
 
+fs.JOINT = .74          # flat stones, joints 3 to 6 mm filled nearly level
 W = ol.walls(S.LINE); rng = np.random.default_rng(1901)
 ROWS = np.sort(np.concatenate([S.ZERO + S.ROW*np.arange(-20, 14), S.ZERO + S.DARK + S.ROW*np.arange(-20, 14)]))
 def T(c=None, e=.04): return np.asarray(S.LIGHT*.98 + S.OCHRE*.02 if c is None else c)*(1 + rng.normal(0, e))
@@ -16,13 +17,13 @@ TRIM = (S.LIGHT*.72 + S.OCHRE*.28)*.95; LIP = S.LIGHT*.9 + S.OCHRE*.1
 def striped(top=99., low=0.):
     """Light and ochre courses by turns up to `top`; above it the courses are light, with an ochre stone now and then."""
     def look(n, u, z, r):
-        k = (((z - S.ZERO) % S.ROW) < S.DARK) & (z < top) & (z > low); odd = r.random(n) < np.where(z < top, .02, .12); k = k ^ odd
-        c = np.where(k[:, None], S.OCHRE*(1 + r.normal(0, .06, n))[:, None]*np.stack([np.ones(n), 1 + r.normal(0, .014, n), 1 + r.normal(0, .035, n)], 1), S.LIGHT*(1 + r.normal(0, .05, n))[:, None]*np.stack([np.ones(n), 1 + r.normal(0, .007, n), 1 + r.normal(0, .02, n)], 1)); return c, r.normal(0, .0025, n)
+        k = (((z - S.ZERO) % S.ROW) < S.DARK) & (z < top) & (z > low); odd = r.random(n) < np.where(z < top, .003, .08); k = k ^ odd
+        c = np.where(k[:, None], S.OCHRE*(1 + r.normal(0, .035, n))[:, None]*np.stack([np.ones(n), 1 + r.normal(0, .014, n), 1 + r.normal(0, .035, n)], 1), S.LIGHT*(1 + r.normal(0, .025, n))[:, None]*np.stack([np.ones(n), 1 + r.normal(0, .006, n), 1 + r.normal(0, .015, n)], 1)); return c, r.normal(0, .0008, n)
     return look
 
-def smooth(c, e=.05): return lambda n, u, z, r: (np.asarray(c)*(1 + r.normal(0, e, n))[:, None]*np.stack([np.ones(n), 1 + r.normal(0, .007, n), 1 + r.normal(0, .02, n)], 1), r.normal(0, .0025, n))
+def smooth(c, e=.03): return lambda n, u, z, r: (np.asarray(c)*(1 + r.normal(0, e, n))[:, None]*np.stack([np.ones(n), 1 + r.normal(0, .007, n), 1 + r.normal(0, .02, n)], 1), r.normal(0, .0008, n))
 
-def lay(u0, u1, z0, z1, d=0., holes=(), look=None, seed=0, zs=None, length=(.42, .95), core=(.04, .04)): fs.wall(u0, u1, z0, z1, d, holes=holes, zs=ROWS if zs is None else zs, look=look or striped(), length=length, seed=abs(int(seed)), bevel=.005, sink=.007, core=core)
+def lay(u0, u1, z0, z1, d=0., holes=(), look=None, seed=0, zs=None, length=(.42, .95), core=(.04, .04)): fs.wall(u0, u1, z0, z1, d, holes=holes, zs=ROWS if zs is None else zs, look=look or striped(), length=length, seed=abs(int(seed)), bevel=.003, sink=.0025, core=core)
 
 def side(u, d0, d1, z0, z1, s, look=None, zs=None):
     """The narrow face where a wall steps from d0 out to d1; s = 1: it looks to the right."""
@@ -142,7 +143,7 @@ def hoods(U, a, u0, u1, L, d, ends=True):
     if ends: mo.strip(path + [(u1, L['hood'])], .085, .065, d, tone=T(TRIM))
 
 def pipe(u, d, z0, z1, out=.10):
-    t = np.array((.60, .53, .36)); L = [(z1, .36), (z1 - .45, .34), (z1 - 1.0, out), (z0, out)]
+    t = np.array((.50, .45, .34)); L = [(z1, .36), (z1 - .45, .34), (z1 - 1.0, out), (z0, out)]
     for (a, x), (c, y) in zip(L[:-1], L[1:]): tube([(u, d + x, a + .02), (u, d + y, c - .02)], .055, 8, tone=t, mat='HeroPaint')
     box(u - .13, u + .13, d + .20, d + .50, z1 - .02, z1 + .30, mat='HeroPaint', tone=t, bevel=.03); [turned(u, d + out, [(.05, z), (.068, z), (.068, z + .05), (.05, z + .05)], 8, False, mat='HeroPaint', tone=t) for z in np.arange(z0 + 1.4, z1 - 1.2, 2.2)]
 
@@ -421,7 +422,7 @@ def build(parts=None):
             right = s.a[0] > 0
             with ol.on(s): {'mid': lambda: middle(s), 'cheekl': lambda: cheek(s, False), 'cheekr': lambda: cheek(s, True), 'wingl': lambda: wing(s, False), 'wingr': lambda: wing(s, True), 'bay': lambda: bay(s, right), 'end': lambda: bay(s, right, True), 'plainl': lambda: plain(s, False), 'plainr': lambda: plain(s, True), 'court': lambda: court(s),
                             'step': lambda: (lay(-.05 if s.t0 > .5 else 0., s.L + (.05 if s.t1 > .5 else 0.), S.FOOT, S.SIDE['led'] - .02, .05, look=smooth(S.PLINTH), seed=s.a[1] + 5, core=(0., 0.)), lay(0., s.L, S.SIDE['led'] - .02, S.SIDE['cb0'] + .04, 0., look=smooth(S.PLAIN), seed=s.a[1], core=(0., 0.)))}[s.kind]()
-    todo = dict(mid=lambda: walls('mid', 'cheekl', 'cheekr'), wings=lambda: walls('wingl', 'wingr'), flanks=lambda: walls('bay', 'end', 'plainl', 'plainr', 'step'), court=lambda: walls('court'), lines=lambda: (ledges(), corners(), inner_corners()), top=parapet, roofs=roofs)
+    todo = dict(mid=lambda: walls('mid', 'cheekl', 'cheekr'), wings=lambda: walls('wingl', 'wingr'), flanks=lambda: walls('bay', 'end', 'plainl', 'plainr', 'step'), court=lambda: walls('court'), lines=lambda: (ledges(), corners(), inner_corners()), top=parapet, roofs=roofs, garden=garden.build)
     for k, g in todo.items():
         if not parts or k in parts: g()
 
@@ -430,3 +431,4 @@ def hull():
     H = m.hull_prism; B = m.hull_box; t = S.SIDE['top']; B(S.XL - .1, S.XR + .1, S.FRONT, S.WING + 6, S.FOOT, S.TEETH[1]); B(S.XL - .40, S.XR + .40, S.FRONT - .40, -20.4, 12.65, 13.2); B(S.XA, S.XB, S.WING, -11.2, S.FOOT, t); B(-10.4, 15.4, -11.3, -4.9, S.FOOT, t); B(-5.4, 5.1, -5., -2.1, S.FOOT, t); B(S.XA, -16.4, -11.3, 6.5, S.FOOT, t); B(S.XA, -13.3, 6.4, S.BACKL, S.FOOT, t); B(15.45, S.XB, -11.3, S.BACK, S.FOOT, t); B(12., 15.6, 2.3, S.BACK - 8.7, S.FOOT, t); B(3.86, 12.1, 11.6, 18.55, S.FOOT, t)
     B(S.XA - .42, S.XL + .1, S.WING - .42, -11.3, 10.2, 10.85); B(S.XR - .1, S.XB + .42, S.WING - .42, -11.3, 10.2, 10.85); B(S.XA - .42, -16., -11.4, S.BACKL + .40, 10.2, 10.85); B(15.5, S.XB + .42, -11.4, S.BACK + .38, 10.2, 10.85)
     x0, y0, x1, y1, z = S.ATTIC; B(x0, x1, y0, y1, 10.7, z + .5); B(S.DOOR - 2.36, S.DOOR + 2.36, S.FRONT - .72, S.FRONT + .1, 5.75, 6.75); B(1.5, 2.5, -17.7, -16.7, 11., 15.1); B(S.XL + .5, S.XR - .5, -20.6, -8.2, 10.7, 13.)
+    garden.hull()

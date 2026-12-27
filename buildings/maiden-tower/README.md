@@ -1,13 +1,14 @@
 # Maiden Tower (Qız Qalası)
 
 Laid stone by stone from code. `tower.py` is the building, `textures.py` the pictures of the stone, `view.py` the eyes for the test pictures,
-`check.py` its numbers for the proof. The shared code is in `../kit`; the old masonry comes from `kit/relief.py`. Sources and licences: `SOURCES.md`.
+`around.py` what is built round the tower, `../old-city/tower_ground.py` writes `ground.json`
+(lawns, paving, trees for the map), `check.py` its numbers for the proof. The shared code is in `../kit`; the old masonry comes from `kit/relief.py`. Sources and licences: `SOURCES.md`.
 
 | | |
 | --- | --- |
-| Tower | 1,496,000 triangles, 7 materials, pictures up to 2048 px, 58.3 MB |
-| Hull for cars (`MaidenTowerHit.glb`) | 1,824 triangles, closed; the stairs are a ramp, the rock shelf is in it |
-| Build on a Linux laptop | about 47 s, 1.7 GB of memory; two builds gave the same file. It lays 1,498,000 triangles; slivers go when equal corners are joined |
+| Tower | 1,164,000 triangles, 9 materials, pictures up to 2048 px, 54.7 MB |
+| Hull for cars (`MaidenTowerHit.glb`) | 2,164 triangles, closed; steps are ramps; the stairs are a ramp, the rock shelf is in it |
+| Build on a Linux laptop | about 65 s. It lays 1,483,000 triangles; what lies buried and slivers go |
 
 ```
 nice blender -b -t 5 --factory-startup --python-exit-code 1 -P build.py -- out=/tmp/tower/MaidenTower.glb
@@ -28,7 +29,7 @@ lie next to its photograph. A drawing of the plan gave the outline; it puts the 
 | | |
 | --- | --- |
 | Tower | 16.5 m across at the ground, 15.6 m at 2.2 m, 15.0 m at the top; 28 m high (both known sizes) |
-| Ribs | from 12.3 m; from 15.4 m on the front of the spur; 29 pairs, .24 m out and .20 m back |
+| Ribs | from 12.3 m; from 15.4 m on the front of the spur; 29 pairs, .27 m high and 8.6 cm out, .17 m high and 7.5 cm back |
 | Spur | square foot up to 15.4 m, round above, top at 26.4 m |
 | Door, inscription | sill at 2.8 m, slabs at 14.7 m |
 | Old walls | along the spur 9.9 m, middle bastion 7.35 m, end wall 8.9 m, wall by the stairs 5.95 m |
@@ -47,30 +48,56 @@ The turn of 16.7 degrees and the place stay: they agree with OpenStreetMap.
 
 ## Ground
 
-The site falls from the door to the sea and to the lane behind. Two photographs do not agree how far: the foot of the end wall is about 1 m below the
-door by one, 3.4 m by the other. Spur and old walls therefore have real stones down to -4 m and go on as plain wall to -6 m. The round tower has stones
-down to -3 m. The ground may lie anywhere between.
+The game's own ground, metres over zero, is in `around.land()`: at y -25: 0.2 (x -20), -0.6 (x 0), -1.2 (x 20); at y -5: 0.9, 0.0, -0.4; at y 15: 1.5, 0.6, 0.3.
+East of x = 20 nobody has read it; there it falls on, a quarter flatter (-1.4 at the lamp). The things below stand on it, and go on 3 m deeper. **If the ground at
+(37, -20) or (45, -5) lies more than 30 cm from -1.4 and -0.6, change `land()`; everything moves with it.** Stones have relief down to -2 m, plain wall below.
+
+## What stands round it (`around.py`)
+
+| Thing | Where | Size |
+| --- | --- | --- |
+| Way to the tower, between two pale kerbs | (36.9, -20.6) to (18.2, -14.8) | 3 m wide, level at -0.80; steps up from the pavement, five more go on down in the ground |
+| Low dark wall with a pale cap, a bed of flowers behind it, three steps through it | (37.8, -18.8), (41.5, -16.7), (49, 7.2) | .4 m thick, .42 to .62 m high; bed 1.35 m wide |
+| White planters with clipped bushes | five along the pavement | 1.15 m across, .56 m high |
+| White lamp with one globe over six | (42.9, -20.9) | 7 m high to the tip |
+| Benches, white posts | along the low wall | 1.6 m; .9 m high |
+| Broad steps along the old north wall, a level way above them | from (.6, 10.7) to the north-west | 3.7 m wide |
+| Round wall of rough stone with roll and cap, earth on top | across the lane, round end at (4.2, 18.5) | top at +3.0 |
+
+Lawns, paving, lane and 37 trees and bushes are in `ground.json`: olives and flowering bushes on the sea side, tall dark planes in the small park behind.
 
 ## Colour
 
-Stone, average, linear, red against green and blue against green:
+What counts is how much light the stone itself throws back, not how it looks in one picture. It was measured on photographs taken in different light (Commons "Qiz qalasi.jpg" in the morning,
+2019 view of the square, a view from the garden, the Hajinski house beside it) against white things in the same sun: white cloth, the white lamp post, the painted house.
 
-| Photograph | Photo | Render |
+| Place | Photographs (red, green, blue, linear) | File |
 | --- | --- | --- |
-| Sea side, sun, front of the spur | 1.17 / 0.76 | 1.27 / 0.63 |
-| Sea side, sun, end wall | 1.17 / 0.74 | 1.34 / 0.59 |
-| Sea side, shade, end of the spur | 1.25 / 0.83 | 1.32 / 0.65 |
-| Door side, cloud, ribs | 1.30 / 0.65 | 1.25 / 0.70 |
-| Door side, cloud, wall | 1.37 / 0.58 | 1.21 / 0.71 |
-| Back, sun, end wall | 1.13 / 0.64 | 1.32 / 0.59 |
+| Round wall, 1 to 12 m | .33 .25 .19 | .336 .260 .181 |
+| Ribs, 13 to 26 m | .27 .205 .155 | .280 .217 .154 |
 
-The sun in `view.py` is a little yellow (1, .96, .89); under a white one the sunlit numbers are about 1.25 / 0.65.
+`check.py` works these out from the file (picture times corner colour, by area) and fails when one is more than 12 % off. No sun and no sky is in it, so it holds in every light. In round 2 the stone
+threw back only .06 to .11: that is why the tower stood in the game like a dark brick chimney. `DAY` in `build.py` moves all stone at once.
 
-Photographs in the sun give 1.13 to 1.27 / 0.56 to 0.83, two warm ones under cloud 1.30 to 1.42 / 0.51 to 0.65. The stone sits between them. `TAN` to `SAND` in `tower.py` are the six shades; `1.60` in `build.py` moves all stone at once.
+## Round 3, 27 Dec 2026
+
+- Colour by the table above. Differences from stone to stone are half of what they were; upright joints on the ribs are closed, so the long level shadow lines count and not single bricks.
+- The third bastion: the wall by the stairs ends round, 5 m across (photograph from the north, about 2017).
+- More slipped, eaten and lost stones between 7 and 12 m; courses at the foot more uneven in height; small tufts of green in the joints.
+- Stairs steeper and closer to the door.
+- `ground.json` new, in the metres of the game: setts and slabs instead of one smooth sheet, 23 trees instead of 37, only where photographs show some, nothing over the sunken court of `../old-bazaar`.
+
+## Round 2, 26 Dec 2026
+
+- Stone cut flat: lumps and rounded edges a quarter to a tenth of before, in the shape and in the normal picture. Age shows in the joints and in single eaten stones.
+- Ribs thinner, sharp and shorter stones, uneven by up to 5 cm, broken in places; the dark line under each is real shadow. Lichen darkens them.
+- Dark grey-brown instead of cream. Front of the spur lighter, with old mortar; low on it the outer skin has fallen off under a ragged edge. Two spots of pale
+  new stone on the round part, the courses under the top ochre.
+- Steps, low wall, bed, planters, lamp, benches, round wall, and `ground.json`.
 
 ## What stands around the tower, within 60 m
 
-For the map; none of it is in the model. Read from the photographs and OpenStreetMap.
+Read from the photographs and OpenStreetMap; `ground.json` holds what the map needs of it.
 
 - Door side: pale beige rock and stone paving, laid flat, bare up to the wall; average colour of the paving in the sun #E9DDCC. A carved stone figure, sitting, some metres to the right of the door.
 - Behind (north-east): a lane of grey cobbles (half in shade, average #949A90) with a pale stone kerb and a strip of gravel along the walls. Stone steps climb beside the wall
@@ -86,9 +113,8 @@ For the map; none of it is in the model. Read from the photographs and OpenStree
 ## What still differs from the photographs
 
 - The inscription is a likeness of the Kufic line and cannot be read.
-- Mortar patches lie where one photograph shows them; on the other sides their places are free.
-- The third bastion, at the far end of the wall by the stairs, is missing.
-- No moss and no plants grow in the joints.
-- Single stones that have slipped or broken through are fewer than on the real wall at 8 to 11 m.
-- The stairs start closer to the left of the door in the photograph and are a little steeper.
-- It has not been looked at in Unreal yet.
+- Mortar patches lie where photographs show them; on the north and east their places are free.
+- The tufts in the joints stand at free places. Photographs show a few, not where each one is.
+- Round 3 has not been looked at in Unreal yet.
+- The big lamp stands on the tower's side of the street; on the photographs it is across the road.
+- The game's ground is smooth: the steps in the north climb to a level way, where the real ones lead to a higher street.

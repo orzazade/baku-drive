@@ -14,7 +14,7 @@ memory=$(($(sysctl -n hw.memsize) / 1073741824))
 [ "$memory" -ge 32 ] || echo "This computer has $memory GB of memory. The game uses about 20 GB, so it will be slow here."
 
 part=$(mktemp -d "${TMPDIR:-/tmp}/bakudrive.XXXXXX"); trap 'rm -rf "$part"' EXIT; trap 'exit 1' INT TERM
-curl -fsSL "$from/BakuDrive-mac.sums" -o "$part/sums" || stop "No download found at $from"
+curl -fsSL "$from/BakuDrive-game.sums" -o "$part/sums" || stop "No download found at $from"
 version=$(shasum -a 256 "$part/sums" | cut -c1-12)
 if [ -f "$to/version" ] && [ "$(cat "$to/version")" = "$version" ]; then echo "Baku Drive is here already."; open "$to/BakuDrive.app"; exit 0; fi
 
@@ -22,7 +22,7 @@ mkdir -p "$to"
 free=$(($(df -k "$to" | tail -1 | awk '{print $4}') / 1048576))
 [ "$free" -ge 12 ] || stop "Baku Drive needs 12 GB of free disk, this computer has $free GB."
 count=$(wc -l < "$part/sums" | tr -d ' ')
-echo "Baku Drive: $count files, about 8 GB in all."
+echo "Baku Drive: $count files, about 9 GB in all."
 
 # Each file is checked before it is unpacked, and thrown away after, so the download never takes much more room than the game.
 rm -rf "$to/new"; mkdir "$to/new"

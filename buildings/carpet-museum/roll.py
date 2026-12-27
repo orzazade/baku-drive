@@ -9,7 +9,7 @@ GOLD, BROWN, DARK, PALE = (.48, .295, .098), (.115, .072, .040), (.024, .036, .0
 F, H, L, T = shape.FIELD, shape.HIGH, shape.LONG, shape.THICK
 
 
-def plates(sheet, X, S, mat, tone, depth=0., even=.045, tilt=.0022, gap=.0045, carpet=False, sub=4):
+def plates(sheet, X, S, mat, tone, depth=0., even=.06, tilt=.0040, gap=.0045, carpet=False, sub=4):
     """Plates on the sheet between the marks X and S, bent with it, with open joints and a rim. depth 0: outer skin, THICK: inner side."""
     r = cw.rng; X, S = np.asarray(X, float), np.asarray(S, float); i, j = [v.ravel() for v in np.meshgrid(np.arange(len(X) - 1), np.arange(len(S) - 1))]; n = len(i); sg = -1. if depth else 1.
     def point(x, s, lift=0.): y, z, a, b = sheet.at(s, depth); return np.stack([x, y + sg*a*lift, z + sg*b*lift], -1), np.stack([0*x, sg*a, sg*b], -1)
@@ -17,7 +17,7 @@ def plates(sheet, X, S, mat, tone, depth=0., even=.045, tilt=.0022, gap=.0045, c
     k = r.normal(size=(n, 4)); du, dv = x - (x0 + x1)[:, None, None]/2, s - (s0 + s1)[:, None, None]/2; low = -(k[:, 0, None, None]*du + k[:, 1, None, None]*dv)*tilt; P, N = point(x, s, low - .0015); side = np.array([1., 0, 0]); along = np.cross(N, side)*-1
     N = unit(N + tilt*(k[:, 0, None, None, None]*side + k[:, 1, None, None, None]*along*0)); uv = np.stack([(x + L)/F, s/H], -1) if carpet else np.stack([x, s], -1)/2.4 + r.random((n, 1, 1, 2)); c = np.clip(np.asarray(tone, float)*(1 + even*k[:, 2:3])*np.stack([1 + .012*k[:, 3], np.ones(n), 1 - .012*k[:, 3]], 1), 0, 1)
     q = np.arange(n)[:, None]*2*m; a = np.arange(sub)[None]*2; Q = [np.stack([q + a, q + a + 1, q + a + 3], 2).reshape(-1, 3), np.stack([q + a, q + a + 3, q + a + 2], 2).reshape(-1, 3)]; cw.lay(mat, P.reshape(-1, 3), N.reshape(-1, 3), np.concatenate(Q), uv.reshape(-1, 2), np.repeat(c, 2*m, 0))
-    ring = [(0, 0), (0, 1)] + [(e, 1) for e in range(1, m)] + [(sub, 0)] + [(e, 0) for e in range(sub - 1, 0, -1)]; R = np.stack([P[:, e, w] for e, w in ring], 1); UV = np.stack([uv[:, e, w] for e, w in ring], 1); D = np.stack([point(x, s, low - .03)[0][:, e, w] for e, w in ring], 1); R2, D2, U2 = np.roll(R, -1, 1), np.roll(D, -1, 1), np.roll(UV, -1, 1)
+    ring = [(0, 0), (0, 1)] + [(e, 1) for e in range(1, m)] + [(sub, 0)] + [(e, 0) for e in range(sub - 1, 0, -1)]; R = np.stack([P[:, e, w] for e, w in ring], 1); UV = np.stack([uv[:, e, w] for e, w in ring], 1); D = np.stack([point(x, s, np.minimum(low - .03, -.034))[0][:, e, w] for e, w in ring], 1); R2, D2, U2 = np.roll(R, -1, 1), np.roll(D, -1, 1), np.roll(UV, -1, 1)
     V = np.stack([R, D, D2, R2], 2).reshape(-1, 4, 3); g = unit(np.cross(V[:, 2] - V[:, 0], V[:, 3] - V[:, 1])); mid = np.repeat(P.mean((1, 2)), len(ring), 0); g = np.where(((V.mean(1) - mid)*g).sum(1)[:, None] < 0, -g, g); cw.lay(mat, V.reshape(-1, 3), np.repeat(g, 4, 0), mason.quads(len(V)), np.stack([UV, UV, U2, U2], 2).reshape(-1, 2), np.repeat(c*.55, 4*len(ring), 0))
     e = np.arange(S[0], S[-1] + .3, .42).clip(S[0], S[-1]); xs = np.linspace(X[0], X[-1], max(2, round((X[-1] - X[0])/8) + 1)); xx, ss = np.meshgrid(xs, np.unique(e)); G, W = point(xx, ss, -.022); lt.sheet(G, W)
 
@@ -28,15 +28,21 @@ def marks(a, b, step): return np.linspace(a, b, max(1, round((b - a)/step)) + 1)
 def carpet():
     """The fields: 31 along the roll, eleven and a bit round it; 3 x 3 plates each."""
     M, X = shape.M, np.linspace(-L, L, 3*shape.FIELDS + 1); g = .06          # half the groove
-    lo, hi = shape.UNDER, shape.BACK; third = H/3; down = -np.arange(1, 40)*third; down = down[down > lo + .12]; up = np.arange(1, 90)*third; up = up[up < hi - .12]
-    plates(M, X, np.concatenate([[lo], down[::-1], [-g]]), 'Carpet', (1., 1., 1.), carpet=True); plates(M, X, np.concatenate([[g], up, [hi]]), 'Carpet', (1., 1., 1.), carpet=True)
+    lo, hi = shape.UNDER, shape.BACK; third = H/3; seams = (0., shape.SEAM2); down = -np.arange(1, 40)*third; down = down[down > lo + .12]; up = np.arange(1, 90)*third; up = up[up < hi - .12]; b = shape.SEAM2; lower, upper = np.concatenate([[g], up[up < b - .1], [b - g]]), np.concatenate([[b + g], up[up > b + .1], [hi]])
+    plates(M, X, np.concatenate([[lo], down[::-1], [-g]]), 'Carpet', (1., 1., 1.), carpet=True); [plates(M, X, q, 'Carpet', (1., 1., 1.), carpet=True) for q in (lower, upper)]
     for end, S in (('A', shape.A), ('B', shape.B)):          # the gold ends, the groove runs on into them
         x = (-shape.END + .02, -L) if end == 'A' else (L, shape.END - .02); X = marks(*x, 1.0)
-        plates(S, X, np.concatenate([marks(S.lip + .004, lo, 1.25)[:-1], np.concatenate([[lo], down[::-1], [-g]])]), 'Gold', GOLD, even=.03); plates(S, X, np.concatenate([[g], up, [hi]]), 'Gold', GOLD, even=.03)
+        plates(S, X, np.concatenate([marks(S.lip + .004, lo, 1.25)[:-1], np.concatenate([[lo], down[::-1], [-g]])]), 'Gold', GOLD, even=.03); [plates(S, X, q, 'Gold', GOLD, even=.03) for q in (lower, upper)]
+    for s0 in seams: groove(s0, g)
+
+
+def groove(s0, g):
+    """A dark trough along the roll, between two rows of fields."""
     e, w = shape.END - .55, .30          # the groove: a dark trough
-    xs = np.linspace(-e, e, 61); s = np.array([-g - .02, -g, -g, g, g, g + .02]); d = np.array([.030, .028, w, w, .028, .030])
+    xs = np.linspace(-e, e, 61); v = g - .006; s = s0 + np.array([-g - .02, -v, -v, v, v, g + .02])          # its walls keep 6 mm off the rims of the plates
+    d = np.array([.030, .028, w, w, .028, .030])
     for i in range(5): y0, z0, _, _ = shape.M.at(s[i], d[i]); y1, z1, a, b = shape.M.at(s[i + 1], d[i + 1]); lt.sheet(np.stack([np.stack([xs, np.full(61, y0), np.full(61, z0)], 1), np.stack([xs, np.full(61, y1), np.full(61, z1)], 1)]), [(0, a, b), (0, a, b), (0, a, b), (0, a, b), (0, a, b)][i] if i in (0, 2, 4) else (0, -b if i == 1 else b, a if i == 1 else -a))
-    for x, q in ((-e, 1.), (e, -1.)): P = [shape.M.at(u, v)[:2] for u, v in ((-g, .0), (g, .0), (g, w), (-g, w))]; cw.lay('Dark', [(x, *p) for p in P], [(q, 0, 0)]*4, mason.quads(1), np.zeros((4, 2)), (.02, .02, .02)); y0, y1 = (x, -shape.END + .02) if x < 0 else (x, shape.END - .02); a, b = min(y0, y1), max(y0, y1); plates(shape.M, [a, b], [-g, g], 'Gold', GOLD, even=0.)
+    for x, q in ((-e, 1.), (e, -1.)): P = [shape.M.at(u, v)[:2] for u, v in ((s0 - g, .0), (s0 + g, .0), (s0 + g, w), (s0 - g, w))]; cw.lay('Dark', [(x, *p) for p in P], [(q, 0, 0)]*4, mason.quads(1), np.zeros((4, 2)), (.02, .02, .02)); y0, y1 = (x, -shape.END + .02) if x < 0 else (x, shape.END - .02); a, b = min(y0, y1), max(y0, y1); plates(shape.M, [a, b], [s0 - g, s0 + g], 'Gold', GOLD, even=0.)
 
 
 def flaps():

@@ -5,8 +5,8 @@ import numpy as np
 here = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(os.path.dirname(here), 'kit'), here]
 import check, shape
 from check import ring
-ALL = ('Carpet', 'Gold', 'Rib', 'Plate', 'Glass', 'Frame', 'Dark', 'Stone')
-HEIGHTS = {'all heights': (-1e9, 1e9), 'walls at the ground, -1 to 0 m': (-1., 0.), 'canopy and flap, 0.6 to 7 m': (.6, 7.), 'pavilion, 7.4 to 7.8 m': (7.4, 7.8), 'the roll at its widest, 10 to 14 m': (10., 14.)}
+ALL = ('Carpet', 'Gold', 'Rib', 'Plate', 'Glass', 'Frame', 'Dark', 'Stone', 'Lawn', 'Poster')
+HEIGHTS = {'all heights': (-1e9, 1e9), 'walls, kerbs and lawns, -1 to 0 m': (-1., 0.), 'canopy and flap, 2 to 7 m': (2., 7.), 'pavilion, 7.4 to 7.8 m': (7.4, 7.8), 'the roll at its widest, 10 to 14 m': (10., 14.)}
 LINES = json.load(open(os.path.join(here, 'lines.json')))          # low x, high x, low y, high y at these heights: what the photographs gave (README.md, "How the sizes were found")
 
 

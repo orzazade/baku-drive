@@ -1,0 +1,16 @@
+{
+"areas": [
+{"kind": "plaza", "name": "pavement before the shops, west of the gate", "paving": "slab", "rgb": [150, 146, 138], "outline": [[40.3989688, 49.8758875], [40.3989687, 49.8759924], [40.3990374, 49.8759219], [40.3987674, 49.8754716], [40.3987376, 49.8755021]]},
+{"kind": "plaza", "name": "pavement before the shops, east of the gate", "paving": "slab", "rgb": [150, 146, 138], "outline": [[40.3986887, 49.8754205], [40.3987185, 49.87539], [40.3984528, 49.8749471], [40.3983721, 49.87503], [40.3984065, 49.8750874], [40.3984575, 49.8750351]]}],
+"trees": [
+{"kind": "cypress", "lat": 40.3989728, "lon": 49.8758295},
+{"kind": "cypress", "lat": 40.3989284, "lon": 49.8757553},
+{"kind": "cypress", "lat": 40.3988839, "lon": 49.8756812},
+{"kind": "cypress", "lat": 40.3988395, "lon": 49.8756071},
+{"kind": "cypress", "lat": 40.398795, "lon": 49.875533},
+{"kind": "cypress", "lat": 40.3986839, "lon": 49.8753477},
+{"kind": "cypress", "lat": 40.3986394, "lon": 49.8752735},
+{"kind": "cypress", "lat": 40.398595, "lon": 49.8751994},
+{"kind": "cypress", "lat": 40.3985505, "lon": 49.8751253},
+{"kind": "cypress", "lat": 40.3985061, "lon": 49.8750512}],
+"model": "GatePalace"}

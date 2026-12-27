@@ -1,8 +1,12 @@
 #include "BakuCrash.h"
+#include "BakuArcade.h"
 #include "BakuSounds.h"
 #include "BakuDrive.h"
 #include "BakuDrivePawn.h"
+#include "BakuDriving.h"
 #include "BakuBits.h"
+#include "BakuBody.h"
+#include "BakuDents.h"
 #include "BakuTraffic.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -19,28 +23,40 @@ void UBakuCrash::BeginPlay()
 	Super::BeginPlay();
 	const ABakuDrivePawn* Car = CastChecked<ABakuDrivePawn>(GetOwner());
 	USkeletalMeshComponent* Body = Car->GetMesh();
-	UPhysicalMaterial* Metal = NewObject<UPhysicalMaterial>(this);
+	Metal.Reset(NewObject<UPhysicalMaterial>(this));
 	Metal->Restitution = 0.0f;
 	Metal->bOverrideRestitutionCombineMode = true;
 	Metal->RestitutionCombineMode = EFrictionCombineMode::Min;
 	Metal->Friction = 0.3f;
 	Metal->bOverrideFrictionCombineMode = true;
 	Metal->FrictionCombineMode = EFrictionCombineMode::Min;
-	Body->SetPhysMaterialOverride(Metal);
+	Body->OnComponentHit.AddDynamic(this, &UBakuCrash::OnHit);
+	Feel();
+	// Another car (V, or one from the street) is a new body: without this no wall and no other car was felt any more, 26 bangs in one drive and none of them counted.
+	Body->RegisterOnPhysicsCreatedDelegate(FOnSkelMeshPhysicsCreated::CreateUObject(this, &UBakuCrash::Feel));
+}
+
+void UBakuCrash::Feel()
+{
+	USkeletalMeshComponent* Body = CastChecked<ABakuDrivePawn>(GetOwner())->GetMesh();
+	Body->SetPhysMaterialOverride(Metal.Get());
 	Body->SetUseCCD(true);
 	Body->SetNotifyRigidBodyCollision(true);
-	Body->OnComponentHit.AddDynamic(this, &UBakuCrash::OnHit);
 }
 
 void UBakuCrash::OnHit(UPrimitiveComponent* Mine, AActor* Other, UPrimitiveComponent* Theirs, FVector Push, const FHitResult& Hit)
 {
 	const FVector Middle = GetOwner()->GetActorLocation();
-	// The road and the kerbs are for the wheels, they are no crash.
-	if (FMath::Abs(Hit.ImpactNormal.Z) > 0.6 || Hit.ImpactPoint.Z < Middle.Z + 20.0) { return; }
-	FVector Out = Hit.ImpactNormal.GetSafeNormal2D();
-	if (FVector::DotProduct(Out, Middle - Hit.ImpactPoint) < 0.0) { Out = -Out; }
 	const ABakuDrivePawn* Pawn = CastChecked<ABakuDrivePawn>(GetOwner());
-	if (UBakuTraffic* Traffic = Pawn->GetTraffic(); Traffic && Traffic->Owns(Theirs))
+	UBakuTraffic* Traffic = Pawn->GetTraffic();
+	// The road and the kerbs are for the wheels, they are no crash. Another car always is: a low nose goes under the bumper of an offroader and touches it down there.
+	const bool bCar = Traffic && (Traffic->Parks(Theirs) || Traffic->Owns(Theirs));
+	if (!bCar && (FMath::Abs(Hit.ImpactNormal.Z) > 0.6 || Hit.ImpactPoint.Z < Middle.Z + 20.0)) { return; }
+	FVector Out = Hit.ImpactNormal.Size2D() > 0.5 ? Hit.ImpactNormal.GetSafeNormal2D() : (Middle - Hit.ImpactPoint).GetSafeNormal2D();
+	if (FVector::DotProduct(Out, Middle - Hit.ImpactPoint) < 0.0) { Out = -Out; }
+	// A parked car is no wall either: from a brisk walk on it comes loose.
+	if (Traffic && Traffic->Parks(Theirs) && -FVector::DotProduct(Before, Out) > 120.0) { if (UPrimitiveComponent* Loose = Traffic->Unpark(Theirs, Hit.Item, Hit.ImpactPoint)) { Theirs = Loose; } }
+	if (Traffic && Traffic->Owns(Theirs))
 	{
 		// Another car is no wall: it takes its share, and one drives on slower.
 		FVector After;
@@ -54,10 +70,14 @@ void UBakuCrash::OnHit(UPrimitiveComponent* Mine, AActor* Other, UPrimitiveCompo
 			return;
 		}
 		Away = Out;
+		Into = Before.GetSafeNormal2D();
+		bWall = false;
 		Allowed = FMath::Max(FVector::DotProduct(After, Out), 0.0) + 60.0;
 		Since = 0.0f;
 		Hardness = Square = Blow;
+		BakuArcade::Jolt(FMath::Clamp(Blow / 15.0f, 0.0f, 0.8f));
 		Count++;
+		Pawn->GetBody()->Dent(Hit.ImpactPoint, Out, BakuDents::Depth(Blow, BakuDents::EWide::Car), BakuDents::EWide::Car);
 		const float Loud = FMath::GetMappedRangeValueClamped(FVector2f(1.0f, 15.0f), FVector2f(0.3f, 1.0f), Blow);
 		BakuSounds::Play(this, Blow < 4.0f ? TEXT("bump") : TEXT("crash"), Loud, FMath::GetMappedRangeValueClamped(FVector2f(4.0f, 22.0f), FVector2f(1.1f, 0.85f), Blow));
 		if (Blow > 5.0f)
@@ -76,11 +96,18 @@ void UBakuCrash::OnHit(UPrimitiveComponent* Mine, AActor* Other, UPrimitiveCompo
 	if (Speed < 1.2f || (Since < 0.3f && Speed <= Hardness)) { return; }
 
 	Away = Out;
+	Into = Before.GetSafeNormal2D();
+	bWall = true;
 	Allowed = Speed * KeptSpeed(Speed) * 100.0f;
 	Since = 0.0f;
 	Hardness = Square = Speed;
+	BakuArcade::Jolt(FMath::Clamp(Speed / 15.0f, 0.0f, 0.8f));
 	Count++;
 	const UStaticMeshComponent* Copies = Cast<UStaticMeshComponent>(Theirs);
+	// A post makes a narrow deep dent, a house a flat one.
+	const FVector Thick = Copies && Copies->GetStaticMesh() ? Copies->GetStaticMesh()->GetBounds().BoxExtent : FVector(1000.0);
+	const BakuDents::EWide Wide = FMath::Min(Thick.X, Thick.Y) < 40.0 && FMath::Max(Thick.X, Thick.Y) < 260.0 ? BakuDents::EWide::Post : BakuDents::EWide::Wall;
+	Pawn->GetBody()->Dent(Hit.ImpactPoint, Out, BakuDents::Depth(Speed, Wide), Wide);
 	UE_LOG(LogBakuDrive, Log, TEXT("Crash at %.0f km/h into %s, part %s, x %.0f y %.0f, %.1f m above the wheels"), Speed * 3.6f, *GetNameSafe(Other),
 		*GetNameSafe(Copies ? Cast<UObject>(Copies->GetStaticMesh()) : Theirs), Hit.ImpactPoint.X / 100.0, -Hit.ImpactPoint.Y / 100.0, (Hit.ImpactPoint.Z - Middle.Z) / 100.0);
 	if (Speed < 5.0f) { BakuSounds::Play(this, TEXT("bump"), FMath::GetMappedRangeValueClamped(FVector2f(1.2f, 5.0f), FVector2f(0.25f, 0.75f), Speed)); }
@@ -105,7 +132,11 @@ void UBakuCrash::TickComponent(float Delta, ELevelTick TickType, FActorComponent
 		// The physics still pushes the car out of the wall. Don't let that become a jump.
 		FVector Now = Body->GetPhysicsLinearVelocity();
 		const double Off = FVector::DotProduct(Now, Away);
+		// A short rock back and it stands: no driver rolls away from the wall he just hit. Who has the gas down to get away may.
+		if (bWall && Car->GetDriving()->GasPressed() < 0.1f && Car->GetDriving()->BrakePressed() < 0.1f) { Allowed = FMath::Max(Allowed * FMath::Exp(-6.0f * Delta), 10.0f); }
 		if (Off > Allowed) { Now -= Away * (Off - Allowed); }
+		// Nor back the way it came, whatever side it was touched from: a bent car does not spring back.
+		if (const double Back = -FVector::DotProduct(Now, Into); Back > 60.0 && Car->GetDriving()->BrakePressed() < 0.1f) { Now += Into * (Back - 60.0); }
 		Now.Z = FMath::Min(Now.Z, 120.0);
 		Body->SetPhysicsLinearVelocity(Now);
 		const FVector Turn = Body->GetComponentTransform().InverseTransformVectorNoScale(Body->GetPhysicsAngularVelocityInDegrees());

@@ -2,6 +2,7 @@
 //! a cut with walls, and a roof where the map says tunnel. A street that goes up gets a deck, side walls and pillars.
 use crate::ground::Ground;
 use crate::osm::{self, Road, P};
+use crate::spans::{Rim, Side, Spot, OPEN};
 use crate::surface::{poly, rings, triangles, Layer};
 use crate::{dist, drape_by, mix, Net, Tiles, HOUSES, ROADS};
 use geo::{unary_union, Area, BooleanOps, Buffer};
@@ -9,7 +10,7 @@ use std::collections::{BinaryHeap, HashMap, HashSet, VecDeque};
 
 /// One level: room for a truck, and the roof or deck.
 const DEEP: f64 = 6.0;
-const ROOF: f64 = 0.9;
+pub const ROOF: f64 = 0.9;
 /// Ramps climb this much. Real city ramps are 6 to 10%.
 const RAMP: f64 = 0.09;
 /// Hill and ramp together are not steeper than this, so where the hill falls too, the ramp gets longer.
@@ -75,6 +76,74 @@ fn cross(a: P, b: P, c: P, d: P) -> Option<[f64; 2]> {
     if den.abs() < 1e-9 { return None }
     let (s, t) = ((w[0] * v[1] - w[1] * v[0]) / den, (w[0] * u[1] - w[1] * u[0]) / den);
     ((0.0..=1.0).contains(&s) && (0.0..=1.0).contains(&t)).then_some([s, t])
+}
+
+/// A deck hangs over the ground by so many metres, so it copied every bump of the earth below it, and its edge waved up and down from far away. A real one is a
+/// straight line with long bends. Short waves are smoothed out of the true heights; ramps meet the ground where they did.
+/// Gives how far neighbours are off a straight line, before and after, in metres: the middle of all and the worst hundredth.
+pub fn straighten(roads: &[Road], net: &mut Net, g: &Ground) -> [f64; 4] {
+    let mut near = vec![vec![]; net.p.len()];
+    let mut half = vec![0f64; net.p.len()];
+    for (r, l) in roads.iter().zip(&net.roads) {
+        for i in l { half[*i] = half[*i].max(r.width / 2.0) }
+        for s in l.windows(2) { let d = dist(net.p[s[0]], net.p[s[1]]).max(0.5); near[s[0]].push((s[1], d)); near[s[1]].push((s[0], d)) }
+    }
+    let mut beside = vec![vec![]; net.p.len()];
+    for (a, b, _) in side_by_side(net, &near, &half) { beside[a].push(b); beside[b].push(a) }
+    let land: Vec<f64> = net.p.iter().map(|p| g.at(*p)).collect();
+    let deck: Vec<usize> = (0..net.p.len()).filter(|i| net.up[*i] > 1.0).collect();
+    let first: Vec<f64> = land.iter().zip(&net.up).map(|(z, up)| z + up).collect();
+    let bent = |z: &[f64]| {
+        let mut all: Vec<f64> = deck.iter().filter(|i| near[**i].len() == 2).map(|i| { let [(a, da), (b, db)] = near[*i][..] else { unreachable!() }; (z[*i] - (z[a] * db + z[b] * da) / (da + db)).abs() / da.max(db).max(2.0) * 5.0 }).collect();
+        all.sort_by(f64::total_cmp);
+        if all.is_empty() { [0.0; 2] } else { [all[all.len() / 2], all[all.len() * 99 / 100]] }
+    };
+    let pull = |old: &[f64], i: usize| {
+        let (mut sum, mut den) = (0.0, 0.0);
+        for (k, d) in &near[i] { sum += old[*k] / d; den += 1.0 / d }
+        for k in &beside[i] { sum += old[*k] / 4.0; den += 0.25 }
+        if den > 0.0 { sum / den - old[i] } else { 0.0 }
+    };
+    // Lorries below need their room: a deck comes down by half a metre at most. Where one street goes over another, the two come no closer than they were, or than 4.7 m.
+    let (mut least, mut most): (Vec<f64>, Vec<f64>) = (first.iter().map(|z| z - 0.5).collect(), first.iter().map(|z| z + 2.0).collect());
+    let over = crossings(net);
+    let gap = |z: &[f64], (a, b, t): &Cross| { let high = |s: &[usize; 2], t: f64| { let l = &net.roads[s[0]]; z[l[s[1] - 1]] * (1.0 - t) + z[l[s[1]]] * t }; high(a, t[0]) - high(b, t[1]) };
+    let mut held = vec![];
+    for c in &over {
+        let g = gap(&first, c);
+        if g.abs() <= SAME { continue }
+        let spare = ((g.abs() - 4.7) / 2.0).max(0.0);
+        for (s, up) in [(&c.0, g > 0.0), (&c.1, g < 0.0)] { for i in [net.roads[s[0]][s[1] - 1], net.roads[s[0]][s[1]]] {
+            if up { least[i] = least[i].max(first[i] - spare) } else { most[i] = most[i].min(first[i] + spare) }
+            if net.up[i] > 1.0 { held.push(i) }
+        } }
+    }
+    let (mut z, mut old) = (first.clone(), first.clone());
+    // One step in, one step a little further out (Taubin): waves shorter than some 80 m go, long rises and the height itself stay.
+    for _ in 0..3000 { for step in [0.6, -0.60145] {
+        for &i in &deck { z[i] = old[i] + step * pull(&old, i) }
+        for &i in &deck { old[i] = z[i] }
+    } for &i in &held { old[i] = old[i].clamp(least[i], most[i]) } }
+    for &i in &deck { old[i] = old[i].clamp(least[i], most[i]) }
+    for _ in 0..12 {
+        for &i in &deck { z[i] = (old[i] + 0.5 * pull(&old, i)).clamp(least[i], most[i]) }
+        for &i in &deck { old[i] = z[i] }
+    }
+    // No ramp gets steeper by it than it was, or than a gentle one is.
+    for _ in 0..60 { for &i in &held { z[i] = z[i].clamp(least[i], most[i]) } for &i in &deck { for (k, d) in &near[i] {
+        let over = (z[i] - z[*k]).abs() - (first[i] - first[*k]).abs().max(0.06 * d);
+        if over > 0.0 {
+            let share = if net.up[*k] > 1.0 { 0.5 } else { 1.0 };
+            let by = over * share * (z[i] - z[*k]).signum();
+            z[i] -= by;
+            if share < 1.0 { z[*k] += by }
+        }
+    } } }
+    let tight = |z: &[f64]| over.iter().filter(|c| gap(&first, c).abs() > SAME && gap(z, c).abs() < 4.4).count();
+    println!("streets one over the other with less than 4.4 m between: {} before the decks were straightened, {} after", tight(&first), tight(&z));
+    let (a, b) = (bent(&first), bent(&z));
+    for &i in &deck { net.up[i] = z[i] - land[i] }
+    [a[0], a[1], b[0], b[1]]
 }
 
 /// How far every point of the street net is above (or below) the ground.
@@ -222,6 +291,32 @@ impl Lift {
         let own = self.around(p).filter(|i| self.sheet[*i] == sheet).map(|i| { let (d, z) = self.steps[i].at(p); (d / self.steps[i].half, z) }).min_by(|a, b| a.0.total_cmp(&b.0));
         own.map_or(0.0, |o| self.at(p, o.1))
     }
+    /// The height of a sheet at `p`, where it is.
+    pub fn height(&self, p: P, sheet: usize) -> Option<f64> { self.around(p).any(|i| self.sheet[i] == sheet && self.steps[i].at(p).0 < self.steps[i].half + 1.0).then(|| self.on(p, sheet)) }
+    /// The deepest road at `p`, and its sheet.
+    pub fn lowest(&self, p: P) -> Option<(f64, usize)> {
+        self.around(p).filter(|i| self.steps[*i].at(p).0 < self.steps[*i].half + 0.5).map(|i| (self.steps[i].at(p).1, self.sheet[i])).min_by(|a, b| a.0.total_cmp(&b.0))
+    }
+    /// The highest road at `p` or up to 12 m from it: a pylon may stand between two roads.
+    pub fn highest(&self, p: P) -> Option<f64> { self.around(p).filter(|i| self.steps[*i].at(p).0 < self.steps[*i].half + 12.0).map(|i| self.steps[i].at(p).1).max_by(f64::total_cmp) }
+    /// How deep `p` lies in the dry shade under a deck: 1 well inside, 0 a step outside of its edge. Low ramps stand on earth, there is nothing under them.
+    pub fn roofs(&self, p: P) -> f64 { self.around(p).map(|i| { let (d, up) = self.steps[i].at(p); if up < 2.5 { 0.0 } else { ((self.steps[i].half + 1.0 - d) / 3.0).clamp(0.0, 1.0) } }).fold(0.0, f64::max) }
+    /// Does a road lie at `p` at about this height over the ground?
+    pub fn covers(&self, p: P, height: f64) -> bool { self.around(p).any(|i| { let s = &self.steps[i]; let (d, h) = s.at(p); d < s.half - 0.1 && (h - height).abs() < 1.2 }) }
+    /// Does a road of this kind run below `road` (metres over the ground) within `gap` metres of `p`?
+    pub fn passes_under(&self, p: P, road: f64, gap: f64) -> bool { self.around(p).any(|i| { let s = &self.steps[i]; let (d, low) = s.at(p); d < s.half + gap && low < road - 1.0 }) }
+    /// Every road in here as a line, with half its width and its sheet.
+    pub fn ways(&self, g: &Ground) -> Vec<(Vec<Spot>, f64, usize)> {
+        let mut out: Vec<(Vec<Spot>, f64, usize)> = vec![];
+        let spot = |p: P, sheet: usize| { let ground = g.at(p); Spot { p, road: ground + self.on(p, sheet), ground } };
+        for (i, s) in self.steps.iter().enumerate() {
+            let sheet = self.sheet[i];
+            let goes_on = i > 0 && { let o = &self.steps[i - 1]; o.road == s.road && dist(o.b, s.a) < 1e-6 && self.sheet[i - 1] == sheet && (o.half - s.half).abs() < 0.4 };
+            if !goes_on { out.push((vec![spot(s.a, sheet)], s.half, sheet)) }
+            out.last_mut().unwrap().0.push(spot(s.b, sheet));
+        }
+        out
+    }
     /// The heights of the roads of other sheets at `p`.
     fn others(&self, p: P, sheet: usize) -> impl Iterator<Item = f64> + '_ {
         self.around(p).filter(move |i| self.sheet[*i] != sheet).filter_map(move |i| { let (d, z) = self.steps[i].at(p); (d < self.steps[i].half).then_some(z) })
@@ -230,7 +325,8 @@ impl Lift {
 
 #[derive(Default)]
 /// `beside`: what comes now belongs to a strip beside the first box.
-pub struct Plan { pub beside: bool, pub down: Layer, pub roofed: Layer, ends: Vec<(P, P)>, pillars: Vec<(P, f64)>, steps: [Vec<Step>; 2], shapes: [Vec<Vec<geo::Polygon<f64>>>; 2], discs: [Vec<(usize, geo::Polygon<f64>)>; 2] }
+pub struct Plan { pub beside: bool, pub down: Layer, pub roofed: Layer, pub ends: Vec<(P, P)>, /// Are there models for the edges (spans.rs)? Then they are only written down here.
+    pub dress: bool, pub rims: Vec<Rim>, pillars: Vec<(P, f64)>, steps: [Vec<Step>; 2], shapes: [Vec<Vec<geo::Polygon<f64>>>; 2], discs: [Vec<(usize, geo::Polygon<f64>)>; 2] }
 impl Plan {
     /// One step of road, `tri`: its two triangles.
     pub fn add(&mut self, tri: &[[P; 3]; 2], s: Step, level: i32) {
@@ -260,7 +356,7 @@ impl Plan {
 }
 
 /// A wall from `a` to `b` with its inner face on that line and its body to the right of it. Heights are absolute.
-fn wall(t: &mut Tiles, a: P, b: P, thick: f64, lo: [f64; 2], hi: [f64; 2]) { wall_in(t, a, b, thick, lo, hi, CONCRETE) }
+pub fn wall(t: &mut Tiles, a: P, b: P, thick: f64, lo: [f64; 2], hi: [f64; 2]) { wall_in(t, a, b, thick, lo, hi, CONCRETE) }
 pub fn wall_in(t: &mut Tiles, a: P, b: P, thick: f64, lo: [f64; 2], hi: [f64; 2], colour: [f32; 3]) {
     let d = dist(a, b);
     if d < 0.02 { return }
@@ -306,6 +402,27 @@ fn merged(layer: &Layer) -> Vec<geo::Polygon<f64>> {
     out
 }
 
+/// Writes down two spots of an edge: behind the one before if they go on from there. `start`: where the rims of this ring begin; `along`: whether the
+/// ring runs with the road on its left. If not, its lines come from their end to their start.
+fn rim(rims: &mut Vec<Rim>, side: Side, sheet: usize, start: usize, [a, b]: [Spot; 2], along: bool) {
+    let near = |p: Spot, q: Spot| dist(p.p, q.p) < 0.01;
+    if rims.len() > start { let r = rims.last_mut().unwrap(); if r.side == side {
+        if along && near(r.line[r.line.len() - 1], a) { r.line.push(b); return }
+        if !along && near(r.line[0], b) { r.line.insert(0, a); return }
+    } }
+    rims.push(Rim { side, sheet, line: vec![a, b] });
+}
+/// The first and the last line of a ring are often one.
+fn close(rims: &mut Vec<Rim>, start: usize) {
+    if rims.len() < start + 2 { return }
+    let (first, last) = (&rims[start], &rims[rims.len() - 1]);
+    if first.side != last.side { return }
+    let meets = |a: &Rim, b: &Rim| dist(a.line[a.line.len() - 1].p, b.line[0].p) < 0.01;
+    let whole = if meets(last, first) { [&last.line[..], &first.line[1..]].concat() } else if meets(first, last) { [&first.line[..], &last.line[1..]].concat() } else { return };
+    rims[start].line = whole;
+    rims.pop();
+}
+
 /// Draws everything that is not on the ground. Gives the square metres of road below and above, and both height maps.
 pub fn build(t: &mut Tiles, g: &Ground, plan: &mut Plan) -> ([f64; 2], [Lift; 2]) {
     let lifts = std::mem::take(&mut plan.steps).map(Lift::new);
@@ -327,15 +444,18 @@ pub fn build(t: &mut Tiles, g: &Ground, plan: &mut Plan) -> ([f64; 2], [Lift; 2]
                     sum[k] += osm::area(&c);
                     drape_by(m, g, &c, &|q| lift.on(q, sheet), false);
                     // Bridges have an underside.
-                    if k == 1 { let m = t.of(c[0], HOUSES); drape_by(m, g, &c, &|q| (lift.on(q, sheet) - ROOF).max(-0.3), true); m.paint(CONCRETE) }
+                    if k == 1 { let m = t.of(c[0], HOUSES); drape_by(m, g, &c, &|q| (lift.on(q, sheet) - if plan.dress { 0.25 } else { ROOF }).max(-0.3), true); m.paint(CONCRETE) }
                 }
                 for (h, r) in rings(p).iter().enumerate() {
+                    let start = plan.rims.len();
                     let along = (osm::area(r) > 0.0) == (h == 0);
                     for i in 0..r.len() {
                         let (mut a, mut b) = (r[i], r[(i + 1) % r.len()]);
                         if !along { std::mem::swap(&mut a, &mut b) }
                         let n = (dist(a, b) / 3.0).ceil().max(1.0);
                         for s in 0..n as usize {
+                            // One after the other round the ring, also where it runs the other way round.
+                            let s = if along { s } else { n as usize - 1 - s };
                             let (u, v) = (mix(a, b, s as f64 / n), mix(a, b, (s + 1) as f64 / n));
                             let (zu, zv) = (lift.on(u, sheet), lift.on(v, sheet));
                             let big = zu.abs().max(zv.abs());
@@ -346,22 +466,28 @@ pub fn build(t: &mut Tiles, g: &Ground, plan: &mut Plan) -> ([f64; 2], [Lift; 2]
                             // The road goes on here on another sheet.
                             if lift.others(side(0.25), sheet).any(|o| (o - z).abs() < SAME + 0.2) { continue }
                             let (gu, gv) = (g.at(u), g.at(v));
+                            let spot = |p: P, z: f64| Spot { p, road: g.at(p) + z, ground: g.at(p) };
                             // Next to a deep road: a wall with a parapet. Where it is nearly level: only a kerb.
-                            let top = if big > 0.35 { 0.9 } else { 0.12 };
+                            let top: f64 = if big > 0.35 { 0.9 } else { 0.12 };
                             if k == 0 {
                                 // A little to the inside, or it is unclear on which side of the edge the spot lies.
                                 let mid = side(-0.2);
                                 let roofed = plan.roofed.near(mid, mid).iter().any(|s| osm::inside(mid, &rings(s)[0]));
                                 let top = if roofed { -0.15 } else { top };
                                 // Under another road the wall ends at its underside.
-                                let top = lift.others(mid, sheet).filter(|o| *o > z + 2.5).map(|o| o - ROOF).fold(top, f64::min);
+                                let under = lift.others(mid, sheet).filter(|o| *o > z + 2.5).map(|o| o - ROOF).fold(f64::MAX, f64::min);
+                                let top = top.min(under);
+                                if plan.dress && (roofed && big > 4.0 || !roofed && big > 0.35) && under > 1.4 { rim(&mut plan.rims, if roofed { Side::Tunnel } else { Side::Cut }, sheet, start, [spot(u, zu), spot(v, zv)], along); continue }
+                                if plan.dress && std::env::var("SPANS_WHY").is_ok() { println!("PLAIN cut {:.0} {:.0} z {z:.1} roofed {roofed} under {under:.1} top {top:.1} {d:.1}", u[0], u[1]) }
                                 wall(t, u, v, 0.3, [gu + zu - 0.2, gv + zv - 0.2], [gu + top, gv + top]);
                             } else {
+                                if plan.dress && big > 0.35 { rim(&mut plan.rims, if z < OPEN { Side::Foot } else { Side::Deck }, sheet, start, [spot(u, zu), spot(v, zv)], along); continue }
                                 let foot = |g: f64, z: f64| if z < 3.0 { g - 0.5 } else { g + z - ROOF };
                                 wall(t, u, v, 0.3, [foot(gu, zu), foot(gv, zv)], [gu + zu + top, gv + zv + top]);
                             }
                         }
                     }
+                    close(&mut plan.rims, start);
                 }
             }
             if k == 1 { continue }
@@ -378,14 +504,16 @@ pub fn build(t: &mut Tiles, g: &Ground, plan: &mut Plan) -> ([f64; 2], [Lift; 2]
     // Tunnel roofs, seen from below, and the beam over each mouth.
     for p in &merged(&plan.roofed) { for c in triangles(p) {
         let m = t.of(c[0], HOUSES);
-        drape_by(m, g, &c, &|_| -ROOF, true);
+        drape_by(m, g, &c, &|_| if plan.dress { -0.35 } else { -ROOF }, true);
         m.paint(CONCRETE);
     } }
     for (a, b) in &plan.ends {
         let (za, zb) = (g.at(*a), g.at(*b));
+        if plan.dress { break }
         wall(t, *a, *b, 0.4, [za - ROOF, zb - ROOF], [za + 0.9, zb + 0.9]);
     }
     for (p, z) in &plan.pillars {
+        if plan.dress { break }
         // Not through a road that runs below on a bridge of its own.
         if lifts[1].around(*p).any(|i| { let s = &lifts[1].steps[i]; let (d, low) = s.at(*p); d < s.half + 1.2 && low < z - 1.0 }) { continue }
         let (lo, hi) = (g.at(*p) - 0.5, g.at(*p) + lifts[1].at(*p, *z) - ROOF + 0.05);
@@ -445,7 +573,7 @@ mod tests {
                 }
             }
             lines.push(l);
-            roads.push(Road { id: 0, nodes: vec![], kind: "primary".into(), name: String::new(), sign: String::new(), width: *width, lanes: 2, dir: 0, level: *level });
+            roads.push(Road { id: 0, nodes: vec![], kind: "primary".into(), name: String::new(), sign: String::new(), width: *width, lanes: 2, dir: 0, level: *level, setts: false, ramp: false });
         }
         let n = p.len();
         (roads, Net { p, z: vec![0.0; n], roads: lines, up: vec![0.0; n] })

@@ -10,6 +10,27 @@ photographs of 2014 and 2017, the back as in November 2020. Newer pictures show 
 
 `sizes.py` holds every measure, `palace.py` the parts, one function each. Slabs, bodies and the letters come from `kit/cladding.py`.
 
+## What changed in round 2
+
+Place, turn, zero and all heights are those of round 1.
+
+- **Stone.** The slabs looked like a chequered cloth: each had its own shade and a dark joint. Now they are nearly alike (1 % from slab to slab, was 3 %), joints 4 mm. Cream .735 .670 .525 in the file (was .715 .665 .550).
+- **Red fields.** They were dark wine red, on the photograph they are brick red. .380 .055 .020 in the file (was .330 .046 .020).
+- **The back.** Slats fewer and further apart, paler, close to the front of the ribs; dark windows behind them (`../kit/darkpanes.py`). Before, the bands were one grey mass.
+- **Doors.** Two posters on each porch, invented, with strips instead of writing. The lamps behind the great glass wall are a quarter as bright.
+- **The ground.** `ground.py` writes `ground.json`: the pale square with its dark bands that fan out from the stairs, both parking places, the bed at the right corner, 22 trees.
+
+Average colour in the picture, 0 to 255, photograph of September 2014 and the same view:
+
+| | photograph | round 1 | now |
+| --- | --- | --- | --- |
+| frame in the sun | 245 240 227 | 221 217 206 | 230 223 206 |
+| red in the sun | 154 72 51 | 122 58 47 | 135 63 48 |
+| fin | 227 221 204 | 202 195 184 | 212 201 184 |
+| stairs | 204 198 176 | 187 188 183 | 194 191 180 |
+
+The model stays a little darker on purpose: the game makes sunlit walls lighter (ROUND2.md).
+
 ## Place, turn and outline: the first model was wrong
 
 `first-outlines.json` has a box of 54 by 72 m with square pillars. The real house is a wedge. It is 57.1 m wide in front and 38 m at the back, and it leans: the back wall lies at 51 degrees. Two sources agree on this, the outline on OpenStreetMap
@@ -47,6 +68,9 @@ OpenStreetMap says 18 steps; the photographs show 13 and a low plinth.
 
 ## What still differs from the photographs
 
+- The dark bands of the square are laid every 4 m; on the photographs their number and width are only seen from far away.
+- The joints of the ribs at the back stand out a little in reality, like steps. Here they are flat.
+- The tall steel masts on the bed at the right corner and the low walls before the terrace at the back are not built.
 - The hall behind the glass is painted: pillars, lamps and two curved stairs, not the real things.
 - The inside of the four glass porches is dark; in the photographs one sees the fins through them.
 - The left rear corner with its bowed granite wall is only on one picture from the air and one at night: its window and roof terrace are partly guessed.
@@ -55,4 +79,4 @@ OpenStreetMap says 18 steps; the photographs show 13 and a low plinth.
 
 ## Numbers
 
-169,786 triangles, 9 materials, 13 pictures, 16.8 MB; what cars bump into has 220 triangles. Built in 14 to 16 s on a Linux laptop, two builds give the same file. `check.py` ends with 0, and refuses the house when its front is made 60 cm wider.
+169,414 triangles, 9 materials, 13 pictures, 16.3 MB; what cars bump into has 220 triangles. Built in 14 to 16 s on a Linux laptop, two builds give the same file. `check.py` ends with 0, and refuses the house when its front is made 60 cm wider.

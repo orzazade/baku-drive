@@ -3,8 +3,10 @@ import numpy as np
 from math import sin, cos, pi, tau, hypot, atan2
 import mason as m, finestone, carve, girih, mosque as q
 r_ = np.random.default_rng(41)
-STONE = np.array([.62, .488, .298])                                 # the plain stone; every shade below comes from it (README.md, "Colour")
+STONE = np.array([.475, .385, .288])                                 # the plain stone; every shade below comes from it (README.md, "Colour")
 m.TRIM[:] = STONE; m.TONES[:] = STONE*np.array([1., .93, .96, 1.06, .88])[:, None]           # the shared mouldings and slabs take the colour of this house
+DOME = np.array([.452, .364, .284])                                 # its stone is a little more grey and pink than the walls
+finestone.JOINT = .84                                              # thin joints, filled nearly level
 CUT = np.array([1.27, 1.22, 1.12])                                  # the pictures of the carving are dark in their hollows; this brings them back to the stone
 P = lambda k=1., even=.03: STONE*k*(1 + r_.normal(0, even))
 DARK, WOOD, GOLD, IRON = np.array([.012, .011, .010]), np.array([.060, .034, .026]), np.array([.80, .50, .13]), np.array([.035, .035, .038])
@@ -13,14 +15,14 @@ BAND = dict(stem=0, oval=1, scroll=2, rose=3)
 
 
 def look(n, u, z, rng):
-    """Limestone from several quarries: most stones close to one shade, some ochre, some greyer."""
-    k = rng.random(n); c = STONE*(1 + rng.normal(0, .040, n))[:, None]; c[k < .12] *= (1.0, .945, .84); c[(k > .13) & (k < .21)] *= (.94, .95, .97); c[k > .93] *= (1.05, 1.04, 1.03); return c, rng.normal(0, .0015, n)
+    """Limestone from several quarries, cut flat: most stones close to one shade, some ochre, some greyer. The shade parts them, not the shape."""
+    k = rng.random(n); c = STONE*(1 + rng.normal(0, .024, n))[:, None]; c[k < .13] *= (.985, .935, .84); c[(k > .13) & (k < .21)] *= (.96, .965, .98); c[k > .93] *= (1.04, 1.035, 1.03); return c, rng.normal(0, .0004, n)
 
 
-def calm(n, u, z, rng): return STONE*1.02*(1 + rng.normal(0, .022, n))[:, None], rng.normal(0, .001, n)            # the dome
+def calm(n, u, z, rng): return DOME*(1 + rng.normal(0, .016, n))[:, None], np.zeros(n)            # the dome: smooth
 
 
-def wall(u0, u1, z0, z1, d=0., holes=(), seed=1, **k): finestone.wall(u0, u1, z0, z1, d, holes, look=look, seed=seed, low=.40, high=.46, length=(.60, 1.25), bevel=.004, sink=.004, **k)
+def wall(u0, u1, z0, z1, d=0., holes=(), seed=1, **k): finestone.wall(u0, u1, z0, z1, d, holes, look=look, seed=seed, low=.40, high=.46, length=(.60, 1.25), bevel=.0018, sink=.0014, **k)
 
 
 def flat(line, d, col, mat='HeroStone'): m.flat(line, d, mat, col)

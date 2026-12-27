@@ -58,7 +58,7 @@ def at2(p, z):
     p = np.asarray(p, float); d = (p - RING2[0])@NORTH2; k = smooth(z, *LEAN2)/DEEP2; return np.concatenate([p + (d*k)[..., None]*NORTH2, np.broadcast_to(np.asarray(z, float), d.shape)[..., None]], -1)
 
 
-def top2(q): d = (np.asarray(q, float)[..., :2] - RING2[0])@NORTH2; return T2['low'] + (T2['high'] - T2['low'])*np.clip(d/(DEEP2 - 15.), -.02, 1.02)
+def top2(q): d = (np.asarray(q, float)[..., :2] - RING2[0])@NORTH2; t = np.clip(d/(DEEP2 - 15.), -.02, 1.02); return T2['low'] + (T2['high'] - T2['low'])*t + 8.*np.clip(t*t*(1 - t), 0, 1)          # the edge bows upwards by 1.2 m (photograph of 2023)
 
 
 def rim2(p):
@@ -66,6 +66,11 @@ def rim2(p):
     z = np.full(np.shape(np.asarray(p))[:-1], 150.)
     for _ in range(12): z = top2(at2(p, z))
     return z
+
+
+# --- the low glass hall at the foot of tower 2 (round 2, photograph of 2023): its roof rises from the west end to the tower -----------------------------------------------
+HALL_FRONT = np.array([(183.6, 191.2), (188., 188.4), (195., 185.9), (206., 184.1), (218., 183.3), (229., 183.8), (236.6, 185.6)]); HALL_BACK = np.array([(200.4, 229.2), (186.4, 228.)])
+def hall_top(p): return 9. + 4.6*(np.asarray(p, float)[..., 0] - 183.6)/52.8
 
 
 # --- the round mall and the three houses of flats on it -------------------------------------------------------------------------------------------------------------------

@@ -32,17 +32,21 @@ private:
 	bool bRan = false;
 	int32 Looks = 0, Seen = 0, Moving = 0, Through = 0, Walls = 0, Air = 0, Stuck = 0, Ran = 0, AtRed = 0, Rams = 0, Good = 0;
 	double Speeds = 0.0;
+	TArray<float> Paces;
 	int32 StruckThen = 0;
 	const class UPrimitiveComponent* Hit = nullptr;
 	int32 Fewest[5] = { 1000, 1000, 1000, 1000, 1000 };	// cars at each place
 	bool bWreck = false;
+	TArray<FVector> Wrecks;
 	FVector HitAt = FVector::ZeroVector, Began = FVector::ZeroVector;
 	float Came = 0.0f, Left = 0.0f, Highest = 0.0f, Tipped = 0.0f, Pushed = 0.0f;
 	TArray<FString> Notes;
 	/** Where each car was before its line at the last look, and what the light showed. */
-	struct FLine { int32 Path, Light; float Far; };
+	struct FLine { int32 Path, Light; float Far; float Since = 0.0f; };
 	TMap<uint32, FLine> Lines;
 	TSet<uint32> Told;
+	/** When each car last stood beside or behind a queue that stood itself, in seconds of the game. */
+	TMap<uint32, double> Queued;
 	/** Who drove behind the one that became a wreck, and since when it lies there. */
 	uint32 Behind = 0;
 	float Lies = 0.0f, Tells = 0.0f;

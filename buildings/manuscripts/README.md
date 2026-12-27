@@ -6,14 +6,29 @@ Folder `manuscripts/`, model `Manuscripts`: the school that Haji Zeynalabdin Tag
     blender -b --factory-startup --python-exit-code 1 -P check.py -- <dir>/Manuscripts.glb hit=<dir>/ManuscriptsHit.glb
     blender -b --factory-startup -P view.py -- <dir>/Manuscripts.glb <pictures> M N R L door upper top above ... sky=<some .hdr>
 
-`build.py` also takes `gpu=OPTIX` and names of parts for trials (mid wings flanks court lines top roofs). `shape.py` holds the measures, `house.py` the house. M, N and R in `view.py` are the cameras of three photographs.
+`build.py` also takes `gpu=OPTIX` and names of parts for trials (mid wings flanks court lines top roofs). `shape.py` holds the measures, `house.py` the house, `garden.py` the beds and hedges before it (with `kit/clipped.py`), `plan.py` writes `ground.json`. M, N and R (S: M with the sun behind the house) in `view.py` are the cameras of three photographs.
 The stone, paving and window pictures are those of `city-hall/textures/`.
 
 | | |
 | --- | --- |
-| Files | `Manuscripts.glb` (31.2 MB), `ManuscriptsHit.glb` (what cars bump into, 216 triangles) |
-| Size | about 686,000 triangles, 6 materials, 8 pictures of at most 2048 pixels |
+| Files | `Manuscripts.glb` (45.5 MB), `ManuscriptsHit.glb` (what cars bump into, 408 triangles) |
+| Size | about 922,000 triangles, 7 materials, 8 pictures of at most 2048 pixels |
 | Test | `check.py` ends with 0; without the flanks it ends with 1 |
+
+## Round 2 (26 December 2026)
+
+- **Stripes.** They were there but drowned: the honey courses were only a little darker than the grey ones, and single stones differed more than the courses did. Now the courses differ as in the photographs and the stones of one course hardly at all.
+- **Flat stones.** Edges and joints 3 mm, joints nearly level with the face and lighter, no stone stands out more than a millimetre. Less soot and fewer rain streaks.
+- **Beds.** Before both wings a raised bed behind a low stone wall with large evergreens, clipped balls and low cover; along the street two rows of clipped hedge with a block at each end, one large ball in the right one. Built into the model, because it stands on built ground.
+- **The kerb is closer than the map says.** Two solved photographs (2015, 2026) put the kerb before the door at y -30.5 to -31.5, not -40.5: the pavement before the middle is only 4 to 5 m deep. The hedges stand after the photographs, y -30 to -28, from x -26.9 to -2.7 and 8.7 to 23.6. Where the game's kerb lies further out, paving is left between hedge and kerb.
+
+Colour of a course, honey divided by grey (red, green, blue; linear):
+
+| Photograph 2026, shade | Photograph 2010, shade | Texture | Picture, sun | Picture, shade | Round 1, sun |
+| --- | --- | --- | --- | --- | --- |
+| .92 .78 .70 | .95 .71 .46 | .94 .76 .60 | .92 .78 .64 | .92 .78 .65 | .91 .82 .74 |
+
+Whole wall, 0 to 255: photograph in low sun (2015) 177 167 127, photograph in shade 119 117 113 and 120 115 104; texture 176 162 140 (round 1: 179 168 151); picture in sun 177 167 155 (the test sky is bluer than Baku's), against the light 75 73 76 (exposed darker).
 
 ## Which year
 
@@ -45,8 +60,8 @@ Averages in linear light, red/green and blue/green:
 
 | | Photograph 2015 | Photograph 2026, against the light | Model |
 | --- | --- | --- | --- |
-| Striped wall | 1.02 to 1.03, 0.97 to 1.01 | 1.03 to 1.05, 0.84 to 0.94 | 1.07, 0.94 |
-| Grey foot | 0.98, 1.06 | 0.89, 1.02 | 1.03, 0.98 |
+| Striped wall (round 1) | 1.02 to 1.03, 0.97 to 1.01 | 1.03 to 1.05, 0.84 to 0.94 | 1.07, 0.94 |
+| Grey foot (round 1) | 0.98, 1.06 | 0.89, 1.02 | 1.03, 0.98 |
 
 The right corner in evening light (2026) is warmer: 1.12 to 1.16, 0.69 to 0.77. Single stripes in the photographs: light stone 1.01 to 1.08, 0.93 to 0.98; ochre 1.12 to 1.18, 0.91 to 0.94.
 
@@ -56,8 +71,8 @@ Metres of the model: x to the right of the front, y to the back; +y is compass 1
 
 - Replaces OSM way 153876684. Neighbours: 152110144 (University of Economics) to the right, 153876715 (presidium of the academy) to the left, 217366428 across the street.
 - Free room: 1 m round the walls for the balcony, sills and rain pipes.
-- Before the front smooth light paving to a kerb at about y -40.5; the middle of Istiglaliyyat street is at y -47. A cycle way (1447551310) runs along the kerb at y -38 to -40, a footway at y -38 (626013447), the far pavement at y -50.
-- Clipped hedges about 1 m high in beds along the kerb before both wings, two rows deep; open before the middle from x -7 to 8 (photographs 2026). Large round bushes and magnolias, 3 to 4 m, stand close before the wings. No tree before the middle.
+- `ground.json` holds the paving and the one tree at the right corner. The hedges and bushes before the front are in the model: plant nothing at y -30 to -23.
+- Before the front smooth light paving to a kerb, by the map at about y -40.5, by the photographs at -31; the middle of Istiglaliyyat street is at y -47. A cycle way (1447551310) runs along the kerb at y -38 to -40, a footway at y -38 (626013447), the far pavement at y -50.
 - Black lamps with gold rings, two arms and white globes along the kerb, one at about x -6. A grey pole with a camera at the right corner.
 - Right side: the lane to the old wall, light slabs, flights of two or three low steps going up to the back, lantern lamps, benches, the white obelisk (footway 1502627898, x 36 to 37).
 - Left side: the garden with the statue of Sabir, with lawn and old trees, between this house and way 153876715.
@@ -84,5 +99,7 @@ The walls go down to -5.5, so lower ground shows wall and no gap.
 
 - Guessed, because no photograph shows them: the yards, the back, the roofs behind the parapet, the number of windows at the far end of the flanks.
 - The carved bands repeat three drawings of a flower with stems; the real ones have more kinds and end in letters round the door.
+- The small arched cellar windows in the foot of the left wing are missing; the bushes hide most of them.
+- The two or three low steps at the right corner, up to the lane, are left to the map: their height against the pavement is not known.
 - The crack and the patches of new plaster on the front are left out.
 - The brackets of the balcony are plainer than the real ones.

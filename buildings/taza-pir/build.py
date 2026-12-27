@@ -27,7 +27,8 @@ for k, s in S.items():
         left *= 1 - .14*np.exp(-np.maximum(P[:, 2], 0)/.45)*(.4 + small)*(k != 'HeroPave')                                      # splash at the foot
         left *= 1 - .20*np.clip(N[:, 2] - .5, 0, 1)*2*(.4 + big)*(k not in ('HeroStep', 'HeroPave'))                                             # dust on what looks up
         left *= 1 - .42*np.clip(.70 - a, 0, 1)/.70*(.6 + .8*small)                                                           # soot in the corners
-        run_ = np.clip(glb.noise3(P*(1, 1, .10), .50, 5)*1.8 - .55, 0, 1); left *= 1 - .26*run_*sum(np.exp(-np.clip(z - P[:, 2], 0, 9)/f)*(P[:, 2] < z) for z, f in ((1.7, .5), (3., .5), (4.2, .5), (5.6, .6), (8.3, .8), (12., 1.2), (14.6, 1.), (16., .6), (25.1, 1.4), (13.4, .8)))*(abs(N[:, 2]) < .6)
+        run_ = np.clip(glb.noise3(P*(1, 1, .10), .50, 5)*1.8 - .55, 0, 1); run_ *= np.where((np.hypot(P[:, 0] - 2.55, P[:, 1] - 1.8) < 9.4) & (P[:, 2] > 15.), .15, 1.);          # the dome is washed evenly
+        left *= 1 - .26*run_*sum(np.exp(-np.clip(z - P[:, 2], 0, 9)/f)*(P[:, 2] < z) for z, f in ((1.7, .5), (3., .5), (4.2, .5), (5.6, .6), (8.3, .8), (12., 1.2), (14.6, 1.), (16., .6), (25.1, 1.4), (13.4, .8)))*(abs(N[:, 2]) < .6)
         C = mason.soiled(C, np.clip(left, .2, 1.05))
         if k in ('HeroCarve', 'HeroField'): C = C*building.p.CUT
     elif k in ('HeroWood', 'HeroPaint'): C = C*(.72 + .28*a[:, None])

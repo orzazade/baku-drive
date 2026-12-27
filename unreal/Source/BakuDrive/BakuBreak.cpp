@@ -1,6 +1,8 @@
 #include "BakuBreak.h"
+#include "BakuNight.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "BakuBits.h"
+#include "BakuBody.h"
 #include "BakuCrash.h"
 #include "BakuCrowd.h"
 #include "BakuDrive.h"
@@ -10,7 +12,9 @@
 #include "GameFramework/PlayerController.h"
 #include "BakuSounds.h"
 #include "BakuTyres.h"
+#include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/CollisionProfile.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -26,7 +30,7 @@ namespace
 	const FLinearColor No(0, 0, 0);
 	// The first name that fits counts. What is not here stays solid: walls, kiosks, garages, rails, parked cars, gate posts.
 	const FKind Kinds[] = {
-		{ TEXT("LightArm"), EWhat::Arm, 0.0f, -1.0f, No },	// hangs on its post and goes with it
+		{ TEXT("LightArm"), EWhat::Lamp, 0.10f, 16.0f, No }, { TEXT("LightWalk"), EWhat::Lamp, 0.05f, 12.0f, No },
 		{ TEXT("Wire"), EWhat::Arm, 0.0f, -1.0f, No },	// tears when a pole at one of its ends goes
 		{ TEXT("LampRoad"), EWhat::Lamp, 0.12f, 20.0f, No }, { TEXT("Lamp"), EWhat::Lamp, 0.09f, 18.0f, No }, { TEXT("LightPost"), EWhat::Lamp, 0.08f, 15.0f, No }, { TEXT("Lyre"), EWhat::Lamp, 0.09f, 17.0f, No },
 		{ TEXT("PoleConcrete"), EWhat::Stone, 0.18f, 18.0f, No }, { TEXT("PoleWood"), EWhat::Tree, 0.14f, 18.0f, No }, { TEXT("Sign"), EWhat::Sign, 0.02f, 8.0f, No },
@@ -36,12 +40,27 @@ namespace
 		{ TEXT("Bush"), EWhat::Bush, 0.03f, 35.0f, { 0.08f, 0.16f, 0.03f } }, { TEXT("Hedge"), EWhat::Bush, 0.012f, 40.0f, { 0.07f, 0.15f, 0.03f } },
 		{ TEXT("BinYard"), EWhat::Box, 0.10f, 60.0f, No }, { TEXT("Bin"), EWhat::Box, 0.03f, 25.0f, No }, { TEXT("Bench"), EWhat::Plank, 0.06f, 55.0f, No }, { TEXT("YardBench"), EWhat::Plank, 0.06f, 55.0f, No },
 		{ TEXT("YardTyre"), EWhat::Box, 0.04f, 35.0f, No }, { TEXT("YardFenceLow"), EWhat::Plank, 0.02f, 60.0f, No }, { TEXT("Bollard"), EWhat::Sign, 0.05f, 12.0f, No }, { TEXT("JunctionBox"), EWhat::Box, 0.10f, 40.0f, No },
+		// What stands before shops and along the kerb.
+		{ TEXT("FruitStand"), EWhat::Plank, 0.07f, 90.0f, No }, { TEXT("FlowerStand"), EWhat::Plank, 0.06f, 90.0f, No }, { TEXT("ShopGoods"), EWhat::Box, 0.05f, 60.0f, No }, { TEXT("MelonHeap"), EWhat::Box, 0.08f, 70.0f, No },
+		{ TEXT("DrinksFridge"), EWhat::Glass, 0.09f, 35.0f, No }, { TEXT("IceFridge"), EWhat::Box, 0.07f, 45.0f, No }, { TEXT("StreetSeller"), EWhat::Box, 0.02f, 40.0f, No }, { TEXT("MenuBoard"), EWhat::Plank, 0.01f, 30.0f, No },
+		{ TEXT("TeaTable"), EWhat::Plank, 0.03f, 40.0f, No }, { TEXT("TeaChair"), EWhat::Plank, 0.01f, 25.0f, No }, { TEXT("CafeUmbrella"), EWhat::Sign, 0.02f, 8.0f, No }, { TEXT("PowerCabinet"), EWhat::Box, 0.12f, 45.0f, No },
+		{ TEXT("AdColumn"), EWhat::Glass, 0.16f, 70.0f, No }, { TEXT("PosterCase"), EWhat::Glass, 0.10f, 60.0f, No }, { TEXT("PosterLantern"), EWhat::Glass, 0.08f, 40.0f, No }, { TEXT("ParkMeter"), EWhat::Sign, 0.04f, 14.0f, No },
+		{ TEXT("ParkSign"), EWhat::Sign, 0.02f, 8.0f, No }, { TEXT("SpeedCamera"), EWhat::Lamp, 0.08f, 17.0f, No }, { TEXT("KerbRail"), EWhat::Plank, 0.02f, 30.0f, No }, { TEXT("LanePost"), EWhat::Sign, 0.005f, 8.0f, No },
+		{ TEXT("Planter"), EWhat::Stone, 0.12f, 55.0f, No },
 		{ TEXT("FlowerPot"), EWhat::Stone, 0.08f, 35.0f, No }, { TEXT("PlanterStone"), EWhat::Stone, 0.14f, 55.0f, No }, { TEXT("LightBox"), EWhat::Glass, 0.09f, 45.0f, No },
 	};
 	constexpr double Cell = 1600.0;
 	constexpr int32 MostPieces = 170;
 	FIntPoint CellOf(const FVector& At) { return FIntPoint(FMath::FloorToInt32(At.X / Cell), FMath::FloorToInt32(At.Y / Cell)); }
 	float Any(float A, float B) { return FMath::FRandRange(A, B); }
+}
+
+int32 UBakuBreak::KindOf(const FString& Name, const FString& Folder)
+{
+	// The lamps of a tunnel hang from its roof, and the arches over a road stand on concrete.
+	if (Folder.Contains(TEXT("/Kits/Tunnels/")) || Folder.Contains(TEXT("/Kits/Bridges/")) || Folder.Contains(TEXT("/Kits/RoadWalls/")) || Name.StartsWith(TEXT("SignArch"))) { return INDEX_NONE; }
+	for (int32 k = 0; k < UE_ARRAY_COUNT(Kinds); k++) { if (Name.StartsWith(Kinds[k].Name)) { return k; } }
+	return INDEX_NONE;
 }
 
 UBakuBreak::UBakuBreak()
@@ -65,19 +84,20 @@ void UBakuBreak::BeginPlay()
 		const UStaticMesh* Shape = It->Copies->GetStaticMesh();
 		if (!Shape) { continue; }
 		const FString Name = Shape->GetName();
-		int32 Kind = INDEX_NONE;
-		for (int32 k = 0; k < UE_ARRAY_COUNT(Kinds); k++) { if (Name.StartsWith(Kinds[k].Name)) { Kind = k; break; } }
+		const int32 Kind = KindOf(Name, Shape->GetPathName());
 		if (Kind == INDEX_NONE) { continue; }
 		const uint16 Crowd = Crowds.Add(*It);
 		const double Wide = FMath::Max(Kinds[Kind].Wide, 1.0f);
 		FBox2D Solid(FVector2D(-Wide, -Wide), FVector2D(Wide, Wide));
-		if (const UBodySetup* Setup = Shape->GetBodySetup(); Setup && It->Copies->IsCollisionEnabled() && Setup->AggGeom.BoxElems.Num())
+		FBox Block(ForceInit);
+		if (const UBodySetup* Setup = Shape->GetBodySetup(); Setup && It->bNearOnly && Setup->AggGeom.BoxElems.Num())
 		{
 			const FKBoxElem& Box = Setup->AggGeom.BoxElems[0];
 			const FVector2D Mid(Box.Center.X, Box.Center.Y), Far(Box.X * 0.5, Box.Y * 0.5);
 			Solid = FBox2D(Mid - Far, Mid + Far);
+			Block = FBox::BuildAABB(Box.Center, FVector(Box.X, Box.Y, Box.Z) * 0.5);
 		}
-		Solids.Add(Solid);
+		Solids.Add(Solid); Blocks.Add(Block);
 		const TArray<FInstancedStaticMeshInstanceData>& All = It->Copies->PerInstanceSMData;
 		const FTransform Where = It->Copies->GetComponentTransform();
 		const bool bWire = Name.StartsWith(TEXT("Wire"));
@@ -97,6 +117,7 @@ void UBakuBreak::BeginPlay()
 			Breakable++;
 		}
 	}
+	Guard = GetWorld()->SpawnActor<ABakuCrowd>();
 	TArray<FAssetData> Found;
 	FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get().GetAssetsByPath(TEXT("/Game/Pieces"), Found, true);
 	for (const FAssetData& One : Found)
@@ -108,6 +129,114 @@ void UBakuBreak::BeginPlay()
 	Cut = PiecesOf.Num();
 	UE_LOG(LogBakuDrive, Log, TEXT("Break: %d things of %d shapes can break, %d of them into %d pieces, made ready in %.0f ms; the car reaches %.0f cm forward, %.0f back, %.0f aside"), Breakable, Crowds.Num(), Cut, Shapes.Num(),
 		(FPlatformTime::Seconds() - Began) * 1000.0, Front, -Tail, Broad);
+}
+
+void UBakuBreak::EndPlay(const EEndPlayReason::Type Why)
+{
+	// The next car brings its own boxes.
+	if (Guard) { Guard->Destroy(); Guard = nullptr; }
+	Boxes.Reset(); Spare.Reset();
+	Super::EndPlay(Why);
+}
+
+void UBakuBreak::Soften(uint16 Crowd, int32 Copy)
+{
+	TObjectPtr<UBoxComponent> Box;
+	if (!Boxes.RemoveAndCopyValue(Key(Crowd, Copy), Box) || !Box) { return; }
+	Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Spare.Add(Box);
+}
+
+void UBakuBreak::Near(const FVector& At)
+{
+	const FIntPoint Here = CellOf(At);
+	if (Here == NearCell || !Guard) { return; }
+	NearCell = Here;
+	TMap<uint64, FThing> Want;
+	// Two cells around are 32 m at least, more than any car is shoved.
+	for (int32 x = -2; x <= 2; x++)
+	{
+		for (int32 y = -2; y <= 2; y++)
+		{
+			const TArray<FThing>* In = Cells.Find(Here + FIntPoint(x, y));
+			for (int32 i = 0; In && i < In->Num(); i++) { if (Blocks[(*In)[i].Crowd].IsValid) { Want.Add(Key((*In)[i].Crowd, (*In)[i].Copy), (*In)[i]); } }
+		}
+	}
+	TArray<uint64> Old;
+	for (const TPair<uint64, TObjectPtr<UBoxComponent>>& One : Boxes) { if (!Want.Contains(One.Key)) { Old.Add(One.Key); } }
+	for (const uint64 One : Old) { Soften(uint16(One >> 32), int32(One & MAX_uint32)); }
+	for (const TPair<uint64, FThing>& One : Want)
+	{
+		if (Boxes.Contains(One.Key)) { continue; }
+		FTransform Stands;
+		if (!Crowds[One.Value.Crowd]->Copies->GetInstanceTransform(One.Value.Copy, Stands, true) || Stands.GetScale3D().IsNearlyZero()) { continue; }
+		UBoxComponent* Box = Spare.Num() ? Spare.Pop().Get() : nullptr;
+		if (!Box)
+		{
+			Box = NewObject<UBoxComponent>(Guard);
+			Box->SetUsingAbsoluteLocation(true); Box->SetUsingAbsoluteRotation(true); Box->SetUsingAbsoluteScale(true);
+			Box->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+			// A lamp or a tree between the car and the camera is no reason to jump closer.
+			Box->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+			Box->SetGenerateOverlapEvents(false); Box->SetCanEverAffectNavigation(false); Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Box->RegisterComponent();
+		}
+		const FBox& Block = Blocks[One.Value.Crowd];
+		Box->SetBoxExtent(Block.GetExtent() * Stands.GetScale3D().GetAbs(), false);
+		Box->SetWorldLocationAndRotation(Stands.TransformPosition(Block.GetCenter()), Stands.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+		Box->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		Boxes.Add(One.Key, Box);
+	}
+}
+
+void UBakuBreak::Around(const FVector& At, double Room, int32& Trees, int32& Tables) const
+{
+	const FIntPoint Low = CellOf(At - FVector(Room)), High = CellOf(At + FVector(Room));
+	for (int32 x = Low.X; x <= High.X; x++)
+	{
+		for (int32 y = Low.Y; y <= High.Y; y++)
+		{
+			const TArray<FThing>* In = Cells.Find(FIntPoint(x, y));
+			for (int32 i = 0; In && i < In->Num(); i++)
+			{
+				if (FVector::DistSquared2D(FVector((*In)[i].Foot), At) > Room * Room) { continue; }
+				const FKind& Kind = Kinds[(*In)[i].Kind];
+				Trees += Kind.What == EWhat::Tree && Kind.Leaf.G > 0.0f;
+				Tables += FCString::Strncmp(Kind.Name, TEXT("Tea"), 3) == 0 || FCString::Strcmp(Kind.Name, TEXT("CafeUmbrella")) == 0;
+			}
+		}
+	}
+}
+
+bool UBakuBreak::Clear(const FVector& From, const FVector& To, double Wide, const FVector* But) const
+{
+	const FIntPoint Low = CellOf(From.ComponentMin(To) - FVector(Wide + 200.0)), High = CellOf(From.ComponentMax(To) + FVector(Wide + 200.0));
+	for (int32 x = Low.X; x <= High.X; x++)
+	{
+		for (int32 y = Low.Y; y <= High.Y; y++)
+		{
+			const TArray<FThing>* In = Cells.Find(FIntPoint(x, y));
+			for (int32 i = 0; In && i < In->Num(); i++)
+			{
+				const FThing& Thing = (*In)[i];
+				const FVector Foot(Thing.Foot), Close = FMath::ClosestPointOnSegment(Foot, From, To);
+				if (!Blocks[Thing.Crowd].IsValid || FMath::Abs(Foot.Z - Close.Z) > 300.0 || (But && FVector::DistSquared2D(Foot, *But) < 400.0)) { continue; }
+				FTransform Stands;
+				if (FVector::Dist2D(Foot, Close) > Wide + 1500.0 || !Crowds[Thing.Crowd]->Copies->GetInstanceTransform(Thing.Copy, Stands, true) || Stands.GetScale3D().IsNearlyZero()) { continue; }
+				// Its own outline, not a circle round it: a row of planters leaves room beside it.
+				const FBox& Block = Blocks[Thing.Crowd];
+				const int32 Steps = FMath::CeilToInt32(FVector::Dist2D(From, To) / 50.0);
+				for (int32 k = 0; k <= Steps; k++)
+				{
+					const FVector At = FMath::Lerp(From, To, double(k) / FMath::Max(Steps, 1));
+					const FVector In3 = Stands.InverseTransformPosition(FVector(At.X, At.Y, Foot.Z));
+					const FVector Edge = Stands.TransformPosition(FVector(FMath::Clamp(In3.X, Block.Min.X, Block.Max.X), FMath::Clamp(In3.Y, Block.Min.Y, Block.Max.Y), In3.Z));
+					if (FVector::DistSquared2D(At, Edge) < Wide * Wide) { return false; }
+				}
+			}
+		}
+	}
+	return true;
 }
 
 bool UBakuBreak::Below(const FVector& At, double& Height) const
@@ -131,15 +260,17 @@ void UBakuBreak::Drop(int32 Which)
 	Drawn.RemoveAt(Which); Pieces.RemoveAt(Which);
 }
 
-int32 UBakuBreak::Loose(ABakuCrowd* Crowd, int32 Copy, int32& Number)
+int32 UBakuBreak::Loose(uint16 Crowd, int32 Copy, int32& Number)
 {
 	Number = 0;
-	UInstancedStaticMeshComponent* Copies = Crowd->Copies;
+	Soften(Crowd, Copy);
+	UInstancedStaticMeshComponent* Copies = Crowds[Crowd]->Copies;
 	FTransform At;
 	if (!Copies->GetInstanceTransform(Copy, At, true) || At.GetScale3D().IsNearlyZero()) { return INDEX_NONE; }
 	UStaticMesh* Whole = Copies->GetStaticMesh();
 	TArray<UStaticMesh*> Parts;
-	if (const TArray<UStaticMesh*>* Made = PiecesOf.Find(Whole->GetName())) { Parts = *Made; } else { Parts.Add(Whole); }
+	// The old lights and the new ones have shapes of the same name; the pieces are cut out of the old ones.
+	if (const TArray<UStaticMesh*>* Made = Whole->GetPathName().Contains(TEXT("/StreetLife/")) ? nullptr : PiecesOf.Find(Whole->GetName())) { Parts = *Made; } else { Parts.Add(Whole); }
 	while (Pieces.Num() + Parts.Num() > MostPieces)
 	{
 		// The oldest go first; stumps last, one sees that they are missing.
@@ -240,8 +371,9 @@ void UBakuBreak::Break(const FThing& Thing, const FVector& Moves)
 	const FKind& Kind = Kinds[Thing.Kind];
 	ABakuCrowd* Crowd = Crowds[Thing.Crowd];
 	const FVector Foot(Thing.Foot);
+	if (Kind.What == EWhat::Lamp || Kind.What == EWhat::Stone || Kind.What == EWhat::Tree) { if (UBakuNight* Night = GetWorld()->GetSubsystem<UBakuNight>()) { Night->Out(Foot); } }
 	int32 Number = 0;
-	int32 First = Loose(Crowd, Thing.Copy, Number);
+	int32 First = Loose(Thing.Crowd, Thing.Copy, Number);
 	if (First == INDEX_NONE) { return; }
 	const FString Name = Crowd->Copies->GetStaticMesh()->GetName();
 	if (FCString::Strcmp(Kind.Name, TEXT("LightPost")) == 0)
@@ -259,7 +391,7 @@ void UBakuBreak::Break(const FThing& Thing, const FVector& Moves)
 					if (Kinds[Arm.Kind].What != EWhat::Arm || FVector::Dist2D(Foot, FVector(Arm.Foot)) > 60.0) { continue; }
 					int32 More = 0;
 					const int32 Was = Pieces.Num();
-					if (Loose(Crowds[Arm.Crowd], Arm.Copy, More) != INDEX_NONE) { Number += More; First = Pieces.Num() - Number; }
+					if (Loose(Arm.Crowd, Arm.Copy, More) != INDEX_NONE) { Number += More; First = Pieces.Num() - Number; }
 					In->RemoveAtSwap(i);
 				}
 			}
@@ -368,7 +500,11 @@ void UBakuBreak::Break(const FThing& Thing, const FVector& Moves)
 
 	const FVector Now = Car->GetMesh()->GetPhysicsLinearVelocity();
 	Car->GetMesh()->SetPhysicsLinearVelocity(FVector(Now.X * (1.0 - Kind.Loses), Now.Y * (1.0 - Kind.Loses), Now.Z));
-	if (Kind.Loses > 0.025f) { Car->GetCrash()->Shake(FMath::Clamp(Speed * Kind.Loses * 3.2f, 1.0f, 12.0f)); }
+	if (Kind.Loses > 0.025f)
+	{
+		Car->GetCrash()->Shake(FMath::Clamp(Speed * Kind.Loses * 3.2f, 1.0f, 12.0f));
+		Car->GetBody()->Dent(FVector(Foot.X, Foot.Y, Floor + 45.0), -Moves, BakuDents::Depth(Speed, BakuDents::EWide::Post), BakuDents::EWide::Post);
+	}
 	Count++;
 	Last = Name;
 	const float Took = (FPlatformTime::Seconds() - Began) * 1000.0;
@@ -466,6 +602,7 @@ void UBakuBreak::TickComponent(float Delta, ELevelTick TickType, FActorComponent
 	Super::TickComponent(Delta, TickType, Tick);
 	Move(Delta);
 	const ABakuDrivePawn* Car = CastChecked<ABakuDrivePawn>(GetOwner());
+	Near(Car->Here()->GetActorLocation());
 	const USkeletalMeshComponent* Body = Car->GetMesh();
 	const FVector Moves = Body->GetPhysicsLinearVelocity(), At = Body->GetComponentLocation();
 	const FVector Nose = Body->GetForwardVector().GetSafeNormal2D(), Side(-Nose.Y, Nose.X, 0.0);
@@ -521,16 +658,16 @@ FVector2D UBakuBreak::Half(const FString& Name) const
 
 bool UBakuBreak::Stands(const FString& Name, const FVector& Foot) const
 {
-	for (const ABakuCrowd* Crowd : Crowds)
+	for (int32 c = 0; c < Crowds.Num(); c++)
 	{
+		const ABakuCrowd* Crowd = Crowds[c];
 		if (!Crowd->Copies->GetStaticMesh()->GetName().StartsWith(Name)) { continue; }
 		for (int32 i = 0; i < Crowd->Copies->GetInstanceCount(); i++)
 		{
 			FTransform At;
 			if (!Crowd->Copies->GetInstanceTransform(i, At, true) || FVector::DistSquared2D(At.GetLocation(), Foot) > 400.0) { continue; }
 			if (!At.GetScale3D().IsNearlyZero()) { return true; }
-			const TArray<FBodyInstance*>& Bodies = Crowd->Copies->GetInstanceBodies();
-			if (Bodies.IsValidIndex(i) && Bodies[i] && Bodies[i]->IsValidBodyInstance()) { return true; }
+			if (Boxes.Contains(Key(uint16(c), i))) { return true; }
 		}
 	}
 	return false;

@@ -1,12 +1,12 @@
 # 28 Mall
 
-The shopping centre beside the railway station at 28 May (opened in 2012). It is built the way it stood in **June 2025**, on the newest photographs
-of the side of the square. The roof is that of the only photograph from above, taken from the bank tower next door in the first years after the opening.
+The shopping centre beside the railway station at 28 May (opened in 2012). Shape and stone are those of **June 2025**, on the newest photographs
+of the side of the square; the bays are lit and full as on the photograph of October 2017. The roof is that of the only photograph from above, taken from the bank tower next door in the first years after the opening.
 
 | | |
 | --- | --- |
-| Files | `MallTwentyEight.glb` (6.1 MB), `MallTwentyEightHit.glb` (what cars bump into, 412 triangles) |
-| Triangles, materials, pictures | 50,857, 10, 17 |
+| Files | `MallTwentyEight.glb` (6.9 MB), `MallTwentyEightHit.glb` (what cars bump into, 412 triangles) |
+| Triangles, materials, pictures | 53,429, 10, 19 |
 | Build | about 8 s with 5 threads |
 | Size | 113.5 m from the square to the yard, 99.3 m wide; slate storey 19.7 m, roof hall 30.3 m, domes 29.5 m, masts 34.9 m |
 | Zero | the pavement round the house |
@@ -19,8 +19,21 @@ blender -b --factory-startup -P view.py -- MallTwentyEight.glb <folder> square c
 ```
 
 `shape.py` holds the sizes, `walls.py` the stone walls, the slate storey and the open terrace, `towers.py` the four corner towers, `roof.py` the roof
-and its machines, `hull.py` what cars bump into, `textures.py` makes the pictures. `Side`, `wall`, `block` and their like come from `kit/flat.py`, which
+and its machines, `hull.py` what cars bump into, `textures.py` makes the pictures, `lit.py` the lit ones among them, `ground.py` the ground for the map (`ground.json`). `Side`, `wall`, `block` and their like come from `kit/flat.py`, which
 is new. Sources and licences: `SOURCES.md`.
+
+## Round 2, 26 Dec 2026
+
+- **Every bay is lit.** In 2017 all of them were shop windows: one picture behind four panes below, a pair of panes above, white lamps along their heads. That is built, on the square and on both
+  streets. Two bays of the square hold big screens that are on, as one did in June 2025 (the other seven were dark that day). 12 windows, 4 pairs, 3 screens, all drawn in `lit.py`.
+  Every name is invented.
+- **The big "28"**, 2.3 m high, stands on the white lit boards of all six faces with a door, with a line of light down both edges of the field. The number is the name of the house, drawn anew.
+- **The terrace**: behind its glass a lit cafe, a rail of glass along the edge. The doors below show a lit hall.
+- `Lit` is one material with one picture (`Hero_lit_color`). Its picture is also its own light (glTF emissive, strength .40), so it is bright in the shade of the bays by day. At night the game may
+  raise that to 1 or more. It has not been seen in the game yet.
+- Material `Metal2` went into `Frame`, so there are still 10.
+- The stone stays: in the shade of the front the photograph has 108, 107, 116 (red, green, blue), the render from the same spot 95, 92, 99; texture tone .600, .478, .375 linear. In sun the render has
+  174, 165, 164; no free photograph shows the front in sun.
 
 ## Where the first model was wrong
 
@@ -38,7 +51,7 @@ So `first-outlines.json` does not fit within 5 cm. `check.py` holds the corners 
 
 ## The four sides
 
-- **+x, the square**: eight bays 7.93 m apart, high openings with dark screens, a slate storey with paired windows, in the middle the open terrace with
+- **+x, the square**: eight bays 7.93 m apart, lit shop windows and two big screens in them, a slate storey with paired windows, in the middle the open terrace with
   four pairs of leaning struts under a deep metal roof.
 - **-y, the south street**, and **+y, Fuzuli street**: the same bays with windows. On the north side every second bay has louvres down to the pavement, as a
   photograph of 2016 shows close by.
@@ -59,8 +72,8 @@ The cameras of three photographs of the front were solved together with the shap
 
 ## Decided here
 
-- The openings on the square hold big screens in 2025. They are built switched off, dark. The adverts are left out.
-- The sign "28" on the towers, shop names and posters are left out. The lit boards over the doors are there, plain.
+- The dark screens of 2025 are not built: dark bays look dead from a car. Shop windows of 2017 stand in their place.
+- The pictures are flat and plain, like posters; no person or brand on them is real.
 - The hall on the roof is seen from the front only. Its depth is estimated: up to 3 m behind the west wall.
 - The glass over the middle of the vault is built as greyish panes, not as a mirror: that is how it looks from above under a grey sky.
 - The canopies over the doors are at 3.1 m, read off the night photograph of the south-east tower, and the same at all six doors.
@@ -68,7 +81,7 @@ The cameras of three photographs of the front were solved together with the shap
 
 ## What lies within 60 m
 
-Metres in the axes of the model. Nothing of this is in the file.
+Metres in the axes of the model. Nothing of this is in the .glb; pavement, streets, the square, its beds and the trees are in `ground.json` (`python3 ground.py` makes it).
 
 - **Free room**: towers reach x 56.7 and y +-49.6, cornices 0.7 m more, canopies 2.7 m more at 2.9 m height. Keep trees and lamps 4 m off the walls.
 - **Ground**: flat at 0.0 round the house. The model has no pavement; the walls go 3.2 m below zero.

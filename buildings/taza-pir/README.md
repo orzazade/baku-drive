@@ -10,9 +10,9 @@ from `../kit/mosque.py`.
 
 | | |
 | --- | --- |
-| Mosque and court | 792,107 triangles, 10 materials, pictures up to 2048 px, 48.7 MB |
+| Mosque and court | 802,379 triangles, 10 materials, pictures up to 2048 px, 49.1 MB |
 | Hull for cars (`TazaPirMosqueHit.glb`) | 1,576 triangles. It carries the floor of the court. All stairs are ramps; the arches, the small porch and the gate are open |
-| Build on a Linux laptop | 2 min 13 s to 2 min 15 s on the processor, 1.3 GB of memory; two builds gave the same file |
+| Build on a Linux laptop | about 2 min 24 s on the processor, 1.3 GB of memory; two builds gave the same file (sha256 `7755b5448b4b2207…`), `check.py` ends with 0 ("ALL GOOD in 23 s") |
 
 ```
 nice blender -b -t 5 --factory-startup --python-exit-code 1 -P build.py -- out=/tmp/taza/out/TazaPirMosque.glb
@@ -59,12 +59,12 @@ of error each. The scale comes from the map: the minarets stand 20.8 m apart. Th
 | Walk of the minarets | - | 25.4 m |
 | Main cornice, top | - | 12.05 m |
 | Gable over the portal | - | 17.1 to 18 m |
-| Dome: top, distance across | - | 25.0 m, 18.6 m |
+| Dome: top, distance across | - | 25.0 m, 18.2 m at its foot |
 | Porch on the right | - | there |
 | Court with wall, gate, stairs, fountain | - | there |
 
 Outer lines now (low x, high x, low y, high y): all heights -45.97, 28.07, -32.75, 46.06; walls at 10.6 to 11.3 m -13.81, 13.51, -14.67, 14.07; minarets at 20
-to 22 m -13.14, 10.34, -10.43, 14.03 (the high x and y there belong to the dome and its lamps).
+to 22 m -13.14, 9.68, -10.43, 14.03 (the high x and y there belong to the dome and its lamps).
 
 ## What to take out of the map
 
@@ -89,17 +89,26 @@ to 22 m -13.14, 10.34, -10.43, 14.03 (the high x and y there belong to the dome 
 - Paving of the court: squares of 1.75 m, red-brown granite with pale lines, dark bands, small white stones at the crossings, laid slantwise.
 - Must not be there: trees or parked cars in the court, houses against the wall.
 
+## Round 2 (26 December 2026)
+
+- **The dome.** Its twelve golden fields were too short: they ended at 18.4, on the photographs they reach down to 16.7, and the words stand 1.6 lower. The dome is up to 40 cm slimmer half way down
+  (radius 8.34 at 17.6). Measured against the ring of windows in the long view from the left and in the close view of the dome. Short golden bars now fill the gap under the golden rim. The dome is
+  one smooth skin: rows and joints are seen by their colour only. Its stone is a little more grey and pink than the walls.
+- **Twelve fields, not eight**: the side view shows five words at once; the first beside the middle stands 0.6 as far out as the second, which fits twelve (0.59 to 0.62), not eight (0.75 to 0.80).
+- **Flat walls**: edges 1.8 mm and joints 1.4 mm deep where both were 4, no bulge in the picture of the stone; the stones differ in shade, a few are ochre.
+- Stone less yellow and darker (see below). Everything else stays.
+
 ## Colour
 
-Compared by numbers, sRGB and in brackets red over green and green over blue in linear light:
+Means in sRGB; in brackets red minus blue. The game shows the texture about 1.3 times lighter in the sun.
 
-| Place | Photograph | Render |
-| --- | --- | --- |
-| Stone in the sun | dome 164 148 131 (1.25, 1.30) | front, light of the game 204 187 162 (1.22, 1.38) |
-| Front under a blue sky, no sun | none; at dusk 117 99 81 (1.43, 1.52) | 198 191 180 (1.08, 1.14) |
+| | Photographs in the sun | Texture | Picture, light of the game |
+| --- | --- | --- | --- |
+| Walls | 178 164 149 (29), 175 161 147 (28), foot 166 149 129 (37) | 173 157 137 (36) | 178 163 150 (28) |
+| Dome | 179 163 148 (31), 179 160 141 (38) | 169 153 136 (33) | 172 160 150 (22), low 187 172 157 (30) |
+| Walls in the shade | 147 139 132 (15) | | 114 106 101 (13) |
 
-The photographs differ much among themselves (the oldest are very yellow), so the stone sits in the middle: warm and pale, a few courses ochre, a few grey. The paving is
-red-brown, 121 111 112 in the light of the game.
+The photographs differ much among themselves (the oldest are very yellow, some new ones red). The paving is red-brown.
 
 ## Writing
 

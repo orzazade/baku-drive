@@ -2,10 +2,13 @@
 x to the right along the front, y to the back, z up from the paving; metres; zero in the middle of the plan, like the first model."""
 import numpy as np
 from math import sin, cos, pi, tau, sqrt
-import mason as m, brick, stucco, ornament as o, parts as p
+import mason as m, brick, stucco, ornament as o, parts as p, gates
 from mason import at, around, boxes, box, turned, solid, flat, rib, tube, rect, arch, disc, rng
 from parts import GREY, DARK, PALE, OCHRE, BAND, TORUS, CREAM, ATTIC, GRANITE, STEPS, MARBLE, WOOD, OLDWOOD, DOOR, COPPER, IRON, METAL, mould, trace, arc
 
+brick.TONES[:] = [(n, (.55*r + .45*.585, .95*(.55*g + .45*.42), .94*(.55*b + .45*.234))) for n, (r, g, b) in brick.TONES]      # photo 016 in the sun: 194 161 128; yellow ochre, one brick much like the next
+def _look(n, rng, tones=brick.TONES): w = np.array([t[0] for t in tones]); T = np.array([t[1] for t in tones]); return T[rng.choice(len(T), n, p=w/w.sum())]*(1 + rng.normal(0, .045, n))[:, None], np.clip(rng.normal(0, .0016, n), -.003, .004)
+brick.look = _look
 YF, XS, YB = -26.30, 17.29, 26.44                # face of the brick in front and at the sides; the back wall
 TOP = 15.95                                      # the wall between the piers ends here
 MID = 1.12                                       # the middle of porch, great window and towers: not the middle of the front, the left bay is wider
@@ -292,7 +295,7 @@ def side(q, seed):
         P = [(-26.30, -24.92), (-23.08, -21.70)]; a, b = [tuple(sorted(map(f, x))) for x in P]; corner_left = s > 0
         masked_pier(*a, 0 if s > 0 else .12, .12 if s > 0 else 0, seed, iron=False); masked_pier(*b, .12 if s > 0 else .5, .5 if s > 0 else .12, seed + 1, iron=False); bay_narrow(*sorted((f(-24.92), f(-23.08))), -.12, seed + 2, True)
         l, r = sorted((f(-26.30), f(-21.70))); n = 5; p.base(l, r, 0., -.5, [f(-26.30 + .55 + .87*k) for k in range(n)], seed + 3, left=s < 0, right=s > 0);
-        d = -.24; ys = np.arange(-19.2, 26., 4.55); H = [rect(f(y + 2.27), .62, z0, z1) for y in ys[:-1] for z0, z1 in ((3.6, 5.6), (8.2, 11.4))]; l, r = sorted((f(-21.8), f(YB))); stucco.wall(l, r, 1.1, TOP, d, H, CREAM, .32)
+        d = -.24; ys = np.arange(-19.2, 26., 4.55); H = [rect(f(y + 2.27), .62, z0, z1) for y in ys[:-1] for z0, z1 in ((3.6, 5.6), (8.2, 11.4))]; l, r = sorted((f(-21.8), f(YB))); stucco.wall(l, r, 1.1, TOP, d, H, CREAM, .33)
         for i, h in enumerate(H): around(h, [(0, -.32), (0, 0)], d, skip_foot=False, tone=CREAM*.8); m.window(h, d - .24, cols=(.5,), bars=(.33, .66), frame=.07, wood=OLDWOOD*.8, kind=(0, 1, 2, 7, 15, 23)); box(h[0][0] - .06, h[1][0] + .06, d - .05, d + .07, h[0][1] - .09, h[0][1] - .004, tone=CREAM*.8)
         for y in ys: u = f(y); stucco.box(u - .45, u + .45, d - .02, d + .26, 1.1, TOP - .35, CREAM*1.05, .32); p.frustum((u - .45, u + .45, d, d + .26), TOP - .35, (u - .45, u + .45, d - .01, d), TOP - .08, CREAM*.7, top=False)
         stucco.wall(l - (0 if s > 0 else .12), r + (.12 if s > 0 else 0), -3., 1.1, d + .20, (), GREY*1.3, .5); m.under([(l, r)], d, d + .20, 1.1, True, tone=GREY)
@@ -311,7 +314,7 @@ def back():
 
 def roof():
     """Behind the walls: a hipped iron roof over the hall, the stage house behind it, low roofs at its sides. Nothing on Commons shows it from above, so only its height over the street is sure."""
-    k = dict(mat='HeroRoof'); T = np.array([.40, .39, .375]); f = XS - .50; y0, y1 = YF + .62, YB - .3
+    k = dict(mat='HeroRoof'); T = np.array([.40, .39, .375]); f = XS - .50; y0, y1 = YF + .76, YB - .3
     def face(V, up=(0, 0, 1.)): V = np.array(V, float); n = np.cross(V[1] - V[0], V[2] - V[0]); n = n/np.linalg.norm(n); n = n if n@np.array(up) > 0 else -n; e = V[1] - V[0]; e = e/np.linalg.norm(e); g = np.cross(n, e); P = V - V[0]; m.put('HeroRoof', V*(1, -1, 1), np.tile(n*(1, -1, 1), (len(V), 1)), [[0, i, i + 1] for i in range(1, len(V) - 1)], np.stack([P@e, P@g], 1)/2.4, T)
     e = 15.72; rz = 18.6; a, b = y0 + 8.5, 0.3                                              # eaves, ridge of the hall
     face([(-f, y0, e), (f, y0, e), (3., a, rz), (-3., a, rz)]); hh = e + (f - 11.9)/(f - 3.)*(rz - e); face([(-f, y0, e), (-3., a, rz), (-3., b, rz), (-11.9, b, hh), (-f, b, e)]); face([(f, y0, e), (f, b, e), (11.9, b, hh), (3., b, rz), (3., a, rz)]); face([(-3., a, rz), (3., a, rz), (3., b, rz), (-3., b, rz)])
@@ -320,6 +323,9 @@ def roof():
         with at(x*f, 0, 3 if x > 0 else 1): stucco.wall(*sorted((-y0*x*-1, -y1*x*-1)) if False else (-y1, -y0) if x > 0 else (y0, y1), 15.4, TOP + .07, 0., (), CREAM*.7, 1.)
     with at(0, y0, 2): stucco.wall(-f, f, 15.4, TOP + .008, 0., (), OCHRE*.8, 1.)
     with at(0, YF): stucco.wall(-f, f, 15.3, TOP + .006, -.60, (), OCHRE*.8, 1.)
+    with at(0, YF): m.under([(-f, f)], -.76, -.60, TOP + .006, True, tone=OCHRE*.8)                                    # closes the parapet from above
+    for x in (-1, 1):
+        with at(x*(f + .012), 0, 1 if x > 0 else 3): stucco.wall(*sorted((x*(y0 + .01), x*-21.6)), TOP - .06, TOP + .07, 0., (), CREAM*.7, 1.); m.under([tuple(sorted((x*(y0 + .01), x*-21.6)))], -.012, 0., TOP + .07, True, tone=CREAM*.7)      # and its outer side above the ledge, near the front
     with at(0, y1, 0): stucco.wall(-f, f, 15.4, TOP + .07, 0., (), CREAM*.7, 1.)
     zt = 21.5
     for q, w, c in ((0, 11.95, .2), (1, 9., 11.95), (2, 11.95, 18.2), (3, 9., 11.95)):       # the stage house
@@ -342,13 +348,14 @@ def front():
         pylon(-8.0, -3.78, 41, 1); pylon(6.02, 10.24, 42, -1); centre(-3.78, 6.02); porch(-3.78, 6.02)
     with at(0, 0): ramps()
 
-PARTS = dict(front=front, left=lambda: side(3, 51), right=lambda: side(1, 61), back=back, roof=roof)
+PARTS = dict(front=front, left=lambda: side(3, 51), right=lambda: side(1, 61), back=back, roof=roof, gates=gates.gates)
 def build(only=None):
     for k, f in PARTS.items():
         if not only or k in only: f()
 
 
 def hull():
+    gates.hull()
     B = m.hull_box; B(-17.40, 17.40, -26.42, 26.56, -3., 15.9); B(-11.95, 11.95, .2, 18.2, 15.9, 22.); [B(c - 1.9, c + 1.9, -26.6, -22.6, 15.9, 24.) for c in (-5.89, 8.13)]; [B(*sorted((k*16.6, k*17.68)), -26.8, -24.8, 11., 15.5) for k in (-1, 1)]          # the carving on the corners
     B(PX[0], PX[3] + PW, -31.74, -26.42, -3., FLOOR); [B(u, u + PW, -31.70, -30.97, FLOOR, 5.4) for u in PX]; B(PX[0] - .4, PX[3] + PW + .4, -32.1, -26.42, 5.4, 7.1)
     m.hull_prism([(-5.5, -33.64), (7.5, -33.64), (7.5, -31.74), (-5.5, -31.74)], -3., [.05, .05, FLOOR, FLOOR])

@@ -5,9 +5,9 @@ band of Kufic letters and hanging folds, and a corner block with two pointed doo
 
 | | |
 | --- | --- |
-| Files | `MuhammadMosque.glb` (13.9 MB), `MuhammadMosqueHit.glb` (what cars bump into, 548 triangles) |
-| Triangles, materials, pictures | 238,344, 7, 9 |
-| Build | about 16 s and 0.6 GB of memory with 5 threads |
+| Files | `MuhammadMosque.glb` (19.7 MB), `MuhammadMosqueHit.glb` (what cars bump into, 548 triangles) |
+| Triangles, materials, pictures | 382,157, 7, 9 |
+| Build | about 25 s and 0.6 GB of memory with 5 threads |
 | Size | x -10.5 to 9.4, y -4.5 to 9.3 (hall, minaret and stairs); minaret 23.6 m over the street, 28.7 m over the yard |
 | Zero | the street at the corner beside the minaret. **The yard behind lies 5.1 m lower** |
 | Place and turn | -665.0, -511.9 as in `first-outlines.json`, but **turn 148.5** in place of -141 |
@@ -42,9 +42,23 @@ Six photographs were solved (`SOURCES.md`). Metres; x to the right seen from the
 | Minaret | middle (4.27, 0.82), radius 2.99 at the street, 2.38 at 16.35; balcony 18.15 to 19.85, drum up to 22.55, top 23.5 |
 | Yard door | x -1.95 to -3.33, foot -5.03, tip -2.87 |
 
+## Round 2 (26 December 2026)
+
+- **The stones are flat.** Edges 9 mm where they were 21, joints 10 mm deep where they were 29 (85 on the round walls), filled with pale mortar as on the photographs. They are smaller, too: rows of 16 to
+  35 cm in the hall, 19 to 31 cm in the minaret, and stand out from each other by a centimetre or two at the most. Low down they are rougher.
+- **Grey-beige, not greenish yellow**; brown, violet and fresh stones differ less from their neighbours.
+- **The minaret is a little crooked**: its top stands 17 cm towards the lane and its sides waver by 2 cm. Judged by eye, no photograph is good enough to measure it.
+- **The ring of folds** has deeper hollows with soot in them; the stone lace over it, the band of writing and the drum stay.
+
 ## Colour
 
-Compared as mean of patches in linear light, red/green and blue/green. In the sun the photographs give wall 1.23 / 0.60 and minaret 1.30 / 0.60, the model wall 1.23 to 1.27 / 0.63 to 0.68 and minaret 1.21 / 0.70. Under clouds the photographs give wall 1.09 / 0.81 and minaret 1.12 / 0.79, the model 1.14 / 0.86 and 1.13 / 0.88. The minaret is a little greyer than in the June photographs, because the cloudy ones show it grey.
+Means in sRGB; in brackets red minus blue. The game shows the texture about 1.3 times lighter in the sun.
+
+| | Photographs in the sun | Texture | Picture, light of the game |
+| --- | --- | --- | --- |
+| Wall | 180 164 129 (51), 178 166 152 (26), 184 177 161 (23) | 172 158 131 (41) | 167 154 133 (33) |
+| Minaret | 185 170 138 (47), 179 170 153 (26), 159 138 101 (58) | the same stone | 155 143 124 (30) |
+| Wall in the shade | 128 114 101 (27) | | 122 112 96 (26), on the minaret |
 
 ## Decided here
 
@@ -60,7 +74,7 @@ Compared as mean of patches in linear light, red/green and blue/green. In the su
 - **Ground**: the street (y below about 2) lies at x -40: -1.3; -11: -0.22; -6: -0.05; 1.6: 0; 5: 0.28; 16: 1.0; 45: 2.6. **The yard** (y above 2 behind the hall, above 3 behind the minaret,
   above 5 right of x 7) lies at -5.13, flat up to y 9, then falling 0.035 for each metre. Between them stands a wall; the mosque and its stairs fill it from x -10.5 to 9.4. Left and right of that the
   map must build the step itself (houses stand there).
-- **Paving**: grey slabs in the street (OpenStreetMap footway 165508025) and pale slabs in the yard. No lawns.
+- **Paving**: grey slabs in the street (OpenStreetMap footway 165508025) and pale slabs in the yard. No lawns. Kinds and lines are in `ground.json` (`ground.py` writes it; line of the street from OpenStreetMap, ODbL).
 - **Stairs**: the model brings the stairs from the street at x 7.8 to 9.1, y 3 down to the yard at x 0.9, y 6.6 to 9. OpenStreetMap ways 176821574 and 1279671256 are these steps; do not
   draw them twice.
 - **Lamps**: in the yard posts with one white ball, about 3.8 high; one stands at about x -4.6, y 9.3 (from a camera), a second one near the foot of the stairs (seen, not measured). A black iron rail
@@ -69,10 +83,17 @@ Compared as mean of patches in linear light, red/green and blue/green. In the su
 - **Houses**: way 425529868, the house left of the mosque, begins where the corner block ends, at x -10.5, and is higher than the hall; its line in OpenStreetMap is rough and must be pushed
   there. Way 1326224053 stands right.
 
+## What still differs
+
+- Real stones are broken and washed out in layers here and there, deeper than ours, most of all low on the minaret and on the half tower.
+- The large folds under the balcony are plain hollows; the real ones have carved palmettes between them. Part of the real drum is patched with fresh yellow stone.
+- The lean of the minaret is a guess.
+
 ## Proof
 
-On a Linux laptop, 25 December 2026:
+On a Linux laptop, 26 December 2026:
 
-- `check.py` ends with 0: no open edge, no hole, no two faces in one plane, outlines and hull in place, all measured spots where the photographs show them.
-- Two builds gave the same file, byte for byte: `MuhammadMosque.glb` sha256 `5703abd15daefc27…`, `MuhammadMosqueHit.glb` `6ae83924798e9342…`.
-- With a planted mistake (the hall 9 cm to the right, one stone face in 400 gone) `check.py` ends with an error: two outlines moved 9 cm, 351 open edges, 54 holes, 3 doubled spots.
+- `check.py` ends with 0 ("ALL GOOD in 10 s"): no open edge, no hole, no two faces in one plane, outlines and hull in place, all measured spots where the photographs show them.
+- Two builds gave the same file, byte for byte: `MuhammadMosque.glb` sha256 `769cd5d5c8af8c5b…`, `MuhammadMosqueHit.glb` `6ae83924798e9342…`.
+- Pictures `drive`, `lane`, `p_tower`, `p_front` laid beside the photographs, colours measured on both (above).
+- The planted mistake was tried in round 1 only (`check.py` found it); it was not tried again.

@@ -5,8 +5,8 @@ for the test pictures, `check.py` its numbers for the proof. Carving, ropes, tra
 
 | | |
 | --- | --- |
-| Palace | 963,000 triangles, 8 materials, 13 pictures up to 2048 px, 50 MB |
-| Hull for cars (`IsmailiyyaHit.glb`) | 472 triangles, closed, thinnest part 0.54 m |
+| Palace, beds, steps and statue | 1,032,000 triangles, 10 materials, 54 MB |
+| Hull for cars (`IsmailiyyaHit.glb`) | 568 triangles, closed, thinnest part 0.54 m |
 | Build on a Linux laptop | about 100 s on the processor; two builds gave the same file |
 
 ```
@@ -16,6 +16,29 @@ nice blender -b --factory-startup -P view.py -- /tmp/ism/Ismailiyya.glb /tmp/pic
 ```
 
 The first command writes the palace and the hull side by side. The second stops with 1 if anything is wrong. `gpu=OPTIX`, `quick` and `keep=1` are for trials.
+
+## Round 2, 27 December 2026
+
+This is the house the brief calls "Academy, Istiglaliyyat Street": the presidium of the Academy of Sciences. The Academy's main building on Hüseyn Cavid Avenue is `science-academy`.
+The shape was right already and stays. The five largest differences beside photographs of 2015 to 2024, worst first:
+
+1. **Stone.** Grey-green blocks like cushions with open joints. Now warm beige limestone cut flat, a few orange and grey blocks among the plain ones, joints of 3.6 mm nearly in the tone of the stone.
+2. **Windows.** Milky, all with the same blue curtains. Now dark rooms, a few curtains upstairs, frosted glass and thick brown frames on the ground floor (`textures.py`). Posts and tracery are yellow cream, not stone.
+3. **Round windows.** A brown cross stood behind them. Now three small lobes in each of the four large ones, a thin ring in the middle, no cross.
+4. **The street before the house was empty.** Now two clipped hedges in stone kerbs, and in the court to the right the round grey steps with a bronze scholar on red granite (`court.py`).
+5. **The name over the windows** was thin dark metal. Now broad pale gold letters; the tiles mirror less, so their red stays red.
+
+| Wall in the sun, picture values | Red, green, blue | Red less blue |
+| --- | --- | --- |
+| Photograph of 30 October 2017 | 143 127 106 | 37 |
+| Photograph of 25 September 2018 | 136 123 97 | 39 |
+| Model before | 166 156 133 | 33 |
+| Model now | 159 146 123 | 36 |
+
+**More room.** To the street: the beds reach y -34.3 (the house ends at -29.65), 7.7 m before the middle line of the street map's carriageway; x -19.6 to -5.2 and 7.4 to 20.4, the door stays free.
+To the right: the round steps reach x 35.8 (the house ends at 22.1), in the court where no car drives. Both are in the hull. Place, turn, zero and height over the street are the same.
+
+`ground.json` (written by `ground.py`): pavement, court, three lawns of Sabir park, 14 trees.
 
 ## How the sizes were found
 
@@ -45,21 +68,12 @@ The pavement is flat at the door. The street falls to the left, towards the park
 
 ## Colour
 
-Shell limestone, warm yellow above the ledge, a little paler and greyer below. Average of a wall, linear, red against green and blue against green:
-
-| Photograph | Photo | Render |
-| --- | --- | --- |
-| 118, front in evening sun | 1.54 / 0.41 | 1.34 / 0.54 |
-| 057, front, sun from the side | 1.12 / 0.49 | 1.23 / 0.60 |
-| 123, long side in sun | 1.20 / 0.76 | 1.27 / 0.56 |
-| 041, front in shade | 1.28 / 0.67 | 1.10 / 0.77 |
-
-The photographs differ more from each other than from the render: evening sun gives gold, open shade grey. The two rows of three factors behind `up` in
-`build.py` move all stone, below and above the ledge.
+Shell limestone, warm beige above the ledge, a little greyer below. The numbers are in "Round 2". The photographs differ more from each other than from the render: evening sun gives gold,
+open shade grey. The two rows of three factors behind `up` in `build.py` move all stone, below and above the ledge.
 
 ## What stands around the palace, within 60 m
 
-For the map; none of it is in the model. Read from the photographs and OpenStreetMap.
+For the map. The hedges with their kerbs, the statue and its steps are in the model since round 2; pavement, lawns and trees are in `ground.json`. Read from the photographs and OpenStreetMap.
 
 - Front: pavement of pale grey stone slabs, 6 to 8 m wide, average colour in the sun #BDB6AC. On it, along the kerb, clipped green hedges about 1 m high in
   low stone beds, with small round trees (olive and laurel, 3 to 4 m) between them; none stands before the door. Then Istiqlaliyyat street, dark asphalt.
@@ -76,6 +90,8 @@ For the map; none of it is in the model. Read from the photographs and OpenStree
 
 ## What still differs
 
-- The curtains and rooms behind the glass are the painted ones of the kit, the same set as at Government House.
+- The bronze is a plain seated figure, no portrait and without the name on the block; its place is measured from one photograph, to about 1 m.
+- The flag poles at the door and the boxes of the air conditioners on the ground floor are left out.
+- The trees in the beds are olives of the shared set, fuller than the clipped ones there.
 - The tile fields follow the pattern of the photographs, but the scrolls are drawn freely.
 - The plain back walls to the yard are guessed: no photograph shows them near.

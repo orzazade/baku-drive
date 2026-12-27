@@ -14,11 +14,11 @@ N = 1024
 def grain(n, seed=70):
     """Limestone: colour share and height, without joints."""
     fine, mid, soft, beds = band(n, 180, 480, 2 + seed), band(n, 20, 90, 3 + seed), band(n, 2, 8, 4 + seed), band(n, 5, 40, 1 + seed, .2, 1.); pore = np.clip(band(n, 60, 240, 5 + seed) - 1.7, 0, 1.2)
-    return .885 + .024*fine + .026*mid + .024*soft + .016*beds - .16*pore, .5*fine + .5*mid + .25*beds - 2.4*pore, pore
+    return .885 + .024*fine + .026*mid + .024*soft + .016*beds - .16*pore, .45*fine + .18*mid + .05*beds - 1.8*pore, pore
 
 
 def stone():
-    g, h, pore = grain(N); w = .010*band(N, 2, 8, 4); save('stone_color', enc(np.stack([g*(1 + w), g*.997, g*(.99 - w)], 2))); save('stone_normal', normal(h, .05), 86); save('stone_orm', orm(1 - .3*pore, np.clip(.86 + .03*band(N, 20, 90, 3), 0, 1)), 80)
+    g, h, pore = grain(N); w = .010*band(N, 2, 8, 4); save('stone_color', enc(np.stack([g*(1 + w), g*.997, g*(.99 - w)], 2))); save('stone_normal', normal(h, .035), 86); save('stone_orm', orm(1 - .3*pore, np.clip(.86 + .03*band(N, 20, 90, 3), 0, 1)), 80)
 
 
 class Clay:

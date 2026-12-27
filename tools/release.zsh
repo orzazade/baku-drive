@@ -22,7 +22,7 @@ LC_ALL=C ME=$me OTHER=$other perl -pi -e 'BEGIN { $a = $ENV{ME}; $b = $ENV{OTHER
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier io.github.baku-drive" $app/Contents/Info.plist
 cp $root/share/CREDITS.md $root/share/GAME-LICENSE.md $app/Contents/Resources/; cp $root/art/letters/OFL.txt $app/Contents/Resources/FiraSans-OFL.txt
 # Without the right to be looked into by a debugger, which the tested app has.
-codesign --force --sign - $app >> $log 2>&1 || { print "RELEASE FAILED: macOS does not take the app, see $log"; exit 1 }
+codesign --force --sign - $app >> $log 2>&1 || { print "RELEASE FAILED: the system does not take the app, see $log"; exit 1 }
 # The plain files of the city lie packed in there, where a search over the finished app cannot see them.
 inside=$out/inside; rm -rf $inside; $ue/Engine/Binaries/Mac/UnrealPak $app/Contents/UE/BakuDrive/Content/Paks/BakuDrive-Mac.pak -extract $inside >> $log 2>&1
 [[ -f $inside/BakuDrive/Content/City/Data/city.json ]] || { print "RELEASE FAILED: the plain files could not be looked at, see $log"; exit 1 }

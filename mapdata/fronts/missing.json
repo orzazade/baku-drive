@@ -67,5 +67,74 @@
     49.8482266
    ]
   ]
+ },
+ {
+  "number": 9000000903,
+  "what": "White slab block above Nəriman Nərimanov street, south slab, nine floors over a glazed ground floor. The map has 379527615 and 379527613 as two low houses.",
+  "height": 31.8,
+  "outline": [
+   [
+    40.3751615,
+    49.8236897
+   ],
+   [
+    40.3744837,
+    49.8237608
+   ],
+   [
+    40.3744937,
+    49.8239229
+   ],
+   [
+    40.3751709,
+    49.8238496
+   ]
+  ]
+ },
+ {
+  "number": 9000000904,
+  "what": "White slab block above Nəriman Nərimanov street, middle slab, sixteen floors. The map has 379527615 and 379527613 as two low houses.",
+  "height": 52.8,
+  "outline": [
+   [
+    40.3757489,
+    49.8236258
+   ],
+   [
+    40.3751955,
+    49.8236862
+   ],
+   [
+    40.3752051,
+    49.8238466
+   ],
+   [
+    40.3757589,
+    49.8237878
+   ]
+  ]
+ },
+ {
+  "number": 9000000905,
+  "what": "White slab block above Nəriman Nərimanov street, north slab, nine floors. The map has 379527615 and 379527613 as two low houses.",
+  "height": 31.8,
+  "outline": [
+   [
+    40.3762416,
+    49.8235732
+   ],
+   [
+    40.375751,
+    49.8236253
+   ],
+   [
+    40.3757611,
+    49.8237876
+   ],
+   [
+    40.3762513,
+    49.8237348
+   ]
+  ]
  }
 ]

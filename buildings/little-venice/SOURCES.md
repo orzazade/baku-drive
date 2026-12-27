@@ -2,9 +2,10 @@
 
 | What | From | Licence |
 | --- | --- | --- |
-| Pictures of stone, paving and windows | `city-hall/textures/`, computed there, no outside source | our own |
+| Picture of the stone | computed in `textures.py`, no outside source | our own |
+| Pictures of paving and windows | `city-hall/textures/`, computed there, no outside source | our own |
 | Sky in the test pictures (not in the repo) | Poly Haven: https://polyhaven.com/hdris | CC0 |
-| Basin, islands, houses, bridges, paths, lawns | OpenStreetMap way 356483868 (relation 5320705) and the ways named in README.md, © OpenStreetMap contributors: https://www.openstreetmap.org/copyright | ODbL |
+| Basin, islands, houses, bridges, paths, lawns (also those in `ground.json`) | OpenStreetMap way 356483868 (relation 5320705) and the ways named in README.md, © OpenStreetMap contributors: https://www.openstreetmap.org/copyright | ODbL |
 
 Photographs were only looked at and measured. None is in the repo and none is in a texture. All are on Wikimedia Commons:
 

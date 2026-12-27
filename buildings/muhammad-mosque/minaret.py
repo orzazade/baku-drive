@@ -9,9 +9,9 @@ at = lambda a: a*W                           # u for an angle from the start dir
 
 
 def look(n, u, z, rng):
-    """Yellow-grey stone, here and there a brown or grey one; rougher at the foot, paler on top."""
-    k = rng.choice(4, n, p=[.60, .17, .14, .09]); T = np.array([[1, 1, 1], [1.08, 1.08, 1.05], [1.0, .93, .84], [.88, .87, .85]])[k]
-    return OLD*(1 + .08*np.clip((z - 4)/11, 0, 1))[:, None]*T*(1 + rng.normal(0, .05, n))[:, None], rng.normal(0, 1, n)*np.where(z < 2, .012, .005)
+    """Grey-beige stone, here and there a brown or grey one; rougher at the foot, paler on top."""
+    k = rng.choice(4, n, p=[.60, .17, .14, .09]); T = np.array([[1, 1, 1], [1.06, 1.06, 1.05], [1.0, .955, .89], [.90, .89, .885]])[k]
+    return OLD*(1 + .08*np.clip((z - 4)/11, 0, 1))[:, None]*T*(1 + rng.normal(0, .05, n))[:, None], np.clip(rng.normal(0, 1, n), -2, 2)*np.where(z < 4, .010, .0035)
 
 
 def turned(prof, tone, n=60):
@@ -23,8 +23,8 @@ def shaft():
     r = sh.radius; low = sh.DEEP; f = -.38; door = at(.73); D = gothic(door - .525, door + .525, f, 1.85); S = []
     for a, z in ((at(.14), 13.35), (at(-.73), 5.3), (at(2.6), 8.9)): S.append(np.array([[a - .07, z], [a + .07, z], [a + .07, z + .62], [a - .07, z + .62]]))
     with onto(sh.MINARET, r, W, pi/2):
-        fine = np.random.default_rng(1079); zs = np.r_[low, low + np.cumsum(fine.uniform(.26, .36, 100))]; zs = np.r_[zs[zs < 15.36], 15.55]
-        rubble(-H, H, low, 15.55, zs, holes=[D] + S, look=look, length=(.32, .80), seed=1079, bevel=.013, sink=.085, split=.13, wave=.018)
+        fine = np.random.default_rng(1079); zs = np.r_[low, low + np.cumsum(fine.uniform(.19, .31, 120))]; zs = np.r_[zs[zs < 15.36], 15.55]
+        rubble(-H, H, low, 15.55, zs, holes=[D] + S, look=look, length=(.26, .60), seed=1079, bevel=.007, sink=.007, split=.13, wave=.018)
         u = np.linspace(-H, H, 49); z = np.linspace(low, 15.55, 30); U, Z = [q.ravel() for q in np.meshgrid(u[:-1], z[:-1])]; du, dz = u[1] - u[0], z[1] - z[0]
         keep = np.ones(len(U), bool)
         for h in [D] + S: a, b = h.min(0) - .06, h.max(0) + .06; keep &= ~((U + du > a[0]) & (U < b[0]) & (Z + dz > a[1]) & (Z < b[1]))
@@ -50,7 +50,9 @@ def shaft():
 
 def shell(h, z0, z1, D, d):
     """The plain sheet behind the stones of the drum, left open at its door."""
-    a, b = D.min(0) - .02, D.max(0) + .02; u = np.unique(np.r_[np.linspace(-h, h, 33), a[0], b[0]]); z = np.unique(np.r_[z0, a[1], b[1], z1]); U, Z = np.meshgrid(u, z)
+    a, b = D.min(0) - .02, D.max(0) + .02
+    for q in m.outside([[(a[0], a[1]), (b[0], a[1]), (b[0], b[1]), (a[0], b[1])]], [tuple(t) for t in D]): m.flat([tuple(t) for t in q], d, 'HeroStone', OLD*.5)          # beside the point of the arch
+    u = np.unique(np.r_[np.linspace(-h, h, 33), a[0], b[0]]); z = np.unique(np.r_[z0, a[1], b[1], z1]); U, Z = np.meshgrid(u, z)
     for i in range(len(z) - 1):
         for j in range(len(u) - 1):
             if u[j] >= a[0] - 1e-6 and u[j + 1] <= b[0] + 1e-6 and z[i] >= a[1] - 1e-6 and z[i + 1] <= b[1] + 1e-6: continue
@@ -66,7 +68,8 @@ def folds():
     x, y = sh.MINARET; r0 = float(sh.radius(16.35)); T = NEW*1.03; rows = ((48, r0 - .03, r0 + .07, 16.34, 16.60, 0.), (32, r0 + .066, r0 + .16, 16.58, 17.18, tau/64), (16, r0 + .156, r0 + .27, 17.16, 18.02, 0.)); old = m.warp
     def lay(P, N): return np.column_stack([x - P[:, 0], y + P[:, 1], P[:, 2]]), np.column_stack([-N[:, 0], N[:, 1], N[:, 2]])
     for k, (n, a, b, z0, z1, turn) in enumerate(rows):
-        m.warp = lay; fs.stalactite([(round_line(a, n, turn), round_line(b, n, turn), z0, z1)], fine=(5, 5), tone=T*(1 - .02*k), seed=70 + k, hollow=(.2, .30, .34)[k]); m.warp = old
+        n0 = len(m.store['HeroStone']['V']); m.warp = lay; fs.stalactite([(round_line(a, n, turn), round_line(b, n, turn), z0, z1)], fine=(5, 5), tone=T*(1 - .02*k), seed=70 + k, hollow=(.24, .40, .50)[k]); m.warp = old
+        for V, C in zip(m.store['HeroStone']['V'][n0:], m.store['HeroStone']['C'][n0:]): q = np.hypot(V[:, 0] - x, V[:, 1] - y); C *= (.34 + .66*np.clip((q - a + .16)/(b - a + .16), 0, 1)**1.3)[:, None].astype(np.float32)          # soot of centuries in the hollows
         turned([(a - .12, z0 - .006), (a + .012, z0 - .004), (a + .012, z0 + .035), (a - .05, z1), (a - .14, z1 + .001)], T*.55, 64)
     b = r0 + .27; turned([(b - .30, 18.0), (b + .035, 18.004), (b + .05, 18.03), (b + .05, 18.14), (b - .02, 18.17), (b - .4, 18.175)], T, 64)
 
@@ -100,10 +103,17 @@ def drum():
     """The upper drum with its small door, a row of blocks under the rim, a low cap with a small hump."""
     r, z0, z1 = 1.60, sh.LACE + .4, sh.DRUM; T = OLD*1.10; w = r; door = 0.; D = gothic(door - .30, door + .30, z0 + .05, z0 + 1.95)
     with onto(sh.MINARET, lambda z: np.full_like(z, r), w, pi/2 + .73):
-        h = tau*w/2; rubble(-h, h, z0, z1 - .30, zs=np.r_[z0, z0 + np.cumsum(np.tile([.30, .27, .33], 6))][:12], holes=[D], look=look, length=(.30, .60), seed=1080, bevel=.012, sink=.085, split=.1, wave=.012); shell(h, z0, z1 - .3, D, -.135); carve.edge(D, [(-.002, -.24), (-.002, .036), (.12, .036), (.12, -.04)], 0., tone=NEW); leaf(D, -.20, door - .30, door + .30, z0 + .05, z0 + 1.95)
+        h = tau*w/2; rubble(-h, h, z0, z1 - .30, zs=np.r_[z0, z0 + np.cumsum(np.tile([.30, .27, .33], 6))][:12], holes=[D], look=look, length=(.30, .60), seed=1080, bevel=.007, sink=.007, split=.1, wave=.012); shell(h, z0, z1 - .3, D, -.135); carve.edge(D, [(-.002, -.24), (-.002, .036), (.12, .036), (.12, -.04)], 0., tone=NEW); leaf(D, -.20, door - .30, door + .30, z0 + .05, z0 + 1.95)
     turned([(r - .16, z1 - .34), (r + .02, z1 - .325), (r + .035, z1 - .29), (r + .012, z1 - .26), (r + .012, z1 - .06), (r - .05, z1 - .055)], NEW, 48); teeth(r + .012, z1 - .22, .15, .07, 40, NEW)
     turned([(r - .16, z1 - .075), (r + .12, z1 - .07), (r + .15, z1 - .03), (r + .15, z1 + .05), (r + .09, z1 + .09), (r - .1, z1 + .10)], NEW*1.02, 48)
     t = np.linspace(0, pi/2, 8); q = [((r + .02)*cos(a)**.9 if a < 1.57 else .30, z1 + .08 + .74*sin(a)) for a in t]; q[-1] = (.26, q[-1][1]); turned(q + [(.25, z1 + .92), (.17, z1 + 1.02), (.05, z1 + 1.055), (.0008, z1 + 1.062)], np.array([.60, .56, .47]), 40)
 
 
-def build(): shaft(); folds(); balcony(); drum()
+def crooked(have):
+    """Nine hundred years: the tower leans a little to the lane, and its sides do not run quite true. Moves what was laid since `have` was counted."""
+    x, y = sh.MINARET
+    for k, s in m.store.items():
+        for V in s['V'][have.get(k, 0):]: z = V[:, 2].astype(float); f = np.clip(z/22.5, 0, 1.1); w = .022*np.sin(z*.55 + 1.)*np.clip(z/3, 0, 1)*np.clip((15.3 - z)/2, 0, 1); a = np.arctan2(V[:, 1] - y, V[:, 0] - x); r = w*np.cos(a - .9 + z*.12); V[:, 0] += sh.LEAN[0]*f + r*np.cos(a); V[:, 1] += sh.LEAN[1]*f + r*np.sin(a)
+
+
+def build(): have = {k: len(s['V']) for k, s in m.store.items()}; shaft(); folds(); balcony(); drum(); crooked(have)

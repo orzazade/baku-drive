@@ -1,11 +1,13 @@
 """Makes textures/: everything is computed, no outside source.
-blender -b --factory-startup -P textures.py"""
+blender -b --factory-startup -P textures.py [-- only pictures]     the rest, or with these words only the lit pictures"""
 import sys, os
 import numpy as np
-here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(here), 'kit'))
-import pictures
+here = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(os.path.dirname(here), 'kit'), here]
+import pictures, lit
 from pictures import enc, band, normal, orm
 save = lambda name, a, q=90: pictures.save(os.path.join(here, 'textures'), name, a, q)
+lit.draw(save)          # the lit pictures in the bays
+if 'only' in sys.argv: sys.exit()
 n = 1024; v, u = np.mgrid[:n, :n]/n
 
 

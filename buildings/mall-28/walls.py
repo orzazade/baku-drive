@@ -2,6 +2,7 @@
 import numpy as np
 import shape as S
 import curtain as cw
+import lit
 from curtain import unit
 from shape import P, UP, LOW, Side, wall, rim, block, quad, poly
 
@@ -12,10 +13,18 @@ W2, JAMB, DEEP = 2.16, .20, .34            # half an opening, its metal frame, h
 def tone(c, s=.03): return np.array(c)*(1 + cw.rng.normal(0, s))
 
 
-def glass(s, a0, a1, z0, z1, d, cols=1, kind='room', t=1., bar=.07):
-    """Panes with their bars, standing at the depth d."""
+def show(s, a0, a1, z0, z1, d, uv, cols=1, t=1.):
+    """A lit picture in panes, each a hair askew. uv: its four corners in the picture, low left first."""
+    r = cw.rng; A = np.linspace(a0, a1, cols + 1); uv = np.array(uv)
+    for i in range(cols): u = uv[0, 0] + (uv[1, 0] - uv[0, 0])*np.array([i, i + 1])/cols; e = r.uniform(-.003, .003, 2); cw.lay('Lit', [s(A[i], z0, d + e[0]), s(A[i + 1], z0, d - e[0]), s(A[i + 1], z1, d - e[1]), s(A[i], z1, d + e[1])], [s.n]*4, [(0, 1, 2), (0, 2, 3)], [(u[0], uv[0, 1]), (u[1], uv[0, 1]), (u[1], uv[2, 1]), (u[0], uv[2, 1])], (t,)*3)
+
+
+def glass(s, a0, a1, z0, z1, d, cols=1, kind='room', t=1., bar=.07, pic=None):
+    """Panes with their bars, standing at the depth d. pic: a lit picture in them (corners of it) instead of a room."""
     w = cw.flat_wall((s(a0, z0, d), s(a1, z0, d), s(a1, z1, d), s(a0, z1, d)), s.n); wide = (a1 - a0)/cols
-    cw.panes(w, wide, z0, z1, kind=kind, tilt=.0025, tone=(t,)*3); cw.uprights(w, wide, z0, z1, face=bar, out=.06, tone=STEEL)
+    if pic is not None: show(s, a0, a1, z0, z1, d, pic, cols)
+    else: cw.panes(w, wide, z0, z1, kind=kind, tilt=.0025, tone=(t,)*3)
+    cw.uprights(w, wide, z0, z1, face=bar, out=.06, tone=STEEL)
     for z, o in ((z0, .070), (z1 + .004, .066)): block(s, a0, a1, z - .05, z + .05, d - .05, d + o, 'Frame', STEEL, skip='lr')
 
 
@@ -25,13 +34,13 @@ def frame(s, h, d, wide=JAMB, out=.07, mat='Frame', t=STEEL, foot=False):
     if foot: block(s, a0 - wide, a1 + wide, z0 - wide, z0, d, d + out, mat, t)
 
 
-def opening(s, c, kind, half=W2):
-    """What stands in a high opening: a big dark screen, shop windows on two floors, or louvres with windows over them."""
+def opening(s, c, kind, half=W2, k=0):
+    """What stands in a high opening: a big screen that is on, lit shop windows on two floors, or louvres with windows over them. k: which pictures."""
+    low, up = lit.LOWER[k % 12], lit.UPPER[k % 4]
     h = (c - half, c + half, .10, S.GLASS1); rim(s, h, 0., -DEEP - .1, 'Frame', np.array(STEEL)*.8); frame(s, h, 0.); a0, a1, z0, z1 = h; r = cw.rng
     if kind == 'screen':
-        n, m = max(1, round((a1 - a0)/.96)), 12; A, Z = np.linspace(a0, a1, n + 1), np.linspace(z0, z1, m + 1); g = .008; poly(s, [(a0, z0), (a1, z0), (a1, z1), (a0, z1)], -DEEP - .02, 'Dark', (.004, .005, .006))
-        for i in range(n):
-            for j in range(m): poly(s, [(A[i] + g, Z[j] + g), (A[i + 1] - g, Z[j] + g), (A[i + 1] - g, Z[j + 1] - g), (A[i] + g, Z[j + 1] - g)], -DEEP + r.uniform(-.004, .004), 'Dark', tone(LED, .09))
+        poly(s, [(a0, z0), (a1, z0), (a1, z1), (a0, z1)], -DEEP - .02, 'Dark', LED); show(s, a0 + .02, a1 - .02, z0 + .02, z1 - .02, -DEEP + .03, lit.uv(lit.SCREEN[k % 3]))
+        for z in np.linspace(z0, z1, 13)[1:-1]: block(s, a0, a1, z - .004, z + .004, -DEEP, -DEEP + .034, 'Dark', LED, skip='lr')          # the seams of its boxes
         return
     block(s, a0, a1, 6.80, 8.0, -DEEP - .1, -DEEP + .10, 'Slate', tone(STEEL, .05), skip='lr')
     two = half > 1.5
@@ -42,11 +51,12 @@ def opening(s, c, kind, half=W2):
         for a in ((a0 + a1)/2,) if two else (): block(s, a - .06, a + .06, z0, 6.8, -DEEP - .08, -DEEP + .12, 'Frame', np.array(STEEL)*.7, skip='b')
         block(s, a0, a1, 3.45, 3.60, -DEEP - .08, -DEEP + .11, 'Frame', np.array(STEEL)*.7, skip='lr')
     else:
-        for a, b in ((z0 + .05, 4.69), (4.69, 6.80)): glass(s, a0, a1, a, b, -DEEP, 2 if two else 1, t=r.uniform(.8, 1.1))
+        q = lambda z: (z - z0 - .05)/(6.75 - z0); side = (0., 1.) if two else (.31, .69)
+        for a, b in ((z0 + .05, 4.69), (4.69, 6.80)): glass(s, a0, a1, a, b, -DEEP, 2 if two else 1, pic=lit.uv(low, *side, q(a), q(b)))
     if two:
         m = (a0 + a1)/2; block(s, m - .27, m + .27, 8.0, z1, -DEEP - .1, -DEEP + .10, 'Slate', tone(STEEL, .05), skip='tb')
-        for a, b in ((a0, m - .27), (m + .27, a1)): glass(s, a, b, 8.05, z1 - .05, -DEEP, 1, t=r.uniform(.8, 1.1))
-    else: glass(s, a0, a1, 8.05, z1 - .05, -DEEP, 1, t=r.uniform(.8, 1.1))
+        for a, b in ((a0, m - .27), (m + .27, a1)): glass(s, a, b, 8.05, z1 - .05, -DEEP, 1, pic=lit.uv(up, (a - a0)/(a1 - a0), (b - a0)/(a1 - a0)))
+    else: glass(s, a0, a1, 8.05, z1 - .05, -DEEP, 1, pic=lit.uv(up, .06, .44))
 
 
 def pilaster(s, c, top, half=1.17, out=.34, cap=False):
@@ -74,18 +84,18 @@ def attic(s, a0, a1, marks, ends=(), low=0.):
 def string(s, a0, a1, skip='', low=0.): block(s, a0, a1, S.BAND - low, S.STRING - low, -.40, .52, 'Stone', PALE, skip=skip)
 
 
-def run(s, kinds, n=8, a0=0., a1=None, first=None):
+def run(s, kinds, n=8, a0=0., a1=None, first=0):
     """A whole wall: n bays, half bays with a narrow window at both ends."""
     a1 = s.L if a1 is None else a1; m = (a0 + a1)/2; C = [m + (i - (n - 1)/2)*P for i in range(n)]; B = [m + (i - n/2)*P for i in range(n + 1)]; E = [(B[0] - 1.17 + a0)/2, (B[-1] + 1.17 + a1)/2]; e = (B[0] - 1.17 - a0)/2; narrow = e > 1.05
     H = [(c - W2, c + W2, .10, S.GLASS1) for c in C] + ([(c - .74, c + .74, .10, S.GLASS1) for c in E] if narrow else []); wall(s, a0, a1, LOW, S.BAND, 0., H, 'Stone', STONE)
-    for i, c in enumerate(C): opening(s, c, kinds[i % len(kinds)])
-    for c in E if narrow else (): opening(s, c, 'window' if kinds[0] == 'screen' else kinds[0], .74)
+    for i, c in enumerate(C): opening(s, c, kinds[i % len(kinds)], k=first + i*(1 if kinds[i % len(kinds)] == 'screen' else 5))
+    for i, c in enumerate(E if narrow else ()): opening(s, c, 'window' if 'screen' in kinds else kinds[0], .74, first + 3 + 4*i)
     return C, B, E if narrow else []
 
 
 def east():
     """The side of the square."""
-    s = Side((S.EAST, S.TOWERS['SE'][3]), (S.EAST, S.TOWERS['NE'][2])); m = s.L/2; C, B, E = run(s, ['screen']); i, j = 2, 6
+    s = Side((S.EAST, S.TOWERS['SE'][3]), (S.EAST, S.TOWERS['NE'][2])); m = s.L/2; C, B, E = run(s, ['window', 'screen', 'window', 'window', 'window', 'screen', 'window', 'window'], first=1); i, j = 2, 6
     for k, b in enumerate(B): pilaster(s, b, S.FASCIA0 if k in (i, j) else S.CAP if i < k < j else S.BAND, cap=i < k < j)
     for a, b, c, e in ((0, B[i] - 1.17, C[:2], E[:1]), (B[j] + 1.17, s.L, C[6:], E[1:])): string(s, a, b, 'l' if a == 0 else 'r'); attic(s, a, b, c, e)
     # the two high piers beside the terrace, from the wall up to the roof, and the cheeks behind them
@@ -106,7 +116,8 @@ def terrace(s, a0, a1, feet, piers):
     fl = np.concatenate([G[:, :2], [s(a1, 0, -.3)[:2] + [0, .1], s(a0, 0, -.3)[:2] - [0, .1]]]); cw.top(fl[::-1], 13.05, 'Roof', (.30, .29, .27)); cw.top(np.concatenate([G[:, :2], [s(a1, 0, .1)[:2] + [0, .1], s(a0, 0, .1)[:2] - [0, .1]]])[::-1], S.FASCIA0 - .02, 'White', (.60, .61, .61), up=False)
     for p, q in zip(G[:-1], G[1:]):
         w = Side(p[:2], q[:2]); n = max(1, round(w.L/1.75))
-        for z0, z1 in ((13.1, 15.4), (15.4, 18.6), (18.6, S.FASCIA0 - .06)): glass(w, 0, w.L, z0, z1, 0., n, t=r.uniform(.85, 1.1), bar=.08)
+        for z0, z1 in ((13.1, 15.4), (15.4, 18.6), (18.6, S.FASCIA0 - .06)):          # the lit cafe behind it, one picture for every 15 m
+            f = lambda y: (y - G[0, 1])/15.4 % 1; u0, u1 = f(p[1]), f(q[1]); u1 = u1 if u1 > u0 else 1.; v = lambda z: (z - 13.1)/(S.FASCIA0 - 13.16); glass(w, 0, w.L, z0, z1, 0., n, bar=.08, pic=lit.uv(lit.CAFE, u0, u1, v(z0), v(z1)))
         cw.strip([[*q[:2], 13.05], [*q[:2], S.FASCIA0]], [w.u]*2, [w.n]*2, ((-.09, .09), (-.02, .14)), mat='Frame', tone=STEEL)
     for c in feet:                                                       # struts
         f = s(c, T - .25, -.75)
@@ -115,7 +126,8 @@ def terrace(s, a0, a1, feet, piers):
     for a in np.linspace(a0 + 1.9, a1 - 1.9, 8):                         # lamps in the ceiling
         for d in (-1.7, -4.0): block(s, a - .10, a + .10, S.FASCIA0 - .06, S.FASCIA0 - .01, d - .1, d + .1, 'White', (.95, .95, .93), skip='t')
     for p, q in zip(edges[::2], edges[1::2]):                            # rail and plants along the edge
-        cw.strip([s(p, T + .42, -.2), s(q, T + .42, -.2)], [UP]*2, [s.n]*2, ((-.03, .03), (-.03, .03)), tone=(.35, .36, .37)); a = p + .5
+        cw.strip([s(p, T + .56, -.2), s(q, T + .56, -.2)], [UP]*2, [s.n]*2, ((-.03, .03), (-.03, .03)), tone=(.35, .36, .37)); m = max(1, round((q - p)/1.4)); a = p + .5
+        for i in range(m): cw.strip([s(p + (q - p)*i/m + .02, T, -.2), s(p + (q - p)*(i + 1)/m - .02, T, -.2)], [UP]*2, [s.n]*2, ((-.02, .54), (-.008, .008)), mat='Glass', tone=(.62, .74, .72))          # a rail of glass
         while a < q - .9:
             l = r.uniform(.6, 1.2); h = r.uniform(.35, .75); hedge(s, a, a + l, T - .55, T + h - .1, -1.05, -.42); a += l + r.uniform(.0, .9)
 
@@ -135,9 +147,9 @@ def hedge(s, a0, a1, z0, z1, d0, d1):
         for j in range(3): quad([s(A[i], z0, D[j]), s(A[i], z0, D[j + 1]), T[i][j + 1], T[i][j]], f, 'Dark', g*r.uniform(.6, 1.2))
 
 
-def long(s, kinds):
+def long(s, kinds, first):
     """The two long sides on the streets: bays from tower to tower under the slate storey."""
-    C, B, E = run(s, kinds); [pilaster(s, b, S.BAND) for b in B]; string(s, 0, s.L, 'lr'); attic(s, 0, s.L, C, E)
+    C, B, E = run(s, kinds, first=first); [pilaster(s, b, S.BAND) for b in B]; string(s, 0, s.L, 'lr'); attic(s, 0, s.L, C, E)
 
 
 def west():
@@ -165,4 +177,4 @@ def attic_plain(s, a0, a1, low):
 
 
 def build():
-    east(); T = S.TOWERS; long(Side((T['SW'][1], S.SOUTH), (T['SE'][0], S.SOUTH)), ['window']); long(Side((T['NE'][0], S.NORTH), (T['NW'][1], S.NORTH)), ['louvre', 'window']); west()
+    east(); T = S.TOWERS; long(Side((T['SW'][1], S.SOUTH), (T['SE'][0], S.SOUTH)), ['window'], 6); long(Side((T['NE'][0], S.NORTH), (T['NW'][1], S.NORTH)), ['louvre', 'window'], 2); west()

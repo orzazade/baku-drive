@@ -10,6 +10,7 @@ for path in sorted(glob.glob(os.path.join(root, "art/pieces/*Pieces.glb"))):
     t = ue.AssetImportTask(); t.filename = path; t.destination_path = "/Game/Pieces/" + os.path.basename(path)[:-10]; t.automated = True; t.replace_existing = True; t.save = False; t.async_ = True
     plain = ue.InterchangeGenericAssetsPipeline()
     plain.mesh_pipeline.set_editor_property("build_nanite", False); plain.mesh_pipeline.set_editor_property("distance_field_resolution_scale", 0.0); plain.mesh_pipeline.set_editor_property("collision", False)
+    plain.common_meshes_properties.set_editor_property("recompute_normals", False)   # our own are better, see unreal_city.py
     plain.material_pipeline.set_editor_property("import_materials", False)
     how = ue.InterchangePipelineStackOverride(); how.add_pipeline(plain); t.options = how; tasks.append(t)
 ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tasks)

@@ -8,6 +8,8 @@
 #include "Engine/StaticMesh.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "UObject/ConstructorHelpers.h"
 
 namespace
@@ -80,6 +82,9 @@ void UBakuTyres::Mark(int32 Wheel, const FVector& Spot, const FVector& Up, float
 
 void UBakuTyres::Blow(const FVector& Spot, const FVector& Moves, float Thick)
 {
+	// A film shot without smoke.
+	static const bool bClear = FParse::Param(FCommandLine::Get(), TEXT("BakuClear"));
+	if (bClear) { return; }
 	FPuff& P = Puffs[NextPuff];
 	NextPuff = (NextPuff + 1) % MostPuffs;
 	P.At = Spot + FVector(FMath::FRandRange(-12.0f, 12.0f), FMath::FRandRange(-12.0f, 12.0f), 14.0);
@@ -127,11 +132,51 @@ void UBakuTyres::MovePuffs(float Delta)
 	bSmoking = bAny;
 }
 
+void UBakuTyres::MakeShade(const FVector2D& Axles)
+{
+	Shade = Pieces(MarkPaint, 1);
+	auto Lay = [this](const FVector& At, float Long, float Wide, bool bAcross, float Dark)
+	{
+		// The paint is soft on its two long sides only. Laid along and across by turns, in many thin sheets of other sizes, it gets soft all round.
+		const FVector Size = bAcross ? FVector(Wide, Long, 1.0) : FVector(Long, Wide, 1.0);
+		Shade->SetCustomDataValue(Shade->AddInstance(FTransform(bAcross ? FRotator(0.0, 90.0, 0.0) : FRotator::ZeroRotator, At, Size / 100.0)), 0, Dark, false);
+	};
+	constexpr int32 Sheets = 16;
+	for (int32 k = 0; k < Sheets; k++)
+	{
+		const float Out = float(k) / (Sheets - 1);
+		Lay(FVector::ZeroVector, Axles.X + FMath::Lerp(20.0f, 230.0f, Out), Axles.Y + FMath::Lerp(-20.0f, 75.0f, Out), k % 2 == 1, 0.23f);
+	}
+	for (int32 i = 0; i < 4; i++)
+	{
+		const FVector At(Axles.X * (i < 2 ? 0.5 : -0.5), Axles.Y * (i % 2 ? 0.5 : -0.5), 0.1);
+		for (int32 k = 0; k < 10; k++) { Lay(At, 30.0f + 11.0f * k, 40.0f + 6.0f * k, k % 2 == 1, 0.5f); }
+	}
+	Shade->MarkRenderStateDirty();
+}
+
+void UBakuTyres::MoveShade(const UChaosWheeledVehicleMovementComponent* Drive)
+{
+	FVector At[4];
+	bool bDown = Drive->GetNumWheels() >= 4;
+	for (int32 i = 0; bDown && i < 4; i++) { const FWheelStatus& Wheel = Drive->GetWheelState(i); bDown = Wheel.bInContact; At[i] = Wheel.ContactPoint; }
+	if (bDown)
+	{
+		const FVector Along = (At[0] + At[1] - At[2] - At[3]) * 0.5, Over = (At[1] + At[3] - At[0] - At[2]) * 0.5;
+		if (!Shade) { MakeShade(FVector2D(Along.Size(), Over.Size())); }
+		const FVector Up = FVector::CrossProduct(Along, Over).GetSafeNormal();
+		// Over the painted lines, which lie 3 cm above the road.
+		Shade->SetWorldLocationAndRotation((At[0] + At[1] + At[2] + At[3]) * 0.25 + Up * 3.6, FRotationMatrix::MakeFromXZ(Along, Up).ToQuat());
+	}
+	if (Shade && Shade->IsVisible() != bDown) { Shade->SetVisibility(bDown); }
+}
+
 void UBakuTyres::TickComponent(float Delta, ELevelTick TickType, FActorComponentTickFunction* Tick)
 {
 	Super::TickComponent(Delta, TickType, Tick);
 	const ABakuDrivePawn* Car = CastChecked<ABakuDrivePawn>(GetOwner());
 	UChaosWheeledVehicleMovementComponent* Drive = Car->GetChaosVehicleMovement();
+	MoveShade(Drive);
 	const USkeletalMeshComponent* Body = Car->GetMesh();
 	const UBakuDriving* Hands = Car->GetDriving();
 	const FVector Side = Body->GetRightVector(), Nose = Body->GetForwardVector(), Up = Body->GetUpVector();

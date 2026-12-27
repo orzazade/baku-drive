@@ -1,0 +1,15 @@
+{
+"areas": [
+{"kind": "plaza", "name": "GrandHayat1, paving round the tower", "paving": "slab", "outline": [[40.3957471, 49.8161276], [40.3961829, 49.8153048], [40.3958564, 49.8150092], [40.3954206, 49.815832]]},
+{"kind": "plaza", "name": "GrandHayat2, paving round the tower", "paving": "slab", "outline": [[40.3954204, 49.8158983], [40.3956358, 49.8154918], [40.3953248, 49.8152102], [40.3951095, 49.8156168]]},
+{"kind": "plaza", "name": "GrandHayat3, paving round the tower", "paving": "slab", "outline": [[40.3947657, 49.8163034], [40.394981, 49.8158968], [40.3946701, 49.8156153], [40.3944548, 49.8160218]]},
+{"kind": "plaza", "name": "GrandHayat4, paving round the tower", "paving": "slab", "outline": [[40.3949494, 49.8156416], [40.3951648, 49.8152351], [40.3948538, 49.8149536], [40.3946385, 49.8153601]]},
+{"kind": "plaza", "name": "GrandHayat5, paving round the tower", "paving": "slab", "outline": [[40.3949242, 49.8144477], [40.3951395, 49.8140411], [40.3948286, 49.8137596], [40.3946133, 49.8141662]]},
+{"kind": "plaza", "name": "GrandHayat6, paving round the tower", "paving": "slab", "outline": [[40.3944793, 49.8140627], [40.3946947, 49.8136561], [40.3943837, 49.8133746], [40.3941684, 49.8137812]]},
+{"kind": "plaza", "name": "GrandHayat7, paving round the tower", "paving": "slab", "outline": [[40.3948882, 49.8135576], [40.3951035, 49.813151], [40.3947926, 49.8128695], [40.3945772, 49.8132761]]},
+{"kind": "plaza", "name": "GrandHayat8, paving round the tower", "paving": "slab", "outline": [[40.3955483, 49.8138437], [40.3957636, 49.8134371], [40.3954527, 49.8131556], [40.3952373, 49.8135622]]},
+{"kind": "plaza", "name": "GrandHayat9, paving round the tower", "paving": "slab", "outline": [[40.3956096, 49.8144772], [40.3958249, 49.8140706], [40.3955139, 49.8137891], [40.3952986, 49.8141956]]},
+{"kind": "plaza", "name": "GrandHayat10, paving round the tower", "paving": "slab", "outline": [[40.3954177, 49.8151848], [40.3956331, 49.8147782], [40.3953221, 49.8144967], [40.3951068, 49.8149033]]}],
+"trees": [
+],
+"model": "GrandHayat1"}

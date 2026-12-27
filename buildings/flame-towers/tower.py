@@ -6,6 +6,7 @@ import curtain as cw
 from curtain import Wall, unit
 
 STRIP = 1.05                   # height of the closed strip between two floors
+CORE = 8                       # the cell of the picture of the panes that has its middle colour, for the closed skin behind them
 LINE, LED = (.030, .036, .040), (.13, .125, .12)
 # floor to floor; foot of the glass; `band` the dark double line below the crown (low, high); `mid`: which side has a second dark line half way up, and where;
 # doors: openings in the band: wall, from, to (metres from the tip on a side, from the middle on the inner face); slits: small ones: wall, a0, a1, z0, z1
@@ -58,7 +59,26 @@ def build(name):
                 cw.uprights(w, WIDE, z0, z1, .065, .035, .10 if z1 < .92*H else .28, tone=LINE, skip=skip)
             cw.ledges(w, WIDE, z0, .085, .055, .10, tone=LINE)
             if what == 'strip' and z0 > 6: cw.ledges(w, WIDE, z0, .03, .070, mat='Led', tone=LED, back=.04)          # the LED bars: by day a thin grey line on the dark one
-    edges(name, W, R)
+    edges(name, W, R); core(name)
+
+
+def core(name):
+    """A closed skin 70 cm behind the glass, of one piece. Nobody near ever sees it. From over the bay each pane is smaller than a dot, the game leaves them out one by
+    one, and without this skin the tower had holes or was gone (26 Dec 2026)."""
+    H, foot = shape.HIGH[name], TOWERS[name]['foot']; lo, hi = TOWERS[name]['band']; s, v = np.linspace(0, 1, 15), np.linspace(-1, 1, 9)[1:-1]
+    deep = {lo - .05: .68, lo + .9: 1.75, hi - .9: 1.75, hi + .05: .68}              # behind the openings in the band
+    Z = np.unique(np.concatenate([np.arange(foot + .5, lo - 1, 4.), list(deep), np.arange(hi + 1.5, .975*H, 2.), [.98*H]])); V, N = [], []
+    for z in Z:
+        x, y = shape.side(z/H, s, 1.); a = np.stack([x, y], 1); xi, yi = shape.inner(z/H, v); ring = np.concatenate([a, a[::-1][1:]*[1, -1], np.stack([xi, yi], 1)])   # left side to the tip, right side back, inner face
+        e = np.roll(ring, -1, 0) - ring; e = np.stack([e[:, 1], -e[:, 0]], 1)/np.maximum(np.linalg.norm(e, axis=1), 1e-9)[:, None]; n = e + np.roll(e, 1, 0); n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
+        area = .5*(ring[:, 0]*np.roll(ring[:, 1], -1) - ring[:, 1]*np.roll(ring[:, 0], -1)).sum(); n = n if area > 0 else -n
+        d = min(deep.get(z, .68), .12*np.ptp(ring[:, 0]), .12*np.ptp(ring[:, 1])); V.append(np.column_stack([ring - n*d, np.full(len(ring), z)])); N.append(np.column_stack([n, np.full(len(ring), .05)]))
+    m, F = len(V[0]), []
+    for i in range(len(Z) - 1):
+        for j in range(m): k = (j + 1) % m; F += [(i*m + j, i*m + k, (i + 1)*m + k), (i*m + j, (i + 1)*m + k, (i + 1)*m + j)]
+    t = (len(Z) - 1)*m; top = np.concatenate([V[-1].mean(0)[None], V[-1]]); V, N = np.concatenate(V), np.concatenate(N)
+    uv = lambda n: np.tile([(CORE % cw.CELLS[0] + .5)/cw.CELLS[0], (CORE//cw.CELLS[0] + .5)/cw.CELLS[1]], (n, 1))
+    cw.lay('Glass', V, N, F, uv(len(V)), (.86, .86, .86)); cw.lay('Glass', top, np.tile([0, 0, 1.], (len(top), 1)), [(0, 1 + j, 1 + (j + 1) % m) for j in range(m)], uv(len(top)), (.86, .86, .86))
 
 
 def patch(w, a, b, z0, z1):

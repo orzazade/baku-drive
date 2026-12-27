@@ -10,7 +10,7 @@ t0 = time.time(); house.build(parts or None); S = mason.store
 mason.gather(); print('laid', round(time.time() - t0), 's', sum(len(s['F']) for s in S.values()), 'triangles', flush=True)
 ao = glb.shade(S, opt.get('gpu'), quick); print('shade', round(time.time() - t0), 's', flush=True)
 
-LOOK = {'HeroStone': ('../../city-hall/textures/stone', 1., 0.), 'HeroStep': ('../../city-hall/textures/step', 1., 0.), 'HeroPane': ('pane', 1., 1.), 'HeroRoof': (None, .62, 0.), 'HeroWood': (None, .42, 0.), 'HeroPaint': (None, .5, 0.), 'HeroGlow': (None, .5, 0.)}
+LOOK = {'HeroStone': ('../../city-hall/textures/stone', 1., 0.), 'HeroStep': ('../../city-hall/textures/step', 1., 0.), 'HeroPane': ('pane', 1., 1.), 'HeroRoof': (None, .62, 0.), 'HeroWood': (None, .42, 0.), 'HeroPaint': (None, .5, 0.), 'HeroGlow': (None, .5, 0.), 'HeroLeaf': (None, .7, 0.)}
 for k, s in S.items():
     P, N, C, a = s['V'].astype(float), s['N'], s['C'].astype(float), np.clip(ao[k], 0, 1)
     f = s['F']; lit = np.zeros(len(a)); np.maximum.at(lit, f.ravel(), np.repeat(a[f].max(1), 3)); a = np.where(a < .06, np.where(lit < .06, .75, lit), a)      # a corner inside another stone must not darken the face we see
@@ -22,7 +22,7 @@ for k, s in S.items():
             left *= 1 - .30*np.clip(.72 - a, 0, 1)/.72*(.6 + .8*small)                                                          # soot in the corners
             run = np.clip(glb.noise3(P*(1, 1, .10), .5, 5)*1.8 - .55, 0, 1)                                                      # streaks below the ledges
             left *= 1 - .20*run*sum(np.exp(-np.clip(z - P[:, 2], 0, 9)/f_)*(P[:, 2] < z) for z, f_ in ((11.0, .9), (18.7, .9), (31.0, .7), (33.9, .5), (41., 1.2)))*up
-            left *= .84; C = C*np.array([.95, 1., 1.20])                                                                          # greyer: the game's own picture beside the photograph of 2019, red to blue 1.73 there, 1.36 on the photo
+            left *= .84; C = C*np.array([.965, 1., 1.15])                                                                          # greyer: the game's own picture beside the photograph of 2019, red to blue 1.73 there, 1.36 on the photo
             C = mason.soiled(C, np.clip(left, .25, 1.05))
         elif k == 'HeroRoof':                                                                                                       # old copper: paler runs, darker near the foot
             run = glb.noise3(P*(1, 1, .16), .35, 9); C = C*(left*(1 + .10*(run - .5)))[:, None]*(1 + .06*(run - .5)[:, None]*np.array([1.6, .3, .2])); C = C*(.82 + .18*a[:, None])

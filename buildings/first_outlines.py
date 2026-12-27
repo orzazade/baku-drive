@@ -1,4 +1,4 @@
-"""Outlines of the first models, the ones that stand in the game now: what a new building has to fit. Runs on the Mac, where those models are:
+"""Outlines of the first models, the ones that stand in the game now: what a new building has to fit. Runs on the computer, where those models are:
 blender -b --factory-startup --python-exit-code 1 -P first_outlines.py -- <folder of the game> <name> ...   (writes first-outlines.json, keeps the names it had)
 For each: box in metres, turn and place in the city, and the outer line at some heights, x to the right of the front, y to the back, z up from the street."""
 import bpy, json, os, sys

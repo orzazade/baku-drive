@@ -14,9 +14,9 @@ Shared code is in `../kit`. Sources and licences: `SOURCES.md`.
 
 | | Triangles | Materials | Size | Hull | Build |
 | --- | --- | --- | --- | --- | --- |
-| `PortBakuTower1` | 141,387 | 6 | 9.7 MB | 84 triangles | 9 s, 0.5 GB |
-| `PortBakuTower2` | 178,798 | 8 | 13.3 MB | 300 triangles | 10 s, 0.5 GB |
-| `PortBakuMall` | 696,842 | 10 | 52.3 MB | 788 triangles | 57 s, 1.2 GB |
+| `PortBakuTower1` | 141,387 | 6 | 9.8 MB | 84 triangles | 9 s, 0.5 GB |
+| `PortBakuTower2` | 183,222 | 8 | 13.7 MB | 328 triangles | 10 s, 0.5 GB |
+| `PortBakuMall` | 749,704 | 10 | 58.3 MB | 788 triangles | 57 s, 1.2 GB |
 
 Measured on a Linux laptop with five threads. Two builds one after the other give the same files.
 
@@ -28,6 +28,38 @@ nice blender -b -t 5 --factory-startup --python-exit-code 1 -P view.py -- /tmp/p
 
 The file name behind `out=` says which of the three is made. `gpu=OPTIX` takes the corner shade from the graphics card and `quick` leaves it out, both for trials.
 Zero, place and turn are those of `first-outlines.json` for each file. Everything that touches the ground goes on 3.2 m below zero.
+
+## Round 2 (27 December 2026)
+
+**The model takes more room.** Tower 2 now has its low glass hall. It reaches 23 m further west than the model of round 1 (x -54.5 in the axes of the file, the first model of all had its paving
+there to -51.3) and stays 4 m clear of the middle of the service road. The two loose columns, the steps and the canopy before the front are gone, so nothing stands there any more. Place, turn, zero and the
+height over the street did not change. All other outlines are within 5 cm of round 1.
+
+Laid beside a photograph of 2023 taken from the park (`p2023` in `view.py`) and the street photograph of 2024 (`p2024`), these were the five largest differences, all worked off:
+
+1. **The hall at the foot of tower 2 was missing.** 50 m of tall glass, lit gold inside, under a light roof like a wing: 9 m high in the west, 13.6 m at the tower, bent round and down to the ground
+   at the west end (`hall2()` in `towers.py`). It replaces the guessed glass canopy. Two light metal fins run up both sides of the narrow front, and the slanting top edge bows a little.
+2. **Dead shops.** All shop windows are lit, with shelves, goods, large pictures and names. Along the avenue most bays have a framed picture, as at night in the photograph of the tower. The names and
+   pictures are invented.
+3. **Glass.** One pane in three of the towers was lighter or darker than its neighbours, now one in fifteen. The colour of the glass is nearly grey, the blue comes from the sky.
+4. **Colour.** Canopy, columns, corner roof and office house are warmer.
+5. **The edge of the roof garden.** The canopy ends in a thin lip, the columns at the corner are a third thinner, the light rods finer, and the trees that look over the rail have leaves.
+
+Average colour, 0 to 255. The test sky is blue and the photograph of 2024 was taken under grey cloud, so the shaded stone looks bluer here than there; the stone itself was set by its own ratio of red to blue.
+
+| | photograph | model |
+| --- | --- | --- |
+| glass of tower 2, from the park | 93 123 171 | 89 115 155 |
+| stone of the flats, in the shade (2024) | 144 132 123, sky 224 224 228 | 85 90 101, sky 153 182 238 |
+| roof at the corner (2024) | 100 90 84 | 70 71 76 |
+| lit hall | 224 193 140 at dusk | 68 63 57 by day in the shade |
+
+In the textures: canopy `CREAM` .62 .535 .43, corner roof `FASCIA` .60 .52 .42, office house .60 .50 .375 (linear), times the almost white pictures.
+
+`ground.json` (written by `ground.py`) lays the paving, lawns, hedges and small trees round all three files. It is given in the metres of the city plan, turn 0, not in the axes of one file.
+
+Still different: the hall ended about 7 m further west on the photograph than the road of the street map allows; the map won. The wall behind the hall and its north side are guessed. The hall glows by day only as
+bright as a painted picture can.
 
 ## In what state it is built
 
@@ -67,11 +99,9 @@ These sources do not agree better than 3 to 5 %. The numbers above lie in the mi
 
 ## Decided here, because no photograph shows it
 
-- **Foot of tower 2.** No free photograph shows it from close by. It has a hall of tall panes, a stone plinth and, to the avenue, doors under a curved glass roof, because the
-  architects write of a "skylight over the entrance". Please check this against a new photograph when there is one.
 - **West end of the round mall** (left of the gold shop): shop fronts in the same manner, after the air photograph.
 - **North sides**: plain stone with doors for goods.
-- **Names and signs**: none. Plain light panels stand in their place, and the sun sign in the hall is left out.
+- **Names and signs**: all invented. The sun sign in the hall is left out.
 - **Backs of the shops**: gates for goods and some windows.
 
 ## What the map must change

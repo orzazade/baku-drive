@@ -8,7 +8,7 @@ source $root/tools/room.zsh
 source $root/tools/game.zsh
 rm -f $answer
 touch $root/target/smooth.start
-$game -BakuRobot -BakuReport=$answer -BakuSpeed=${2:-70} ${3:+-BakuWay=$3} -BakuMetres=${METRES:-1500} -csvCaptureFrames=200000 ${=MORE:-} -unattended -nosplash -windowed -ResX=${size%x*} -ResY=${size#*x} -stdout > $log 2>&1 || true
+$game -BakuRobot -BakuReport=$answer -BakuSpeed=${2:-70} ${3:+-BakuWay=$3} -BakuMetres=${METRES:-1500} -csvCaptureFrames=200000 ${=MORE:--BakuClock=15.5} -unattended -nosplash -windowed -ResX=${size%x*} -ResY=${size#*x} -stdout > $log 2>&1 || true
 base="$HOME/Library/Application Support/Epic"; sheet=
 for f in "$base"/UnrealEngine/5.8/Saved/Profiling/CSV/*.csv(N) "$base"/BakuDrive/Saved/Profiling/CSV/*.csv(N); do [[ $f -nt $root/target/smooth.start && ( -z $sheet || $f -nt $sheet ) ]] && sheet=$f; done
 [[ -n $sheet ]] || { print "SMOOTH FAILED: this run wrote no sheet, see $log"; exit 1 }

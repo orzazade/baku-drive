@@ -9,7 +9,7 @@ radius = lambda z: np.interp(z, Z, RAD)
 
 def look(n, u, z, rng):
     """Old stone: yellow-grey and brown, darker and more uneven low down."""
-    k = rng.choice(5, n, p=[.42, .20, .18, .14, .06]); T = np.array([[1, 1, 1], [1.13, 1.12, 1.08], [1.02, .94, .82], [.86, .87, .88], [.72, .70, .66]])[k]; s = np.where(z < 9, .072, .05); return OLD*(1 + .10*np.clip((z - 6)/9, 0, 1))[:, None]*T*(1 + rng.normal(0, 1, n)*s)[:, None], rng.normal(0, 1, n)*np.where(z < 9, .012, .004)
+    k = rng.choice(5, n, p=[.42, .20, .18, .14, .06]); T = np.array([[1, 1, 1], [1.09, 1.09, 1.07], [1.02, .96, .87], [.90, .905, .92], [.80, .785, .76]])[k]; s = np.where(z < 9, .045, .035); return OLD*(1 + .10*np.clip((z - 6)/9, 0, 1))[:, None]*T*(1 + rng.normal(0, 1, n)*s)[:, None], rng.normal(0, 1, n)*np.where(z < 9, .006, .002)
 
 
 class round_:
@@ -30,14 +30,14 @@ def shaft():
     f = float(sh.land(*sh.MINARET)); A = -.12*W                    # the door looks to the front, a little to the left
     with round_():
         zs = np.r_[-1.5, -.5, np.cumsum(np.r_[.4, m.rng.uniform(.27, .46, 24)])]; zs = np.r_[zs[zs < 8.7], 9.]; D = np.array([[A - .46, f - .2], [A + .46, f - .2], [A + .46, f + 1.75], [A - .46, f + 1.75]])
-        fs.wall(-FULL/2, FULL/2, -1.5, 9., zs=zs, holes=[D], look=look, length=(.30, .72), seed=1437, mat='HeroOld', bevel=.022, sink=.030)
-        z2 = np.r_[9., 9. + np.cumsum(np.tile([.31, .27, .34], 9))]; z2 = z2[z2 < 14.7]; fs.wall(-FULL/2, FULL/2, 9., 14.86, zs=z2, holes=[np.array([[x - .10, z], [x + .10, z], [x + .10, z + .55], [x - .10, z + .55]]) for x, z in ((1.9, 10.4), (-3.6, 12.6))], look=look, length=(.28, .47), seed=1438, mat='HeroOld', bevel=.007, sink=.020)
-        for x, z in ((1.9, 10.4), (-3.6, 12.6)): box(x - .12, x + .12, -.40, -.046, z - .02, z + .57, OLD*.05, 'HeroIron', 'D'); carve.edge([[x - .10, z], [x + .10, z], [x + .10, z + .55], [x - .10, z + .55]], [(-.010, -.048), (-.010, .006), (.03, .006), (.03, -.03)], 0., mat='HeroOld', tone=OLD*.8)
+        fs.wall(-FULL/2, FULL/2, -1.5, 9., zs=zs, holes=[D], look=look, length=(.26, .48), seed=1437, mat='HeroOld', bevel=.010, sink=.030)
+        z2 = np.r_[9., 9. + np.cumsum(np.tile([.31, .27, .34], 9))]; z2 = z2[z2 < 14.7]; fs.wall(-FULL/2, FULL/2, 9., 14.86, zs=z2, holes=[np.array([[x - .10, z], [x + .10, z], [x + .10, z + .55], [x - .10, z + .55]]) for x, z in ((1.9, 10.4), (-3.6, 12.6))], look=look, length=(.26, .42), seed=1438, mat='HeroOld', bevel=.005, sink=.021)
+        for x, z in ((1.9, 10.4), (-3.6, 12.6)): box(x - .12, x + .12, -.40, -.034, z - .02, z + .57, OLD*.05, 'HeroIron', 'D'); carve.edge([[x - .10, z], [x + .10, z], [x + .10, z + .55], [x - .10, z + .55]], [(-.010, -.048), (-.010, .006), (.03, .006), (.03, -.03)], 0., mat='HeroOld', tone=OLD*.8)
         # the door: a stone frame, a beam, a slab with writing over it, a dark plank leaf
         carve.edge(D, [(-.007, -.42), (-.007, .03), (.10, .035), (.10, -.03)], 0., mat='HeroOld', tone=OLD*1.02); box(A - .72, A + .72, -.02, .06, f + 1.76, f + 2.05, OLD*1.08, 'HeroOld', p.ALL); box(A - .47, A + .47, -.46, -.36, f - .3, f + 1.8, np.array([.055, .035, .024]), 'HeroWood', 'D'); [box(A + x - .008, A + x + .008, -.37, -.352, f - .2, f + 1.75, np.array([.02, .013, .01]), 'HeroWood', 'Du') for x in (-.23, 0., .23)]
         box(A - .37, A + .37, -.02, .045, f + 2.44, f + 2.92, OLD*1.05, 'HeroOld', p.ALL); p.panel('rim', [[A - .33, .047, f + 2.48], [A + .33, .047, f + 2.48], [A + .33, .047, f + 2.88], [A - .33, .047, f + 2.88]], OLD*1.2, box=(.9, .02, 1.5, .32))
         k = 40; a = np.linspace(-FULL/2, FULL/2, k + 1)
-        for d, z0, z1, look_ in ((-.05, -1.5, 14.9, 1),): q = np.linspace(z0, z1, 12); u, v = np.meshgrid(a[:-1], q[:-1]); du, dv = a[1] - a[0], q[1] - q[0]; u, v = u.ravel(), v.ravel(); keep = ~((np.abs(u + du/2 - A) < .8) & (v < f + 2.)) ; u, v = u[keep], v[keep]; plain('HeroOld', np.stack([np.column_stack([u, 0*u + d, v]), np.column_stack([u + du, 0*u + d, v]), np.column_stack([u + du, 0*u + d, v + dv]), np.column_stack([u, 0*u + d, v + dv])], 1), OLD*.62, (0, 1., 0))
+        for d, z0, z1, look_ in ((-.042, -1.5, 14.9, 1),): q = np.linspace(z0, z1, 48); u, v = np.meshgrid(a[:-1], q[:-1]); du, dv = a[1] - a[0], q[1] - q[0]; u, v = u.ravel(), v.ravel(); keep = ~((np.abs(u + du/2 - A) < .8) & (v < f + 1.85)) ; u, v = u[keep], v[keep]; plain('HeroOld', np.stack([np.column_stack([u, 0*u + d, v]), np.column_stack([u + du, 0*u + d, v]), np.column_stack([u + du, 0*u + d, v + dv]), np.column_stack([u, 0*u + d, v + dv])], 1), OLD*.62, (0, 1., 0))
 
 
 def teeth(z, high, d0, d1, n, tone):

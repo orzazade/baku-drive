@@ -14,7 +14,7 @@ def eye(at, to, wide, size, sun):
 
 
 def card():
-    """The graphics card if there is one (OPTIX on a Linux laptop, METAL on the Mac), else the processor."""
+    """The graphics card if there is one (OPTIX on a Linux laptop, METAL on the computer), else the processor."""
     p = bpy.context.preferences.addons['cycles'].preferences
     for kind in ('OPTIX', 'METAL'):
         try: p.compute_device_type = kind

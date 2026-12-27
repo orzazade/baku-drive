@@ -25,4 +25,12 @@ V = {
     'photo_back': ((47.47, F + 137.325, 1.836, -2.046, .017, -.021, 1380.8), (1920, 864), (0, 0, 760, 560), DULL),
     'photo_far': ((-91.501, F + 897.998, 9.089, -3.464, .133, .013, 3718.5), (1920, 1535), (1630, 1180, 260, 150), DULL),
 }
-if __name__ == '__main__': view.main(V)
+
+
+def ground(plain):
+    """A grey street, and ground.json on it. trees=<Trees.glb of trees/build.py> plants the trees."""
+    import surround, importlib.util
+    q = importlib.util.spec_from_file_location('own_ground', os.path.join(here, 'ground.py')); g = importlib.util.module_from_spec(q); q.loader.exec_module(g); surround.show(plain, here, g.AT, g.TURN, level=-.04, under=(.085, .085, .09))
+
+
+if __name__ == '__main__': view.main(V, ground)

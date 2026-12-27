@@ -3,10 +3,10 @@ nice blender -b --factory-startup --python-exit-code 1 -P check.py -- <PuppetThe
 import sys, os
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(here), 'kit'))
 import check
-# (low x, high x, low y, high y) in metres; y runs to the back. README.md, "How the sizes were found", says how they lie to the first model and to the street map.
-HEIGHTS = {'all heights': (-1e9, 1e9), 'stone foot, .9 to 1.6 m': (.9, 1.6), 'walls, 3 to 5 m': (3., 5.), 'domes, 11.5 to 13 m': (11.5, 13.)}
-FOOT_WAS = {'all heights': (-14.52, 16.45, -22.77, 20.05), 'stone foot, .9 to 1.6 m': (-14.18, 14.48, -19.95, 18.82), 'walls, 3 to 5 m': (-13.91, 14.21, -19.72, 18.55), 'domes, 11.5 to 13 m': (-7.965, 13.255, -17.855, 9.86)}
-EYES = check.ring(70, 1.6) + check.ring(45, 1.6, shift=.13) + check.ring(90, 42., 12, .2) + [(x, -26., 1.6) for x in range(-20, 21, 5)] + [(x, y, 1.6) for x in (-20., 21.) for y in range(-22, 21, 6)] + [(x, 26., 1.6) for x in range(-12, 13, 6)]
+# (low x, high x, low y, high y) in metres; y runs to the back. All heights count the fence at the kerb, second round; the house itself ends at y -22.77. README.md, "How the sizes were found", says how they lie to the first model and to the street map.
+HEIGHTS = {'all heights': (-1e9, 1e9), 'stone foot, 1.3 to 1.6 m': (1.3, 1.6), 'walls, 3 to 5 m': (3., 5.), 'domes, 11.5 to 13 m': (11.5, 13.)}
+FOOT_WAS = {'all heights': (-27.10, 30.10, -33.24, 20.05), 'stone foot, 1.3 to 1.6 m': (-14.18, 14.48, -19.95, 18.82), 'walls, 3 to 5 m': (-13.91, 14.21, -19.72, 18.55), 'domes, 11.5 to 13 m': (-7.965, 13.255, -17.855, 9.86)}
+EYES = [(x, -38., 1.5) for x in range(-24, 28, 6)] + check.ring(70, 1.6) + check.ring(45, 1.6, shift=.13) + check.ring(90, 42., 12, .2) + [(x, -26., 1.6) for x in range(-20, 21, 5)] + [(x, y, 1.6) for x in (-20., 21.) for y in range(-22, 21, 6)] + [(x, 26., 1.6) for x in range(-12, 13, 6)]
 
 
 def own(say, P, F, M, names, N):

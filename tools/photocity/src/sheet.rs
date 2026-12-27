@@ -29,6 +29,15 @@ pub fn row(v: &[RgbImage]) -> RgbImage {
     im
 }
 
+/// Pictures in rows of `n`.
+pub fn stack(v: &[RgbImage], n: usize) -> RgbImage {
+    let rows: Vec<RgbImage> = v.chunks(n).map(row).collect();
+    let mut im = RgbImage::from_pixel(rows.iter().map(|p| p.width()).max().unwrap_or(1), rows.iter().map(|p| p.height() + 8).sum(), Rgb([0, 0, 0]));
+    let mut y = 0;
+    for p in &rows { imageops::replace(&mut im, p, 0, y); y += p.height() as i64 + 8 }
+    im
+}
+
 pub const EDGE: u32 = 34;
 /// How much is shown below the foot of the wall, above its top and beside it. The map's ground and heights are guesses.
 const BELOW: f64 = 3.0;
@@ -61,7 +70,7 @@ pub fn panel(l: &Layer, w: &Wall, fine: f64, (wide, tall): (usize, usize)) -> Rg
 }
 
 /// The photo as it is, with the wall drawn on it in red.
-fn whole(city: &City, s: &Shot, photo: &RgbImage, w: &Wall, tall: u32) -> RgbImage {
+pub fn whole(city: &City, s: &Shot, photo: &RgbImage, w: &Wall, tall: u32) -> RgbImage {
     let mut im = photo.clone();
     let (z, thick) = (city.at(s.at) + EYE, (photo.width() / 500).max(2) as i64);
     let mut edge = |from: (f64, f64), to: (f64, f64)| for k in 0..=800 {

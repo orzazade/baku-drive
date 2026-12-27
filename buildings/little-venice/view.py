@@ -8,6 +8,7 @@ from view import eye
 GAME, WEST, EAST, NORTH = ((-.55, -.83, 33.), 5.2, (1, .97, .93), -.75), ((-.93, .2, 33.), 5.2, (1, .97, .93), -.75), ((.93, -.36, 33.), 5.2, (1, .97, .93), -.75), ((.3, .95, 33.), 5.2, (1, .97, .93), -.75)
 def at(a, b, f, size, sun): (p, q, z), (u, v, w) = a, b; return eye((*S.world(p, q), z), (*S.world(u, v), w), f, size, sun)
 V = {
+    'drive': at((36., -30., 1.3), (14., 12., 2.2), 66, (1700, 950), GAME), 'path': at((33., 62., 1.4), (12., 20., 2.4), 66, (1700, 950), NORTH), 'bank': at((4., -96., 1.4), (12., -40., 2.6), 62, (1920, 1280), GAME), 'p13': at((29.8, -62., 2.), (6., -30., 3.), 60, (1920, 933), GAME),
     'arcade': at((9., 34.8, 1.9), (-9., 33.2, 2.6), 62, (1920, 1280), EAST), 'lion': at((3., -46.5, 1.9), (19.5, -35., 1.6), 66, (1920, 1280), GAME), 'west': at((22., -79.8, 1.4), (-6., -79.5, 2.2), 62, (1920, 930), EAST),
     'rings': at((-28.5, 56., 1.7), (-11.8, 56.5, 4.6), 76, (1920, 1280), WEST), 'canal': at((-7.5, 77.5, 2.2), (-18., 40., 2.2), 62, (1920, 1280), WEST), 'tunnel': at((-17.5, -82.6, 2.0), (-16.4, -44., .2), 58, (1920, 1440), GAME),
     'pano': at((10.5, 48.5, 4.9), (6., 20., 3.4), 84, (1920, 1000), EAST), 'crest': at((13., -31.6, 4.9), (9.5, 0., 2.6), 66, (1920, 1280), GAME), 'north': at((12., 93., 1.6), (14., 60., 2.4), 64, (1920, 1440), NORTH), 'south': at((22.5, -88., 1.6), (17., -40., 1.8), 60, (1920, 1280), GAME),
@@ -16,7 +17,7 @@ V = {
 
 
 def ground(plain):
-    """Paving with the basin left open, and the water."""
+    """The ground round the basin and the water in it."""
     import bpy, math
     from mathutils import Vector
     from mathutils.geometry import tessellate_polygon
@@ -24,11 +25,7 @@ def ground(plain):
         R = [[Vector((*q, z)) for q in r] for r in rings]; F = tessellate_polygon(R); me = bpy.data.meshes.new(name); me.from_pydata([tuple(v) for r in R for v in r], [], [tuple(f) for f in F]); me.materials.append(mat); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
         for q in me.polygons:
             if q.normal.z < 0: q.flip()
-    g = plain('paving', (.17, .172, .176), .6); nt = g.node_tree; b = nt.nodes.new('ShaderNodeTexBrick'); c = nt.nodes.new('ShaderNodeTexCoord'); b.offset = .5
-    for k, v in (('Scale', 1.), ('Brick Width', .9), ('Row Height', .6), ('Mortar Size', .006)): b.inputs[k].default_value = v
-    for k, v in (('Color1', .17), ('Color2', .205), ('Mortar', .07)): b.inputs[k].default_value = (v, v*.98, v*.95, 1)
-    nt.links.new(c.outputs['Object'], b.inputs['Vector']); nt.links.new(b.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color'])
-    import carve; big = [(-900., -900.), (900., -900.), (900., 900.), (-900., 900.)]; hole = [S.world(*q) for q in carve.inset(carve.closed(S.POOL), S.WIDE - .02)]; sheet('ground', [big, hole], 0., g)
+    import surround, ground as g; surround.show(plain, here, g.AT, g.TURN, hole=g.EDGE)          # the ground.json of this folder
     w = plain('water', (.09, .34, .27), .06); nt = w.node_tree; p = nt.nodes['Principled BSDF']; p.inputs['Alpha'].default_value = .55; n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 2.2; u = nt.nodes.new('ShaderNodeBump'); u.inputs['Strength'].default_value = .10; nt.links.new(n.outputs[0], u.inputs['Height']); nt.links.new(u.outputs[0], p.inputs['Normal']); sheet('water', [[S.world(*q) for q in S.POOL]], S.WATER, w)
 
 

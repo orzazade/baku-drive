@@ -2,11 +2,12 @@
 Sizes: README.md, "How the sizes were found"."""
 import numpy as np
 from math import sin, cos, pi, radians, degrees, atan2, hypot
-import mason as m, relief
+import mason as m, relief, around
 from mason import lin
 from relief import noise2, arc, line
 
 FOOT = -3.                                      # everything goes on this far below the ground at the door
+BARE = -2.                                      # stones with relief go down to here; the game's ground lies at -1.3 at the lowest
 SEA = -6.                                       # the spur and the old walls stand lower down the slope
 ROUND, SPUR, LEDGE, RIBS = 28., 26.4, 15.38, 12.30          # top of the tower, of the spur, of the spur's square foot; where the ribs start
 def radius(z): return np.interp(z, [-3, 0, .6, 2.2, 12, 26.4], [8.42, 8.27, 8.05, 7.82, 7.66, 7.52])
@@ -44,8 +45,8 @@ def spot(path, deg, z): r = radius(z); return path.nearest(r*cos(radians(deg)), 
 # --- courses -------------------------------------------------------------------------------------------------------------------------------------
 def rows(a, b, h, seed, even=.10):
     n = max(1, round((b - a)/h)); w = np.clip(np.random.default_rng(seed).normal(1, even, n), .75, 1.3); return a + (b - a)*np.concatenate([[0], np.cumsum(w)/w.sum()])
-def pairs(a, n, up=.24, back=.20): return a + np.concatenate([[0], np.cumsum([up, back]*n)])
-Z = np.unique(np.round(np.concatenate([rows(SEA, 0, .37, 1), rows(0, 3.1, .315, 2), rows(3.1, RIBS, .255, 3), pairs(RIBS, 29), rows(RIBS + 29*.44, SPUR, .21, 4, .05)]), 4))
+def pairs(a, n, up=.27, back=.17): return a + np.concatenate([[0], np.cumsum([up, back]*n)])
+Z = np.unique(np.round(np.concatenate([rows(SEA, 0, .37, 1), rows(0, 3.1, .315, 2, .17), rows(3.1, RIBS, .255, 3, .14), pairs(RIBS, 29), rows(RIBS + 29*.44, SPUR, .21, 4, .05)]), 4))
 UP = {i: 1 if (round((z - RIBS)/.44, 3) % 1) < .3 else 2 for i, z in enumerate(Z) if RIBS - .01 <= z < RIBS + 28.99*.44}          # 1 stands out, 2 lies back
 SPLIT = int(np.argmin(abs(Z - LEDGE))); LEDGE = float(Z[SPLIT])
 def snap(z): return float(Z[np.argmin(abs(Z - z))])
@@ -63,22 +64,23 @@ def holes(path):
 
 
 # --- shades of stone ---------------------------------------------------------------------------------------------------------------------------------
-TAN, GREY, DARK, PALE, OCHRE, SAND = [lin(c) for c in ('ae966d', 'a18d6a', '776a53', 'c1ab82', 'b88f58', 'b8a072')]
+TAN, GREY, DARK, PALE, OCHRE, SAND = [lin(c) for c in ('7c6c5b', '746859', '53493f', '96866f', '86694a', '85755f')]
 LIGHT = 1.0
-def mix(rng, n, shares, even=.09):
+def mix(rng, n, shares, even=.06):
     """A shade for each stone. shares: (n, 6) weights of the six above."""
     p = np.asarray(shares, float); p = np.broadcast_to(p, (n, 6)); c = np.cumsum(p, 1)/p.sum(1)[:, None]; k = (rng.random(n)[:, None] > c).sum(1).clip(0, 5); T = np.array([TAN, GREY, DARK, PALE, OCHRE, SAND])
-    a = T[k]*.60 + (T[0]*.6 + T[1]*.4)*.40; return a*(1 + rng.normal(0, even, n).clip(-.2, .2))[:, None]*LIGHT
+    a = T[k]*.27 + (T[0]*.6 + T[1]*.4)*.73; return a*(1 + rng.normal(0, even, n).clip(-.2, .2))[:, None]*LIGHT
 step = lambda x, a, b: np.clip((x - a)/(b - a), 0, 1)
-MORTAR = lin('968868')*.80; PLASTER = lin('c1ad84')
+MORTAR = lin('6a5e50')*.55; PLASTER = lin('82735e')
 m.TRIM, m.MORTAR, m.TONES = TAN*1.04, MORTAR, np.array([TAN, SAND, GREY, PALE, TAN*.9])          # the kit's own mouldings in this stone
 
 def old(c, u, z, rng, worn=1.):
     """Common to all old walls: every stone a little different, some eaten, some lost."""
     n = c.n; field = noise2(u, z, 3.1, 31)*.6 + noise2(u, z, .9, 32)*.4; w = np.clip(.35 + 1.3*(field - .5) + rng.normal(0, .28, n), 0, 1)*worn
-    c.d[:] = rng.normal(0, .009, n); c.lump[:] = .004 + .017*w; c.round[:] = .004 + .012*w; c.ragged[:] = .002 + .013*w; c.joint[:] = .007 + .050*w*rng.random(n)
-    eaten = rng.random(n) < .10*worn*(.4 + 1.6*w); c.hollow[eaten] = rng.uniform(.03, .10, eaten.sum()); c.d[eaten] -= .012
-    lost = rng.random(n) < .008*worn*(field > .5)*2; c.d[lost] -= rng.uniform(.10, .24, lost.sum()); c.lump[lost] = .02; return w, lost
+    c.d[:] = rng.normal(0, .007, n); c.lump[:] = .0008 + .0042*w; c.round[:] = .0008 + .0035*w; c.ragged[:] = .0015 + .008*w; c.joint[:] = .012 + .036*w*rng.random(n)          # cut flat, sharp edges; age shows in the joints and in single eaten stones
+    belt_ = step(z, 6.5, 8.) * (1 - step(z, 11., 12.2)); eaten = rng.random(n) < (.10 + .12*belt_)*worn*(.4 + 1.6*w); c.hollow[eaten] = rng.uniform(.03, .10, eaten.sum()); c.d[eaten] -= .012
+    slip = rng.random(n) < .05*belt_*worn*(field > .42); c.d[slip] += rng.uniform(-.06, .035, slip.sum()); c.joint[slip] += .015          # stones that have slipped, most of them 7 to 12 m up
+    lost = rng.random(n) < (.0035 + .012*belt_)*worn*(field > .5)*2; c.d[lost] -= rng.uniform(.10, .24, lost.sum()); c.lump[lost] = .02; return w, lost
 
 PATCHES = ((-119, 11.3, 3.0, .75), (-131, 9.7, 2.6, 1.0), (-144, 10.2, 1.4, .6), (-160, 6.6, 1.7, .8), (-55, 9.6, 1.0, 2.6), (-55.5, 13.0, .7, 2.2), (-70, 8.2, 1.4, .8), (-95, 7.6, 1.2, .5), (-172, 9.5, 2.2, .9))
 PANEL = (-113., -99., 4.3, 6.1)                  # an old doorway, walled up: a smooth field under a ledge
@@ -88,8 +90,8 @@ def skin(rng, path, square):
     H = holes(path)
     def coat(x, y, z, u):
         """Where old mortar was smeared over the stones."""
-        deg = np.degrees(np.arctan2(y, x)); tower = side(u, x, y); f = noise2(u, z, 2.1, 51)*.65 + noise2(u, z, .7, 52)*.35; much = np.where(tower & (z < 12.2), step(f, .60, .76)*step(z, 5, 9)*.75, 0)
-        for d0, z0, a, b in PATCHES: r = np.sqrt(((deg - d0)*.134/a)**2 + ((z - z0)/b)**2); much = np.where(tower, np.maximum(much, np.clip(.45 + 1.1*(1 - r), 0, 1)), much)
+        deg = np.degrees(np.arctan2(y, x)); tower = side(u, x, y); f = noise2(u, z, 2.1, 51)*.65 + noise2(u, z, .7, 52)*.35; much = np.where(tower & (z < 12.2), step(f, .62, .80)*step(z, 5, 9)*.45, 0)
+        for d0, z0, a, b in PATCHES: r = np.sqrt(((deg - d0)*.134/a)**2 + ((z - z0)/b)**2); much = np.where(tower, np.maximum(much, np.clip(.25 + .9*(1 - r) + 1.1*(noise2(u, z, .45, 53) - .5), 0, .8)), much)
         much = np.where(tower & (deg > PANEL[0]) & (deg < PANEL[1]) & (z > PANEL[2]) & (z < PANEL[3]), 1., much)
         if not square: return much
         end = (u > path.ends[1]) & (u < path.ends[2]); front = ~tower & (y < 1.2) & ~end
@@ -97,27 +99,30 @@ def skin(rng, path, square):
     def look(c, x, y):
         n, u, z = c.n, c.u, (c.z0 + c.z1)/2; deg = np.degrees(np.arctan2(y, x)); tower = side(u, x, y); w, lost = old(c, u, np.full(n, z), rng); end = (c.run == 1) if square else np.zeros(n, bool); front = ~tower & (y < 1.2) & ~end; back = ~tower & ~front & ~end
         c.mat[:] = 'HeroStone'; high = step(z, 11, 25); base = np.tile([.52, .16, .01, .07, .04, .20], (n, 1)).astype(float)
-        base[tower, 2] += .04*high; base[tower, 1] += .10*high; base[~tower & (z > LEDGE), 2] += .12; base[~tower, 5] += .14; base[~tower, 4] += .05
+        base[tower, 2] += .12*high; base[tower, 1] += .20*high; base[~tower & (z > LEDGE), 2] += .12; base[~tower, 5] += .14; base[~tower, 4] += .05
         kind = UP.get(c.k, 0); low = np.where(tower, np.where((deg > -29) & (deg < 5), 15.8, RIBS), np.where(back, RIBS, LEDGE)); rib = (z > low) & (kind > 0) & ~end
         if square: rib &= ~(front & ~tower)
         if kind == 1:
-            q = rib; c.d[q] = .092 + rng.normal(0, .016, q.sum()) - .05*(rng.random(q.sum()) < .07); c.joint[q] += .012; c.round[q] *= .55; c.ragged[q] *= .6; c.slant[q] = -rng.uniform(-.01, .030, q.sum()); base[q, 2] += .03
-            broken = q & (rng.random(n) < .05); c.d[broken] -= rng.uniform(.05, .13, broken.sum()); c.hollow[broken] = .05
-        if kind == 2: q = rib; c.d[q] = -.068 + rng.normal(0, .014, q.sum()); c.ragged[q] += .008; base[q, 5] += .15; base[q, 2] *= .4; c.smear[q] = step(noise2(u, np.full(n, z), 1.6, 55), .45, .75)[q]*.7
-        t = mix(rng, n, base)
+            q = rib; c.d[q] = .092 + rng.normal(0, .011, q.sum()) - .05*(rng.random(q.sum()) < .06); c.joint[q] = c.joint[q]*.45 + .002; c.round[q] = .001; c.lump[q] *= .6; c.ragged[q] *= .5; c.slant[q] = rng.uniform(-.012, .010, q.sum()); base[q, 2] += .02
+            broken = q & (rng.random(n) < .04 + .16*step(noise2(u, np.full(n, z), 1.7, 57), .6, .8)); c.d[broken] -= rng.uniform(.03, .15, broken.sum()); c.hollow[broken] = .06; c.ragged[broken] = .012
+        if kind == 2: q = rib; c.d[q] = -.075 + rng.normal(0, .012, q.sum()); c.ragged[q] += .006; base[q, 1] += .2; c.smear[q] = step(noise2(u, np.full(n, z), 1.6, 55), .45, .75)[q]*.7
+        t = mix(rng, n, base); t *= np.where(rib, .91, np.where(tower, 1.0, np.where(end, 1.06, 1.0)))[:, None]          
         # courses under the top: thin and even, laid again in our time
-        new = np.full(n, z > RIBS + 29*.44); c.d[new] = rng.normal(0, .005, n)[new]; c.lump[new] = .004; c.joint[new] = .015; t[new] = mix(rng, n, [.3, .1, 0, .2, .15, .4])[new]*np.where(tower, .86, 1.)[new][:, None]
+        new = np.full(n, z > RIBS + 29*.44); c.d[new] = rng.normal(0, .005, n)[new]; c.lump[new] = .004; c.joint[new] = .015; t[new] = mix(rng, n, [.3, .1, 0, .15, .30, .3])[new]*np.array([1.02, .95, .84])
+        # low on the front of the spur the outer skin has fallen off: older, darker, rougher stones lie a hand deeper under a ragged edge
+        fell = front & (z < 8.4 + 1.6*(noise2(u, 0*u, 2.2, 58) - .5)) & (x < 18.3 + .8*(noise2(np.full(n, z), 0*u, 1.1, 59) - .5)) & (x > 9.6) & (z > -1.5) if square else np.zeros(n, bool); c.d[fell] -= .085 + .03*rng.random(fell.sum()); c.lump[fell] += .012; c.round[fell] += .006; c.ragged[fell] += .010; c.joint[fell] += .02; t[fell] *= .84; c.d[fell & (rng.random(n) < .12)] += .06
         # dressed stones of the last repairs: a belt over the door, the edges of the spur's foot
         field = noise2(u, np.full(n, z), 2.6, 41); belt = tower & (z > 5.6) & (z < 7.6) & (deg < -100) & (deg > -150) & (field > .30); near = np.minimum(u - path.ends[c.run], path.ends[c.run + 1] - u)
         quoin = square & ~tower & (z > .8) & ((end & (near < 1.0) & (y < 0)) | (front & (near < .9) & (x > 17))) if square else np.zeros(n, bool); some = rng.random(n) < np.where(z < 4, .22, .08)
-        neat = (belt | quoin | (some & (kind == 0))) & ~lost; c.mat[neat] = 'HeroDressed'; c.lump[neat] = .0035; c.round[neat] = .006; c.joint[neat] = .014; c.ragged[neat] = .004; c.hollow[neat] = 0; c.d[neat] = rng.normal(0, .004, neat.sum())
-        t[neat] = mix(rng, n, [.30, .16, 0, .22, .04, .40], .06)[neat]
-        ledge = tower & (deg > PANEL[0]) & (deg < PANEL[1]) & (abs(z - PANEL[3] - .14) < .14); c.coat = coat; c.bare[:] = lost | ledge | (kind > 0) & rib
+        mend = tower & (kind > 0) & ((np.hypot((deg + 33)*.134/1.15, (z - 18.3)/1.35) < .92 + .16*rng.random(n)) | (np.hypot((deg + 40)*.134/2.3, (z - 15.1)/.42) < .92 + .16*rng.random(n)))          # two spots of pale new stone, laid level with the wall
+        neat = (mend | belt | quoin | (some & (kind == 0))) & ~lost & ~fell; c.mat[neat] = 'HeroDressed'; c.lump[neat] = .0035; c.round[neat] = .006; c.joint[neat] = .014; c.ragged[neat] = .004; c.hollow[neat] = 0; c.d[neat] = rng.normal(0, .004, neat.sum())
+        t[neat] = mix(rng, n, [.30, .16, 0, .22, .04, .40], .06)[neat]*np.where(mend, 1.12, np.where(tower, .86, .95))[neat][:, None]
+        ledge = tower & (deg > PANEL[0]) & (deg < PANEL[1]) & (abs(z - PANEL[3] - .14) < .14); c.coat = coat; c.bare[:] = fell | mend | lost | ledge | (kind > 0) & rib
         for h in H:             # upright slabs on both sides of the slits
             q = (h[4] > 0) & (((abs(c.u1 - h[0]) < .01) | (abs(c.u0 - h[1]) < .01))) & (z > h[2]) & (z < h[3]); c.d[q] = .03; c.mat[q] = 'HeroDressed'; t[q] = PALE*.92; c.lump[q] = .004; c.hollow[q] = 0; c.joint[q] = .006; c.bare[q] = True
         # a row of holes where beams were, half way up
         beam = tower & (abs(z - 9.3) < .16) & (deg > -112) & (deg < -78) & (rng.random(n) < .45); c.d[beam] -= .22; c.bare[beam] = True; c.d[ledge] = .10; c.hollow[ledge] = 0
-        c.tone[:] = t; c.plain[:] = hidden(x, y, z) | (z < FOOT - 1.05*(~tower)); c.d[c.plain] = 0.
+        c.tone[:] = t; c.plain[:] = hidden(x, y, z) | (z < BARE); c.d[c.plain] = 0.
     return look
 
 
@@ -130,7 +135,7 @@ def outline(name, k):
     """k: 0 at the ground, 1 at the top. Runs from corner to corner."""
     s = .22*(1 - k)
     if name == 'long': p = [(21.0, 1.2), (21.45 + s, 4.45 + s), (1.2 - s, 10.42 + s), (.6 - s, 6.6)]; return [line(p[0], p[1]), line(p[1], p[2]), line(p[2], p[3]), line(p[3], p[0], 2.)]
-    if name == 'north': p = [(2.0, 6.5), (2.0, 10.05 + s), (-9.0 - s, 13.22 + s), (-9.4 - s, 11.75 - s), (-3.4, 8.9), (-2.8, 6.4)]; return [line(p[0], p[1], 2.), line(p[1], p[2]), line(p[2], p[3]), line(p[3], p[4]), line(p[4], p[5]), line(p[5], p[0], 2.)]
+    if name == 'north': p = [(2.0, 6.5), (2.0, 10.05 + s), (-8.2, 10.9), (-3.4, 8.9), (-2.8, 6.4)]; e = arc(p[2], 2.5 + s, 68., 254., 4.); return [line(p[0], p[1], 2.), np.concatenate([line(p[1], e[0])[:-1], e]), line(e[-1], p[3]), line(p[3], p[4]), line(p[4], p[0], 2.)]          # with the third bastion, the round end of this wall
     if name == 'middle': run, back = bastion((15.15, 9.15), 2.15 + s, 56., 5.2); return [np.concatenate(run), line(*back)]
     A, C = np.array([29.75 + s, 1.05 - s]), np.array([27.45, 3.85]); r = 2.30 + s; e = arc(C, r, 0, 100., 4.); f = arc((A[0] - .9, A[1] + .9), .9, -92, 0, 9.)
     return [np.concatenate([line((20.6, 1.75 - s), f[0])[:-1], f, line(f[-1], e[0])[1:-1], e, line(e[-1], (25.0, 4.75 + s))[1:]]), line((25.0, 4.75 + s), (20.9, 4.4 + s)), line((20.9, 4.4 + s), (20.6, 1.75 - s))]
@@ -146,23 +151,23 @@ def wall_skin(rng, name):
     def look(c, x, y):
         n, z = c.n, (c.z0 + c.z1)/2; u = c.u + {'long': 0, 'middle': 100, 'end': 200, 'north': 300}[name]; w, lost = old(c, u, np.full(n, z), rng, .75); wet = step(noise2(u, np.full(n, z), 4., 61), .45, .7)*(name != 'end')
         base = np.tile([.34, .14, .02, .10, .10, .34], (n, 1)).astype(float); base[:, 2] += .20*wet*step(z, 6, 1); base[:, 1] += .2*wet; base[:, 4] += .10*step(z, 5, 8)
-        t = mix(rng, n, base)*(1 - (.34 if name in ('middle', 'long', 'north') else .16)*wet)[:, None]; neat = (rng.random(n) < (.45 if name == 'end' else .18)) & ~lost; c.mat[neat] = 'HeroDressed'; c.lump[neat] = .004; c.hollow[neat] = 0; c.joint[neat] = .016; c.round[neat] = .009
+        t = mix(rng, n, base)*(1.10 if name == 'end' else 1.)*(1 - (.34 if name in ('middle', 'long', 'north') else .16)*wet)[:, None]; neat = (rng.random(n) < (.45 if name == 'end' else .18)) & ~lost; c.mat[neat] = 'HeroDressed'; c.lump[neat] = .004; c.hollow[neat] = 0; c.joint[neat] = .016; c.round[neat] = .009
         c.bare[:] = lost
         if name in ('end', 'middle'): c.coat = lambda x, y, z, v: step(noise2(v, z, 1.9, 62)*.7 + noise2(v, z, .6, 63)*.3, .64, .78)*.75
         others = np.zeros(n, bool)
         for o in WALLS:
             if o != name: others |= inside(o, x, y, z, .3)
-        r = np.hypot(x, y); others |= (r < radius(z) - .5) | ((y < 8.0 - .3036*(x - .94)) & (y > .1) & (x < 20.6) & (x > 0) & (name in ('long', 'north'))); c.tone[:] = t; c.plain[:] = others | (z < FOOT - 1.05); c.d[c.plain] = 0.
+        r = np.hypot(x, y); others |= (r < radius(z) - .5) | ((y < 8.0 - .3036*(x - .94)) & (y > .1) & (x < 20.6) & (x > 0) & (name in ('long', 'north'))); c.tone[:] = t; c.plain[:] = others | (z < BARE); c.d[c.plain] = 0.
     return look
 
 
 # --- parts ------------------------------------------------------------------------------------------------------------------------------------------------
-fine = lambda z: (5, 4) if z < -2.6 else (5, 5) if z > 6 else (6, 5) if z > 4.2 else (8, 6) if -1.2 < z < 3.2 else (7, 5)
+fine = lambda z: (5, 4) if z < -2.6 else (5, 4) if z > 6 else (6, 5) if z > 4.2 else (8, 6) if -1.2 < z < 3.2 else (7, 5)
 def size(z):
-    k = int(np.clip(np.searchsorted(Z, z) - 1, 0, len(Z) - 2)); return fine(z) if z < 4.2 else (5, 4) if z > RIBS + 29*.44 else (6, 5) if UP.get(k) == 1 else (5, 4) if UP.get(k) == 2 else (6, 5)
+    k = int(np.clip(np.searchsorted(Z, z) - 1, 0, len(Z) - 2)); return fine(z) if z < 4.2 else (5, 4) if z > RIBS + 29*.44 else (5, 4) if z > 6 else (6, 5)
 def length(i, z, u):
     if z > RIBS + 29*.44: return .32, .62
-    if z > RIBS: return .24, .56
+    if z > RIBS: return .22, .46
     return (.26, .64) if z > 4 else (.30, .74)
 
 def tower_and_spur():
@@ -221,8 +226,8 @@ def old_walls():
     for i, (name, top) in enumerate(WALLS.items()):
         rng = np.random.default_rng(40 + i); lo, hi = outline(name, 0.), outline(name, 1.); path = relief.Path([(a, b) if len(a) == len(b) else (same(a, max(len(a), len(b))), same(b, max(len(a), len(b)))) for a, b in zip(lo, hi)], lambda z, t=top: np.clip(z/t, 0, 1))
         zs = np.concatenate([rows(SEA, 0, .37, 50 + i), rows(0, 3.2, .335, 53 + i)[1:], rows(3.2, top, .295, 56 + i)[1:]])
-        relief.lay(path, zs, lambda k, z, u: (.34, .84) if z > 3 else (.38, .92), wall_skin(rng, name), (), 60 + i, lambda z: (7, 5) if z < .5 else (6, 5) if z < 3.2 else (5, 5), who='old walls', mortar=MORTAR, plaster=PLASTER); relief.lid(relief.lay.top, top, PALE*.85, 'HeroPave', who='wall top')
-        relief.sweep(path, 0., path.length, [(-.03, top - .02), (.04, top - .02), (.04, top + .035), (-.25, top + .035), (-.25, top - .03)], LEAD, 'HeroIron', top, 'lead edge', closed=True)
+        relief.lay(path, zs, lambda k, z, u: (.34, .84) if z > 3 else (.38, .92), wall_skin(rng, name), (), 60 + i, lambda z: (6, 5) if z < 2.5 else (5, 4), who='old walls', mortar=MORTAR, plaster=PLASTER); relief.lid(relief.lay.top, top, PALE*.85, 'HeroPave', who='wall top')
+        relief.sweep(path, around.START, path.length - around.START, [(-.03, top - .02), (.04, top - .02), (.04, top + .035), (-.25, top + .035), (-.25, top - .03)], LEAD, 'HeroIron', top, 'lead edge', closed=True)
 
 def door():
     a, z0, z1, w = DOOR; z0, z1 = snap(z0), snap(z1 + RING) - RING; u = spot(LOW, a, 4.); r = w/2; m.warp = relief.bend(LOW); m.rng = np.random.default_rng(71)
@@ -303,8 +308,8 @@ def kufic(x0, x1, z0, z1, tone):
 def stair_line():
     """Where the stairs run: from the landing, swinging out from the wall."""
     a, z0, _, w = DOOR; z0 = snap(z0) + .0; t = radians(a); out, along = np.array([cos(t), sin(t)]), np.array([sin(t), -cos(t)]); r = radius(z0); black = (.022, .022, .024)
-    P = [out*(r + .75) - along*.80, out*(r + .75) + along*.55]; at_, d = P[1], along.copy(); path = [at_]; n = 15; c, s = cos(radians(46)), sin(radians(46)); d = np.array([d[0]*c - d[1]*s, d[0]*s + d[1]*c])
-    for i in range(n): c, s = cos(radians(4.4)), sin(radians(4.4)); d = np.array([d[0]*c - d[1]*s, d[0]*s + d[1]*c]); at_ = at_ + d*.275; path.append(at_)
+    P = [out*(r + .75) - along*.80, out*(r + .75) + along*.35]; at_, d = P[1], along.copy(); path = [at_]; n = 15; c, s = cos(radians(46)), sin(radians(46)); d = np.array([d[0]*c - d[1]*s, d[0]*s + d[1]*c])
+    for i in range(n): c, s = cos(radians(4.4)), sin(radians(4.4)); d = np.array([d[0]*c - d[1]*s, d[0]*s + d[1]*c]); at_ = at_ + d*.255; path.append(at_)
     path = np.array(path); side = np.gradient(path, axis=0); side /= np.linalg.norm(side, axis=1)[:, None]; side = np.stack([-side[:, 1], side[:, 0]], 1); return t, out, along, r, z0, n, path, side
 def stairs():
     """The black steel stairs to the door: treads on two curved cheeks, bent bars, a wooden rail."""
@@ -351,8 +356,15 @@ def ledge(p, n, wide, top, salt):
 
 ledge.done = []
 
+def plants():
+    """Small tufts of green in the joints of the round tower: most of them 5 to 12 m up and in the west and north, where the wall stays damp."""
+    rng = np.random.default_rng(71)
+    for _ in range(46):
+        a = radians(rng.choice([rng.uniform(-175, -60), rng.uniform(95, 200)])); z = float(rng.choice([rng.uniform(4.5, 12.4), rng.uniform(.3, 2.), rng.uniform(13., 26.)], p=[.62, .16, .22])); big = rng.uniform(.5, 1.25); k = int(rng.integers(9, 20)); o = np.array([cos(a), sin(a), 0.])
+        N = o + rng.normal(0, .55, (k, 3)) + [0, 0, .5]; N /= np.linalg.norm(N, axis=1)[:, None]; P = o*(radius(z) + (.06 if z > RIBS else -.005)) + [0, 0, z] + N*rng.uniform(.01, .11, k)[:, None]*big; around.leaves(P, N, rng.uniform(.018, .042, k)*big, around.GREEN[rng.integers(0, 4, k)]*rng.uniform(.8, 1.25), rng)
+
 def build(parts=None):
-    for f in (tower_and_spur, crown, old_walls, door, window, plaque, stairs, rock):
+    for f in (tower_and_spur, crown, old_walls, door, window, plaque, stairs, rock, plants, around.build):
         if not parts or f.__name__ in parts: f()
 
 def hull():
@@ -360,7 +372,7 @@ def hull():
     for z0, z1, r in ((SEA, 4., 8.3), (4., ROUND, 7.85)): m.hull_prism(arc((0, 0), r, 0, 360, 15.)[:-1], z0, z1)
     a = lower(8.25, .1); A, B = a[1][0], a[1][-1]; m.hull_prism([(5., FRONT), (15., FRONT), (15., B[1] + (B[0] - 15.)*.3036), (5., 7.0)], SEA, SPUR); m.hull_prism([(14.5, FRONT), A, B, (14.5, B[1] + (B[0] - 14.5)*.3036)], SEA, LEDGE)
     g = arc((18.6, .40), 1.92, -104, 73, 20.); m.hull_prism([(14.5, FRONT), *g, (14.5, 4.0)], LEDGE - .5, SPUR)
-    m.hull_prism([(21.2, 1.6), (21.6, 4.5), (1.0, 10.55), (.5, 6.8)], SEA, WALLS['long']); m.hull_prism([(2.0, 6.5), (2.0, 10.2), (-9.1, 13.4), (-9.5, 11.7), (-2.8, 6.4)], SEA, WALLS['north'])
+    m.hull_prism([(21.2, 1.6), (21.6, 4.5), (1.0, 10.55), (.5, 6.8)], SEA, WALLS['long']); m.hull_prism([(2.0, 6.5), (2.0, 10.2)] + [(-8.2 + 2.6*cos(radians(q)), 10.9 + 2.6*sin(radians(q))) for q in range(74, 255, 30)] + [(-2.8, 6.4)], SEA, WALLS['north'])
     run, back = bastion((15.15, 9.15), 2.3, 56., 5.2); m.hull_prism(np.concatenate(run)[::2], SEA, WALLS['middle'])
     m.hull_prism(m_hull(np.concatenate(outline('end', .3))), SEA, WALLS['end'])
     t = radians(DOOR[0]); o, l = np.array([cos(t), sin(t)]), np.array([sin(t), -cos(t)]); q = lambda a, b: tuple(o*a + l*b); m.hull_prism([q(7.5, -.9), q(9.5, -.9), q(9.5, .7), q(7.5, .7)], FOOT, 2.9); _, _, _, _, z0, n, path, side = stair_line()
@@ -369,6 +381,7 @@ def hull():
     for p, n, wide, top in ledge.done:                 # the shelf of rock, in pieces
         cut = [i for i in range(0, len(p), 14)] + [len(p) - 1]
         for i, j in zip(cut[:-1], cut[1:]): q = slice(i, j + 1); m.hull_prism(m_hull(np.concatenate([p[q] - n[q]*.6, p[q] + n[q]*np.maximum(wide[q], .05)[:, None]])), SEA, float(np.mean(top[q])) - .05)
+    around.hull()
 def m_hull(p):
     """The convex outline round points, against the clock."""
     p = sorted(set(map(tuple, np.round(p, 3)))); out = []

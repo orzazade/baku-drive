@@ -6,6 +6,28 @@ Architect Nikolai Bayev, opened on 6 July 1926. Today the railway museum, shops 
 - Right house: the photographs carry its name, the big gate carries "1926", and a marble plate by the door tells of the opening. The station of 1884 is
   `railway-station/`, 200 m on; the glass hall to the right is the 28 May station.
 
+## Round 2, 26 Dec 2026
+
+- **Stones lie flat.** Sawn blocks: joint 1.8 mm drawn in and .7 mm deep (it was 5 and 6), a hair darker than the stone (.78, was .62), blocks differ by colour, seven tones with grey and olive
+  among them, as `Sabunçu vağzalının binası (11).jpg` shows from close by. The rough pale stone had a net of puffed-up cells: its picture is new, twelve low rows with torn lying cracks, pits and
+  chisel marks, and its skin swells 9 mm instead of 30.
+- **Less yellow**, table below. Tops above 14 m are browned less than before.
+- **Ground floor beside the tower**: pale smooth facing, five lit shop windows with red granite under them, door with steps, boards; on the street side a stall. Air conditioners where the
+  photographs of 2019 and 2022 have them. All names and pictures are invented (`shops.py`; the material `HeroLit` glows a little). `street.py` hangs them, and sets the round advertising column of 2023.
+- **`ground.json`**, made by `ground.py`. The newest map and the photographs of 2022 and 2023 show no road on the south side any more: a walkers' square with four beds of clipped bushes. The kiosk
+  and the granite walls of the way down (2019) are gone too, so they are not built.
+
+Screen numbers (red, green, blue), red minus blue in brackets:
+
+| | Photograph | Before | Now | Colour in the file, linear |
+| --- | --- | --- | --- | --- |
+| Sawn stone, sun | no photograph with true colours: 163, 145, 121 (42) in 2019 under thin cloud; ROUND2.md asks for 35 to 60 | 199, 176, 151 (48) | 190, 173, 153 (37) | .450 .341 .226 (was .512 .370 .235) |
+| Sawn stone, grey light, 2023 | 178, 162, 144 (34) | 142, 132, 124 (18) | 135, 127, 120 (15) | the same |
+| Rough stone, sun | 207, 207, 201 in 2022, a very cold picture | 216, 202, 185 (31) | 209, 196, 177 (32) | .552 .480 .365 (was .640 .560 .445) |
+| Rough stone, grey light, 2023 | 189, 175, 159 (30) | 157, 150, 145 (12) | 153, 147, 140 (13) | the same |
+
+The test sky is bluer and darker in grey light than the day of 2023; the step from sawn to rough stone is the one of the photograph.
+
 ## Read this first: the outline in the list is only a third of the house
 
 | | In `first-outlines.json` | Measured |
@@ -26,7 +48,7 @@ Architect Nikolai Bayev, opened on 6 July 1926. Today the railway museum, shops 
     nice blender -b -t 4 --factory-startup --python-exit-code 1 -P check.py -- <SabunchuStation.glb> hit=<SabunchuStationHit.glb>
 
 `stones.py`: the two stones, windows, rails, mouldings. `carving.py`: the carved work. `station.py`: the house and the hull. `view.py`: pictures.
-`textures.py`: the picture of the rough stone. 1,435,876 triangles, 6 materials, 11 pictures, 56 MB; hull 276 triangles. Full build on a Linux laptop: 61 s, 1.7 GB (shade on the processor, so
+`textures.py`: the picture of the rough stone. `shops.py`: windows, boards and posters. `street.py`: what hangs on the walls and stands before them. `ground.py`: the map round it. 1,440,882 triangles, 8 materials, 13 pictures, 56.6 MB; hull 288 triangles. Full build on a Linux laptop: 53 s, 1.7 GB (shade on the processor, so
 that every build gives the same file; `quick gpu=OPTIX` is for trials only).
 
 ## Sizes
@@ -46,7 +68,9 @@ Five photographs (2013, 2016 twice, 2019, 2023) had their cameras solved togethe
 
 North end: the map has it at y 40.6, the photographs at 41.3 to 41.7. Built at 41.3.
 
-## Colours, measured
+## Colours, measured in round 1
+
+The model's numbers here are those before round 2.
 
 Middle values of the same spots on the photograph of 16 April 2019 (thin cloud) and on a picture of the model from the same eye, linear, sky and sun of the
 test scene. What counts is the tint (green and blue against red), as the light differs.
@@ -63,7 +87,7 @@ coloured one, the one of 2023 has .77 there, so the model stays between them. In
 
 ## Around it, up to 60 m
 
-All in the axes of the model. Places of small things are read from one photograph: about 1 m off is possible.
+All in the axes of the model. `ground.json` counts; this list is from the photographs of 2016 and 2019. Places of small things are read from one photograph: about 1 m off is possible.
 
 - **Ground.** It climbs to the north, about 2.7 cm on every metre: -0.4 before the big stairs, 0 at the clock tower, +0.6 at the street gate, +0.9 at the
   north end, about -0.9 at the road south of the square (y -37). The walls go down to -3, so any ground between fits.
@@ -71,7 +95,7 @@ All in the axes of the model. Places of small things are read from one photograp
   Before the museum a strip of grey pavers up to the wall.
 - **Roads.** Asphalt with dashed white lines along the south side (y -37 and beyond) and along the west side (kerb at x -61 to -65). The corner at the clock
   tower is rounded, with a zebra crossing from about (-66, 3) to (-66, -10) and a traffic light at (-63.6, 0). The square lies one kerb above the road.
-- **Way down to the underpass**: walls of dark granite, 1 m high, from (-52.5, -18) by (-48.5, -26) to (-39, -28), black fence. Black kiosk with a dome at about (-29, -19).
+- **Way down to the underpass** (2019, gone in 2022): walls of dark granite, 1 m high, from (-52.5, -18) by (-48.5, -26) to (-39, -28), black fence. Black kiosk with a dome at about (-29, -19).
 - **Lamps**: black posts with gold, two arms with round globes, at (-56.6, -25.7) and (-58.4, 4.7), more along both roads.
 - **Round advertising columns**: (-22.4, -13) and one more on the square. Statue of Cəfər Cabbarlı on a red granite base about 45 to 50 m south of the gate.
 - **Trees**: a row before the street front near x -58, at about y 8, 14 and 25, 6 to 8 m high; a plane tree at the right end of the museum, about (26, -10).
@@ -80,7 +104,7 @@ All in the axes of the model. Places of small things are read from one photograp
 
 ## Left out or guessed
 
-- Left out: shop signs and boards, air conditioners, wires, lamps on the wall, writing on the glass.
+- Left out: wires, lamps on the wall, writing on the glass.
 - **Seen on no photograph:** the walls to the yard (plain stone with rows of windows), the low hall behind the museum (its outline from the map, 6.2 m high) and
   most of the roofs (sheet metal, grey-green, light grey over the museum, as on two pictures from afar).
 - The north half of the street front and its stairs are the mirror of the south half. Trees hide it on every photograph; a picture of 1930 agrees.

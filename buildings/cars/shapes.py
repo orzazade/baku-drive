@@ -5,6 +5,7 @@ import atlas
 
 I3 = np.eye(3)
 PAINT = {'paint', 'roof', 'faded'}
+LIGHT = {'beaconred': 2, 'beaconblue': 3}       # tiles with a material of their own, so that the game can switch them
 
 
 def basis_from(ez, up=(0, 0, 1)):
@@ -35,20 +36,20 @@ class Bag:
         if np.linalg.det(self.M) < 0: F = F[:, ::-1]
         if side < 0:
             P, N, F = P * [-1, 1, 1], N * [-1, 1, 1], F[:, ::-1]
-        self.items.append((P, N, t, F, tile in PAINT, atlas.known(tile)))
+        self.items.append((P, N, t, F, LIGHT.get(tile, tile in PAINT or tile.startswith('livery ')), atlas.known(tile)))
 
     def mirror(self, since):
         for P, N, t, F, p, k in self.items[since:]:
             self.items.append((P * [-1, 1, 1], N * [-1, 1, 1], t, F[:, ::-1], p, k))
 
     def raw(self):
-        """All parts laid together, paint first; which tile each point uses goes along as a number."""
+        """All parts laid together, paint first, then fittings, then lights; which tile each point uses goes along as a number."""
         names = sorted({i[5] for i in self.items})
         out = {}
-        for g in (1, 0):
+        for g in (1, 0, *sorted({i[4] for i in self.items} - {0, 1})):
             k, Q = 0, ([], [], [], [], [])
             for P, N, t, F, p, tile in self.items:
-                if p != bool(g): continue
+                if p != g: continue
                 for l, a in zip(Q, (P, N, t, F + k, np.full(len(P), names.index(tile)))): l.append(a)
                 k += len(P)
             for key, l in zip('PNTFK', Q): out[key + str(g)] = np.concatenate(l)
@@ -120,7 +121,8 @@ class Bag:
                 self.add(P @ M.T + np.asarray(c, float), D @ M.T, F0 if s > 0 else F0[:, ::-1], tile, f, 1, q)
 
     def slab(self, tile, poly, thick, r=.003, step=.03, uv=None, z=0, fill=.05, bulge=0, back=False):
-        """A flat piece with any outline (x, y), its face at height z looking along local z."""
+        """A flat piece with any outline (x, y), its face at height z looking along local z. back: closed below; a number: closed that much
+        inside the outline and as much higher, so that the closing never peeps out beside the rim."""
         poly = np.asarray(poly, float)
         a = poly - np.roll(poly, 1, 0)
         x, y = poly.T
@@ -143,6 +145,7 @@ class Bag:
         if back:
             sub = Bag('back'); c = [0, 0]
             P = np.c_[poly, np.full(len(poly), z - thick)]
+            if back is not True: P = np.c_[(lo + hi) / 2 + (poly - (lo + hi) / 2) * (1 - 2 * back / (hi - lo)), np.full(len(poly), z - thick + back)]
             from mathutils.geometry import tessellate_polygon
             from mathutils import Vector
             T = np.array(tessellate_polygon([[Vector(p) for p in P.tolist()]]))
@@ -210,7 +213,7 @@ class Bag:
 def finish(names, raw, places):
     """Triangles, normals and places on the sheet as they go into the file."""
     out = []
-    for g in '10':
+    for g in [c for c in '1023' if 'P' + c in raw]:
         P, N, F = raw['P' + g], raw['N' + g], raw['F' + g]
         t = atlas.place(np.array([places[n] for n in names], float)[raw['K' + g]], raw['T' + g])
         P = np.round(P, 6)

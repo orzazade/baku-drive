@@ -1,4 +1,4 @@
-"""Makes textures/tile_*: the glazed tiles, drawn from code. Stone, steps, roof and glass come from ../government-house/textures.
+"""Makes textures/tile_*: the glazed tiles, drawn from code. Stone, steps and roof come from ../government-house/textures.
 blender -b --factory-startup -P textures.py"""
 import sys, os
 import numpy as np
@@ -141,5 +141,9 @@ def disc():
 col = np.ones((N, N, 3))*RED; J = np.zeros((N, N)); G = np.zeros((N, N))
 for s in (field(), strip(), red(), end(), disc(), corner('top', True), corner('low', False)): x0, y0, x1, y1 = s.at; col[y0:y1, x0:x1] = s.C; J[y0:y1, x0:x1] = s.joint; G[y0:y1, x0:x1] = s.gold
 soot = .5 + .5*np.tanh(band(N, 3, 40, 5)); fine = band(N, 200, 700, 6)
-col = col*(1 - .16*soot[..., None] + .02*fine[..., None]); rough = np.clip(.26 + .16*soot + .5*J + .02*fine, 0, 1)
+col = col*(1 - .16*soot[..., None] + .02*fine[..., None]); rough = np.clip(.42 + .16*soot + .5*J + .02*fine, 0, 1)
 pictures.save(os.path.join(here, 'textures'), 'tile_color', enc(np.clip(col, 0, 1)), 88); pictures.save(os.path.join(here, 'textures'), 'tile_orm', orm(1 - .3*J, rough, G*.55*(1 - J)), 74)
+
+# the windows: upper floors 0 to 15 dark rooms, now and then with curtains; 16 to 23 the half rounds; 24 to 31 the ground floor, frosted glass (even numbers) and dark rooms
+import darkpanes
+darkpanes.make(os.path.join(here, 'textures'), 1913, cloths=lambda k: 0 if k >= 16 else {1: 2, 4: 2, 6: 1, 9: 2, 12: 2, 14: 2}.get(k, 0), frost=range(24, 32, 2))

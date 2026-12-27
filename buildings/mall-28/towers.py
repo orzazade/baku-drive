@@ -2,9 +2,10 @@
 import numpy as np
 import shape as S
 import curtain as cw
+import lit
 from curtain import unit
 from shape import UP, LOW, Side, wall, rim, block, quad, poly
-from walls import STONE, PALE, STEEL, tone, tube, frame, glass
+from walls import STONE, PALE, STEEL, tone, tube, frame, glass, show
 from flat import grid
 
 WHITE, METAL, PLATE, BOARD = (.70, .70, .685), (.43, .44, .435), (.47, .49, .49), (.42, .47, .52)
@@ -19,14 +20,24 @@ def face(s, street):
     frame(s, (h[0] + .1, h[1] - .1, h[2] + .1, h[3] - .1), -.45, .10, .08, t=(.42, .44, .46), foot=True); a0, a1, z0, z1 = inner; rim(s, inner, -.45, -.62, 'Frame', STEEL)
     for q in ((a0, a0 + .42, z0, z1), (a1 - .42, a1, z0, z1), (a0 + .42, a1 - .42, z0, z0 + .42), (a0 + .42, a1 - .42, z1 - .42, z1)): block(s, *q, -.55, -.24, 'Frame', np.array(STEEL)*1.1, skip='')
     for q in ((a0 - .10, a0, z0 - .1, z1 + .1), (a1, a1 + .10, z0 - .1, z1 + .1), (a0, a1, z0 - .1, z0), (a0, a1, z1, z1 + .1)): block(s, *q, -.45, -.12, 'Frame', np.array(STEEL)*1.1)
-    Z = np.linspace(z0 + .42, z1 - .42, 9)
-    for p, q in zip(Z[:-1], Z[1:]): poly(s, [(a0 + .42, p + .006), (a1 - .42, p + .006), (a1 - .42, q - .006), (a0 + .42, q - .006)], -.50 + r.uniform(-.006, .006), 'White', tone(BOARD, .02))
+    Z = np.linspace(z0 + .42, z1 - .42, 9); V = lambda z: (z - Z[0])/(Z[-1] - Z[0])
+    for p, q in zip(Z[:-1], Z[1:]): show(s, a0 + .42, a1 - .42, p + .006, q - .006, -.50 + r.uniform(-.006, .006), lit.uv(lit.BOARD, 0, 1, V(p), V(q)))
+    number(s, m, 10.35, 2.3, -.47)
+    for a in (h[0] + .30, h[1] - .30): block(s, a - .05, a + .05, h[2] + .5, h[3] - .3, -.45, -.36, 'Frame', STEEL); show(s, a - .035, a + .035, h[2] + .55, h[3] - .35, -.354, lit.uv(lit.LAMP))          # lines of light down both edges
     poly(s, [(a0 + .4, z0 + .4), (a1 - .4, z0 + .4), (a1 - .4, z1 - .4), (a0 + .4, z1 - .4)], -.53, 'Dark', (.05, .05, .055))
     # doors under a glass canopy on rods
-    h = H[1]; rim(s, h, 0., -1.4, 'Stone', np.array(STONE)*.7, skip=(2,)); glass(s, h[0], h[1], .02, 2.25, -1.3, 6, kind='room', t=1.1, bar=.09); glass(s, h[0], h[1], 2.25, 2.88, -1.3, 6, kind='bare', t=.9); poly(s, [(h[0], LOW), (h[1], LOW), (h[1], .03), (h[0], .03)], -1.3, 'Dark', (.03, .03, .03)); quad([s(h[0], .0, 0), s(h[1], .0, 0), s(h[1], .0, -1.3), s(h[0], .0, -1.3)], UP, 'Roof', (.30, .29, .27))
+    h = H[1]; rim(s, h, 0., -1.4, 'Stone', np.array(STONE)*.7, skip=(2,)); glass(s, h[0], h[1], .02, 2.25, -1.3, 6, bar=.09, pic=lit.uv(lit.CAFE, 0, 1, .04, .93)); glass(s, h[0], h[1], 2.25, 2.88, -1.3, 6, kind='bare', t=.9); poly(s, [(h[0], LOW), (h[1], LOW), (h[1], .03), (h[0], .03)], -1.3, 'Dark', (.03, .03, .03)); quad([s(h[0], .0, 0), s(h[1], .0, 0), s(h[1], .0, -1.3), s(h[0], .0, -1.3)], UP, 'Roof', (.30, .29, .27))
     c0, c1, D = m - 4.9, m + 4.9, 2.7; block(s, c0, c1, 3.06, 3.10, .0, D, 'Frame', (.16, .23, .21))
     for a in np.linspace(c0 + .3, c1 - .3, 5): block(s, a - .05, a + .05, 2.86, 3.055, .0, D - .1, 'Frame', (.42, .43, .43)); cw.strip([s(a, 3.1, D - .35), s(a, 4.75, -.02)], [s.u]*2, [unit(s.n*1.6 + UP*2.3)]*2, ((-.03, .03), (-.03, .03)), tone=(.55, .56, .56))
     for d in (.9, 1.8, D - .08): block(s, c0, c1, 2.96, 3.055, d - .04, d + .04, 'Frame', (.42, .43, .43), back=True)
+
+
+def number(s, m, z, high, d):
+    """The big 28 of the house: two thin round figures, the foot of the 2 runs up to the 8. z: its middle, high: its height."""
+    k = high/2; t = np.linspace(0, 1, 15); arc = lambda x, y, r, a, b, e=1.: [(x + r*np.cos(np.radians(a + (b - a)*q)), y + r*e*np.sin(np.radians(a + (b - a)*q))) for q in t]
+    two = arc(-.62, .52, .46, 165, -35) + [(-1.12, -.93), (-.98, -1.), (-.10, -1.), (.10, -.93)]; top, foot = arc(.55, .52, .41, -90, 270), arc(.55, -.45, .55, 90, -270)
+    for j, line in enumerate((two, top, foot)):
+        p = np.array(line)*k; q = [p[0]]; [q.append(v) for v in p[1:] if np.hypot(*(v - q[-1])) > .03]; p = np.array(q); g = unit(np.gradient(p, axis=0)); P = np.stack([s(m + a, z + b, d + .004*j) for a, b in p]); e = np.stack([-s.u*c[1] + UP*c[0] for c in g]); cw.strip(P, e, np.tile(s.n, (len(P), 1)), ((-.085, .085), (-.02, .075)), mat='Frame', tone=(.030, .045, .10))
 
 
 def ring(b, d, z): x0, x1, y0, y1 = b; return np.array([(x0 - d, y0 - d, z), (x1 + d, y0 - d, z), (x1 + d, y1 + d, z), (x0 - d, y1 + d, z)])

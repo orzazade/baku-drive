@@ -5,7 +5,7 @@ import numpy as np
 here = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(os.path.dirname(here), 'kit'), here]
 import check, shape as sh
 HEIGHTS = {'all heights': (-1e9, 1e9), 'hall, over the corner block': (6.8, 8.6), 'minaret over the hall': (9., 40.)}
-LINES = {'all heights': (-10.525, 9.445, -4.52, 9.345), 'hall, over the corner block': (-10.525, 7.006, -2.481, 6.96), 'minaret over the hall': (1.52, 7.02, -1.93, 3.57)}
+LINES = {'all heights': (-10.525, 9.445, -4.52, 9.345), 'hall, over the corner block': (-10.525, 7.006, -2.481, 6.96), 'minaret over the hall': (1.601, 7.1, -2.042, 3.457)}
 def stand(*p): return [(x, y, float(sh.land(x, y)) + h) for x, y in p for h in (1.2, 1.7)]
 EYES = stand((-8.4, -8), (-6, -7.2), (-4.4, -4.6), (-3, -6.5), (0, -5.5), (2, -7), (5, -5), (8.5, -3.5), (11, 0), (12.5, 1.5), (-14, -7), (-20, -8), (-28, -9), (14, -6), (24, -5), (36, -8),
              (-9, 8), (-9, 14), (-5, 9.5), (-2.5, 7.5), (-1, 11), (-.5, 8), (3, 12), (7, 12.5), (11, 12), (-14, 12), (-16, 24), (0, 24), (12, 26), (0, 40)) \

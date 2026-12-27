@@ -5,7 +5,7 @@ import glob, hashlib, json, os, shutil, struct, sys
 root, only = os.environ["BAKU_ROOT"], os.environ.get("BAKU_ONLY", "")
 src, content = os.path.join(root, "target/city"), os.path.join(os.environ["BAKU_PROJECT"], "Content/City")
 # Counts up when the way a file goes in changes, so all files of that kind go in again.
-WAY = {"tile": 7, "kit": 5}
+WAY = {"tile": 8, "kit": 6, "sheet": 1}
 memory = os.path.join(content, "loaded.json")
 loaded = json.load(open(memory)) if os.path.exists(memory) else {}
 def mark(path, kind):

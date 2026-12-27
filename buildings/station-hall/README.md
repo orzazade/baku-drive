@@ -9,7 +9,7 @@ slim office tower on it, opened in 1977 and dressed again in white metal for the
 
 | | |
 | --- | --- |
-| Hall and tower | 175,086 triangles, 6 materials, pictures up to 2048 px, 13.7 MB |
+| Hall and tower | 180,164 triangles, 6 materials, pictures up to 2048 px, 13.7 MB |
 | Hull for cars (`StationHallHit.glb`) | 912 triangles. The rows of columns at the front and the right end stand open |
 | Build on a Linux laptop | 10 to 13 s, 0.5 GB of memory; two builds gave the same file |
 
@@ -20,6 +20,18 @@ nice blender -b -t 5 --factory-startup --python-exit-code 1 -P view.py -- /tmp/s
 ```
 
 For a trial add `quick` (no shade in the corners) or names of parts (`front`, `back`, `left`, `roof`, `signs`, `tower`).
+
+## What changed in round 2
+
+Place, turn, zero and heights are as before.
+
+- **Glass.** The windows of the tower were pale blue; now dark and even, as on every photograph (`../kit/darkpanes.py`). Shops on the ground floor are lit, with goods on shelves. Behind the long upper front lies a dim lit hall with white columns.
+- **Stone behind the columns.** It was grey, now warm sand (.69 .515 .315 in the file, red to blue 2.2, was 1.9), with half the stains.
+- **Names of shops** on the lower band, all invented: XƏZƏR MODA (blue), ÇİNAR KAFE (red), KİTAB EVİ, GÜNEŞ OPTİKA. Places and colours follow the photograph of November 2024.
+- **The ground.** The square was laid anew in autumn 2024; `ground.py` writes `ground.json`: pavement of grey, brown and dark slabs, three beds, 22 trees.
+
+What still differs: the inner side of the upper front is painted, so the columns behind it do not move when you drive past. The low white edges of the new beds and the benches are not built. The beds are good to about 3 m.
+The bed at the right end is LIKELY only: no photograph shows that side after 2024.
 
 ## Place and size
 
@@ -55,12 +67,14 @@ Linear light, 0 to 1, photograph of 2024 (a telephone, it lifts bright and deepe
 | White band towards the platforms, in shade | .14 .17 .22 | .13 .14 .17 |
 | Blue-grey plates | .25 .29 .34 | .15 .17 .23 |
 
-In the file: white metal .590 .582 .565, blue-grey plates .460 .485 .515, sawn stone .700 .545 .370, grey columns .255 .250 .240 (those on the terrace are paler, .446 .430 .398).
+In the file: white metal .590 .582 .565, blue-grey plates .460 .485 .515, sawn stone .690 .515 .315, grey columns .255 .250 .240 (those on the terrace are paler, .446 .430 .398).
 The sun stands elsewhere at the right end, so that side was not compared by numbers. The stone and the columns were set after the photographs of 2017, taken under clouds.
 
 ## Around it, up to 60 m
 
 From photographs of 2017, 2024 and 2025.
+
+(As it was in 2017; since autumn 2024 `ground.json` counts.)
 
 - **Before the front**: a pavement of small grey slabs with darker cross lines, about 12 m deep, with narrow beds in low kerbs. In the beds round clipped
   conifers on bare stems, 3 to 5 m high, one every 6 to 8 m, and small shrubs. Iron benches with curled arms stand between them. Then pale concrete paving toward the metro.
@@ -72,7 +86,7 @@ From photographs of 2017, 2024 and 2025.
 
 ## Left out or guessed
 
-- The signs of shops and brands. Only the name of the station stands on the roof, three times, as on the photographs.
+- Real brands. The name of the station stands on the roof, three times, as on the photographs.
 - The left end and the roof are seen only from far away: LIKELY, plain plates and a few windows.
 - Behind the long glass front of the upper floor one can see the inner columns in reality. Here panes are closed and painted, as the rules of the game want.
 - The tower's roof house and masts are seen only from below and from 700 m: sizes to about 1 m.

@@ -20,9 +20,14 @@ V = {
     'wall': E((40.5, -14., .4), (31., -4., 4.6), 66., (1600, 1200), GAME),
     'above': E((58., -78., 62.), (0., 0., 4.), 50., (1800, 1300), GAME),
     'above2': E((62., 88., 58.), (0., 8., 2.), 48., (1800, 1300), ((.75, .45, 45.), 12., (1, .96, .90), -1.75))}
+# from a car on the ground of the game (land.py), 1.3 m up; everything above stands on the ground of the photographs: `high=photo`
+def car(x, y, to, wide, sun=GAME, size=(1600, 1000), up=1.3): import land; return E((x, y, float(land.land(x, y)) + up), to, wide, size, sun)
+BACK_SUN, PARK_SUN = ((.55, .80, 33.), 12., (1, .97, .93), -1.75), ((-.85, .45, 33.), 12., (1, .97, .93), -1.75)
+V.update({'g_corner': car(52., -44., (14., -8., 7.), 62.), 'g_right': car(47., 6., (31., 14., 1.), 80.), 'g_rear': car(44., 66., (6., 38., -1.), 66., BACK_SUN), 'g_back': car(2., 66., (0., 43., -3.), 80., BACK_SUN),
+    'g_park': car(-62., 30., (-32., 8., 1.), 74., PARK_SUN), 'g_park2': car(-52., 44., (-32., 30., -1.), 74., PARK_SUN), 'g_front': car(-6., -58., (-8., -30., 5.), 74.), 'g_door': car(-31., -58., (-22., -36., 3.), 60.)})
 def ground(plain):
     import bpy, land
-    V, F = land.sheet(); me = bpy.data.meshes.new('land'); me.from_pydata(V.tolist(), [], F.tolist()); me.materials.append(plain('land', (.10, .10, .10), .85)); o = bpy.data.objects.new('land', me); bpy.context.scene.collection.objects.link(o)
+    V, F = land.sheet(high=land.photo if 'high=photo' in sys.argv else land.land); me = bpy.data.meshes.new('land'); me.from_pydata(V.tolist(), [], F.tolist()); me.materials.append(plain('land', (.10, .10, .10), .85)); o = bpy.data.objects.new('land', me); bpy.context.scene.collection.objects.link(o)
 
 
 if __name__ == '__main__': view.main(V, ground)

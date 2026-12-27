@@ -1,0 +1,6 @@
+{
+"areas": [
+{"kind": "plaza", "name": "pavement before the shops", "paving": "slab", "rgb": [146, 140, 130], "outline": [[40.3998409, 49.8751667], [40.4001603, 49.8748237], [40.4001403, 49.8747918], [40.3998209, 49.8751349]]}],
+"trees": [
+],
+"model": "HoneyRow"}

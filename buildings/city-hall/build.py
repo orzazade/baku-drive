@@ -14,7 +14,7 @@ if 'keep' not in opt: print('buried faces taken away:', mason.bury(), 'in', roun
 for k, j in before.items(): S[k]['J'] = j
 ao = glb.shade(S, opt.get('gpu'), quick); print('shade', round(time.time() - t0), 's')
 
-LOOK = {'HeroStone': ('stone', 1., 0.), 'HeroBrick': ('brick', 1., 0.), 'HeroRoof': ('roof', 1., 0.), 'HeroZinc': (None, .46, 0.), 'HeroStep': ('step', 1., 0.), 'HeroPane': ('pane', 1., 1.), 'HeroWood': (None, .42, 0.), 'HeroPaint': (None, .5, 0.)}
+LOOK = {'HeroStone': ('stone', 1., 0.), 'HeroBrick': ('brick', 1., 0.), 'HeroRoof': ('roof', 1., 0.), 'HeroZinc': (None, .46, 0.), 'HeroStep': ('step', 1., 0.), 'HeroPane': ('pane', 1., 1.), 'HeroWood': (None, .42, 0.), 'HeroPaint': (None, .5, 0.), 'HeroLeaf': (None, .66, 0.)}
 for k, s in S.items():
     P, N, C, a = s['V'].astype(float), s['N'], s['C'].astype(float), np.clip(ao[k], 0, 1)
     if k in ('HeroStone', 'HeroBrick', 'HeroStep', 'HeroRoof', 'HeroZinc'):
@@ -27,8 +27,9 @@ for k, s in S.items():
         left *= {'HeroStone': .84, 'HeroRoof': .66, 'HeroZinc': .74}.get(k, 1.)                                                # as grey as in the photograph, by numbers from the game's own picture
         C = mason.soiled(C, np.clip(left, .2, 1.05))
     elif k in ('HeroWood', 'HeroPaint'): C = C*(.72 + .28*a[:, None])
+    elif k == 'HeroLeaf': C = C*(.50 + .50*a[:, None])
     s['C'] = np.clip(C, 0, 1)
 mason.weld(); glb.count(S, int(opt.get('heavy', 12)))
 out = opt.get('out', os.path.join(here, 'CityHall.glb'))
-print(out, round(glb.write(out, 'CityHall', S, LOOK, os.path.join(here, 'textures'), flat=('pane',))/1e6, 1), 'MB', 'in', round(time.time() - t0), 's')
+print(out, round(glb.write(out, 'CityHall', S, LOOK, os.path.join(here, 'textures'), flat=('pane',), bare=('HeroLeaf', 'HeroPaint'))/1e6, 1), 'MB', 'in', round(time.time() - t0), 's')
 hall.hull(); glb.write_hull(out, 'CityHall')

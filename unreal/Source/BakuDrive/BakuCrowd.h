@@ -20,6 +20,9 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Baku")
 	TObjectPtr<class UInstancedStaticMeshComponent> Copies;
 
+	/** Lamps, trees, signs: solid, but only where the player is. */
+	bool bNearOnly = false;
+
 	/** Reads copies from target/city/copies.bin: 12 numbers each, in metres and degrees: x, y (north), z, turn, pitch, roll, size x y z, colour r g b. Gives how many now stand here. */
 	UFUNCTION(BlueprintCallable, Category = "Baku")
 	int32 Fill(const FString& File, int64 First, int32 Count);

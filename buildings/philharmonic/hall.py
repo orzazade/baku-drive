@@ -7,11 +7,14 @@ from mason import window, boxes, box, flat, rib, tube, at, rect, arch, disc, lin
 from carve import arc, plate, edge, relief, stroke, leaf, ribbon, curl, balls, capital, dish, dome, fruit
 from painted import roses, wave, side, turned, rust, string, cornice, skin, deck, body, cut, ellipse, dentils, rail, pier, lattice, scales, gore, roof, swag, rosette, urn, bowl, ionic
 from letters import writing
+_rail = rail
+def rail(*a, **k): k['n'] = min(k.get('n', 8), 7); return _rail(*a, **k)          # seven sides are enough for balusters and keep the file under 60 MB
 
 dice = np.random.default_rng(1912)
-Y, W = np.array([.73, .435, .10]), lin('dad8d0'); p.YELLOW, p.WHITE = Y, W; m.TRIM = W; m.MORTAR = W*.5; m.TONES[:] = [W*k for k in (1, .985, 1.01, .97, 1.02)]
-GOLD, SCALE, BROWN, RED, IRON, STONE = lin('d0a030'), lin('a98a34'), lin('4c251a'), lin('4a211c'), lin('201e1c'), lin('b9b2a2')
-PIPE = lin('9a7434'); LIFT, FOOT = .35, -6.9
+Y, W = np.array([.635, .434, .172]), lin('d9d6cc'); p.YELLOW, p.WHITE = Y, W; m.TRIM = W; m.MORTAR = W*.5; m.TONES[:] = [W*k for k in (1, .985, 1.01, .97, 1.02)]
+GOLD, SCALE, BROWN, RED, IRON, STONE = lin('c39a3c'), lin('978968'), lin('4c251a'), lin('4a211c'), lin('201e1c'), lin('b9b2a2')
+OLD = lin('9a8450')          # scales that kept a little more of their gold: apse, bay, galleries
+PIPE = lin('a08a5c'); LIFT, FOOT = .35, -6.9
 X0 = 2.1                                    # the middle of hall, towers and dome
 RY, RA, RB = -15.3, 13.8, 10.5              # ground floor ring: middle, half axes of the wall
 DY, DA, DB = -13.8, 13.86, 8.8              # upper oval of the hall
@@ -21,8 +24,9 @@ def right(y): return 31.75 - .03*(y + 11.47)       # Niyazi street does not run 
 def left(y): return -30.9 + .039*(y + 11.47)       # nor does the park side
 
 # profile of the ground floor, foot to ledge
-def low(rusty=True, start=-3.):
-    w = [(0, FOOT, Y)] + (rust(start, 1.25) if rusty else [(0, 1.25, Y)]) + string(1.25, .27, .09) + (rust(1.53, 5.25) if rusty else [(0, 1.54, Y)]) + string(5.25, .36, .15) + [(0, 5.62, Y)] + LEDGES; return w
+COURSE = .386364                            # one course of the lines in the plaster; twenty of them from the white band down into the ground
+def low(rusty=True, start=1.25 - 20*COURSE):
+    w = [(0, FOOT, Y)] + (rust(start, 1.25, COURSE) if rusty else [(0, 1.25, Y)]) + string(1.25, .27, .09) + (rust(1.53, 5.25) if rusty else [(0, 1.54, Y)]) + string(5.25, .36, .15) + [(0, 5.62, Y)] + LEDGES; return w
 LEDGES = [(0, 5.98, W), (.05, 5.98, W), (.05, 6.04, W), (.10, 6.10, W), (.12, 6.18, W), (.27, 6.21, W), (.27, 6.31, W), (.36, 6.38, W), (.38, 6.44, W*.62), (0, LEDGE, W*.62)]
 def upper(top, z0=LEDGE, s=11.1, k=11.7, high=.68, out=.40, cap=True):
     """Upper walls: yellow, a white band, a cornice, a breastwork with a white cap."""
@@ -124,12 +128,12 @@ def ground():
             elif k == 'garden': h += loggia(l)
             elif k == 'porch':
                 for q in range(3): u = l*(q + .5)/3; h.append(arched_door(u, 1.12, .12, 3.75))
-                ionic([l*q/3 + .28*(q == 0) - .28*(q == 3) for q in range(4)], .34, .38, 5.24, .27, tone=W); box(0, l, .30, .95, -1.5, .38, tone=RED, mat='HeroStep')
+                ionic([l*q/3 + .28*(q == 0) - .28*(q == 3) for q in range(4)], .34, .38, 5.24, .27, tone=W); box(0, l, .30, .95, -4.6, .38, tone=RED, mat='HeroStep')
             elif k == 'frontL': h.append(archwin(l*.5, .9, 1.6, 3.5))
             elif k == 'apse' and j in (1, 2, 3) or k == 'apse' and j in (0, 4): niche(l/2, 1.02 if j == 2 else .82, 3.05, 4.55, h)
     plain = [i for i, k in enumerate(names) if k in ('street', 'park', 'pair', 'porch', 'garden')]; rest = [i for i in range(n) if i not in plain]; half = [i for i in plain if names[i] in ('street', 'park')]
-    skin(P, low(), H, True, only=rest, drips=RAIN); skin(P, low(False), H, True, only=[i for i in plain if i not in half], drips=RAIN)
-    r = [(0, FOOT, Y)] + rust(-3., 1.25) + string(1.25, .27, .09) + [(0, 1.54, Y)] + string(5.25, .36, .15) + [(0, 5.62, Y)] + LEDGES; skin(P, r, H, True, only=half, drips=RAIN)
+    skin(P, low(), H, True, only=rest, drips=RAIN, step=1.25); skin(P, low(False), H, True, only=[i for i in plain if i not in half], drips=RAIN, step=1.25)
+    r = [(0, FOOT, Y)] + rust(1.25 - 20*COURSE, 1.25, COURSE) + string(1.25, .27, .09) + [(0, 1.54, Y)] + string(5.25, .36, .15) + [(0, 5.62, Y)] + LEDGES; skin(P, r, H, True, only=half, drips=RAIN, step=1.25)
     deck(P, LEDGE - .001, STONE*.8, step=2.5); ringband(); beam([(21.75, 9.3), (-19.5, 9.3)], .60, OVER, 5.235); beam([(-20.55, -18.1), (X0 - 13.0, -18.1)], .60, OVER, 5.226, top=.02, drips=[(LEDGE - .3, .20, .7)])
     for i, k in enumerate(names):                    # little lamps under the ledge of the street wall
         if k in ('street', 'park'):
@@ -256,8 +260,8 @@ def attic():
         scales(S, (.42, .34), SCALE)
     # the apse
     w = [-90, -54, -18, 18, 54, 90]; ap = lambda o: np.array([(X0 + (3.6 + o)*sin(np.radians(a)), -26.0 - (2.6 + o)*cos(np.radians(a))) for a in w]); skin(ap(-.02), [(0, 6.3, Y), (0, 7.42, W)] + string(7.42, .34, .16)); deck(ap(0), 7.74, SCALE*.6)
-    A = [(3.72, 7.74), (3.45, 8.2), (2.95, 8.62), (2.35, 8.92)]; prof = [(a/3.72, z) for a, z in A]; roof(X0, -26.0, 3.72, 2.72, w, prof, (.34, .27), GOLD*.8, ribs=.045, rib_tone=GOLD*.7)
-    g = GOLD*.6; P = ellipse(X0, -26., 2.42, 1.80, w); skin(P, [(0, 8.7, g), (0, 8.92, g), (.10, 8.98, g), (.10, 9.06, g*.8), (-.12, 9.10, g)], mat='HeroRoof'); roof(X0, -26., 2.42, 1.80, w, [(1., 9.09), (.46, 9.42)], (.34, .27), GOLD*.7, ribs=.03, rib_tone=g); P = ellipse(X0, -26., 1.12, .85, w); skin(P, [(0, 9.3, g), (0, 9.60, g), (.10, 9.66, g), (.10, 9.74, g*.8), (0, 9.78, g)], mat='HeroRoof'); deck(P, 9.775, g, 'HeroRoof')
+    A = [(3.72, 7.74), (3.45, 8.2), (2.95, 8.62), (2.35, 8.92)]; prof = [(a/3.72, z) for a, z in A]; roof(X0, -26.0, 3.72, 2.72, w, prof, (.34, .27), OLD, ribs=.045, rib_tone=GOLD*.7)
+    g = GOLD*.6; P = ellipse(X0, -26., 2.42, 1.80, w); skin(P, [(0, 8.7, g), (0, 8.92, g), (.10, 8.98, g), (.10, 9.06, g*.8), (-.12, 9.10, g)], mat='HeroRoof'); roof(X0, -26., 2.42, 1.80, w, [(1., 9.09), (.46, 9.42)], (.34, .27), OLD, ribs=.03, rib_tone=g); P = ellipse(X0, -26., 1.12, .85, w); skin(P, [(0, 9.3, g), (0, 9.60, g), (.10, 9.66, g), (.10, 9.74, g*.8), (0, 9.78, g)], mat='HeroRoof'); deck(P, 9.775, g, 'HeroRoof')
 
 def columns(us, d, z0, z1, r):
     """Smooth white columns with leafy heads."""
@@ -437,13 +441,13 @@ def wing(s):
         for u0, u1 in ((0, l/2), (l/2, l)):
             def S(u, v, u0=u0, u1=u1):
                 o_, U, D = m.here[-1]; k = np.stack([u0 + (u1 - u0)*u, 1.06 - v*(depth + 1.30), 11.80 + 1.25*v], 1); n = np.array([0, 1.25, depth + 1.30]); n = n/np.linalg.norm(n); return k, np.tile(n, (len(k), 1))
-            scales(S, (.45, .40), GOLD*.75)
+            scales(S, (.55, .50), OLD)
         m.put('HeroRoof', [(x, d, z) for x in (-.008, l + .008) for d, z in ((1.06, 11.80), (-depth - .24, 13.05), (-depth - .24, 11.712), (1.06, 11.712))], [(-1, 0, 0)]*4 + [(1, 0, 0)]*4, [[0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7]], np.zeros((8, 2)), GOLD*.5); m.put('HeroRoof', [(-.008, 1.06, 11.712), (l + .008, 1.06, 11.712), (l + .008, 1.06, 11.8), (-.008, 1.06, 11.8), (-.008, -depth - .24, 11.712), (l + .008, -depth - .24, 11.712), (l + .008, -depth - .24, 13.05), (-.008, -depth - .24, 13.05), (-.008, 1.06, 11.712), (l + .008, 1.06, 11.712), (l + .008, -depth - .24, 11.712), (-.008, -depth - .24, 11.712)], [(0, 1, 0)]*4 + [(0, -1, 0)]*4 + [(0, 0, -1)]*4, m.quads(3), np.zeros((12, 2)), GOLD*.5)
     # the link to the hall
     a, b = (X0 + 16.6, inn + .3) if s > 0 else (inn - .3, X0 - 16.6); Q = [(a, -10.6), (b, -10.6), (b, .207), (a, .207)]
     with side(Q[0], Q[1]): u = (b - a)/2; h = [archwin(u + .3*s, .80, 6.9, 9.72, cols=(1/3, 2/3), bars=(.35, .75), imposts=.35)]; [rosette(u + .3*s + e*1.05, 10.72, .17, 0) for e in (-1, 1)]
     with side(Q[2], Q[3]): h2 = [archwin(u, .80, 6.62, 9.72, cols=(1/3, 2/3), bars=(.35, .75), imposts=.35)]
-    r = [k for k in upper(12.6, s=11.12, k=11.92, cap=False) if k[1] < 12.58] + [(0, 12.6, W*.6)]; skin(Q, r, {0: h, 2: h2}, True); deck(Q, 12.595, STONE*.7); dentils(Q, .05, .125, 12.08, 12.22, .10, .20, True)
+    r = [k for k in upper(12.6, s=11.12, k=11.92, cap=False) if k[1] < 12.58] + [(0, 12.6, W*.6)]; skin(Q, r, {0: h, 2: h2}, True); deck(Q, 12.5995, STONE*.7); dentils(Q, .05, .125, 12.08, 12.22, .10, .20, True)
     # what is only on one side
     if s > 0:
         with at(0, 0):
@@ -474,7 +478,7 @@ def bay():
         def S(u, v, a=a, b=b):
             q = np.array(prof); l = np.r_[0, np.cumsum(np.hypot(np.diff(q[:, 0])*2.9, np.diff(q[:, 1])))]; l /= l[-1]; f = lambda v: (c_ + (a + (b - a)*u[:, None] - c_)*np.interp(v, l, q[:, 0])[:, None], np.interp(v, l, q[:, 1])); u, v = np.asarray(u, float), np.asarray(v, float)
             (X, z), (X1, z1), (X2, z2) = f(v), f(np.minimum(v + .01, 1)), f(np.maximum(v - .01, 0)); g = np.cross(np.tile([b[0] - a[0], -(b[1] - a[1]), 0], (len(u), 1)), np.stack([X1[:, 0] - X2[:, 0], -(X1[:, 1] - X2[:, 1]), z1 - z2], 1)); g /= np.linalg.norm(g, axis=1)[:, None]; g = np.where(g[:, 2:] < 0, -g, g); return np.stack([X[:, 0], -X[:, 1], z], 1), g
-        scales(S, (.34, .27), GOLD*.8)
+        scales(S, (.34, .27), OLD)
     for a in A: tube([(*(c_ + (a - c_)*r)*[1, -1], z) for r, z in prof], .045, 6, 'HeroRoof', GOLD*.7)
     B = c_ + (A - c_)*.52; B = np.concatenate([B, [[29., -10.4], [24.7, -10.4]]]); g = GOLD*.6; skin(B, [(0, 13.2, g), (0, 13.5, g), (.09, 13.56, g), (.09, 13.64, g*.8), (0, 13.68, g)], None, True, mat='HeroRoof'); deck(B, 13.675, g, 'HeroRoof'); D = c_ + (B - c_)*.55; skin(D, [(0, 13.6, g), (0, 13.86, g), (.07, 13.90, g), (0, 13.96, g)], None, True, mat='HeroRoof'); deck(D, 13.955, g, 'HeroRoof')
 
@@ -485,7 +489,7 @@ def octagon(r, x=PX, y=PY): return [(x + r*cos(pi/8 + i*pi/4 - pi/2 - pi/4), y +
 def pavilion():
     """Eight sides: carved doors, oval windows in curled frames, trellis, a frieze of garlands, a roof of golden scales with a lantern."""
     z = .10
-    for i, r in enumerate((5.75, 5.42, 5.09)): t = -.20 + .15*i - .15*0; Q = octagon(r); skin(Q, [(0, -3.4 if i == 0 else t - .16, RED), (0, t - .03, RED), (.03, t - .02, RED), (.03, t - .001, RED), (0, t, RED)], None, True, mat='HeroStep'); deck(Q, t - .0005, RED, 'HeroStep')
+    for i, r in enumerate((6.41, 6.08, 5.75, 5.42, 5.09)): t = -.50 + .15*i; Q = octagon(r); skin(Q, [(0, -3.4 if i == 0 else t - .16, RED), (0, t - .03, RED), (.03, t - .02, RED), (.03, t - .001, RED), (0, t, RED)], None, True, mat='HeroStep'); deck(Q, t - .0005, RED, 'HeroStep')
     m.warp = small
     try: _pavilion()
     finally: m.warp = None
@@ -502,7 +506,7 @@ def _pavilion():
             q = rect(g, 1.72, z - .3, dz); h = [m.grow(q, .10)]; edge([(g + .86, z - .02), (g + .86, dz), (g - .86, dz), (g - .86, z - .02)], [(0, -.30), (0, .05), (.04, .08), (.10, .08), (.13, .11), (.17, .11), (.17, -.05)], 0, tone=W, shut=False); doors(g, 1.72, z, dz - .01)
             o = [(g + .50*cos(a), 3.52 + .33*sin(a)) for a in np.linspace(0, tau, 29)[:-1]]; edge(o, [(0, -.25), (0, .05), (.03, .07), (.06, .07), (.06, -.05)], 0, tone=W); h.append(m.grow(o, .03)); window(m.grow(o, .02), -.12, cols=(), bars=(), frame=.05, wood=BROWN)
             rib([(g + .24*cos(a), 3.52 + .15*sin(a)) for a in np.linspace(0, tau, 19)[:-1]], .03, -.19, .05, 'HeroWood', BROWN, closed=True); [rib([(g + .24*cos(a), 3.52 + .15*sin(a)), (g + .48*cos(a), 3.52 + .31*sin(a))], .03, -.19, .045, 'HeroWood', BROWN) for a in np.arange(8)*pi/4 + pi/8]
-            relief(g - .84, g + .84, 2.98 + .03, 4.08, lambda P: rococo(P, g, 3.52), .001, .075, .014, tone=W)
+            relief(g - .84, g + .84, 2.98 + .03, 4.08, lambda P: rococo(P, g, 3.52), .001, .075, .018, tone=W)
             for s in (-1, 1):                                    # trellis between white strips
                 a, b = sorted((g + s*1.12, g + s*(l/2 - .03))); box(*sorted((g + s*1.02, g + s*1.14)), -.05, .075, z - .02, zt, tone=W); f = rect((a + b)/2, b - a, z + .12, zt - .02); lattice(f, .128, .036, .003, .040, Y*1.04, slope=1.15); box(a - .01, b + .01, -.05, .07, z - .02, z + .15, tone=W); box(a, b, -.05, .07, zt - .05, zt, tone=W)
             box(g - 1.03, g + 1.03, -.05, .05, dz + .14, dz + .22, tone=W); H[i] = h
@@ -510,7 +514,7 @@ def _pavilion():
     r = [(0, -.2, Y), (0, zt, W), (.06, zt + .01, W), (.06, zt + .20, W), (.10, zt + .22, W), (.10, zt + .34, W), (.40, zt + .38, W), (.40, zt + .48, W), (.48, zt + .55, W), (.52, zt + .64, W*.62), (0, zt + .74, W), (0, zt + .80, Y), (0, 5.72, W), (.04, 5.73, W), (.04, 5.80, W), (.16, 5.88, W), (.26, 5.94, W), (.26, 6.02, W*.7), (0, 6.08, W)]
     skin(P, r, H, True, drips=[(zt, .10, .5)]); dentils(P, .05, .27, zt + .26, zt + .365, .10, .42, True); deck(P, 6.07, SCALE*.6)
     for i in range(8):
-        with side(P[i], P[(i + 1) % 8]): lights(l/2 - .6, l/2 + .6, .30, zt + .72, W); relief(.05, l - .05, zt + .84, 5.70, lambda Q: garlands(Q, l), .002, .085, .015, tone=W)
+        with side(P[i], P[(i + 1) % 8]): lights(l/2 - .6, l/2 + .6, .30, zt + .72, W); relief(.05, l - .05, zt + .84, 5.70, lambda Q: garlands(Q, l), .002, .085, .019, tone=W)
     A = [22.5 + 45*i for i in range(9)]; roof(PX, PY, 4.42, 4.42, A, [(.99, 5.98), (.93, 6.42), (.80, 6.86), (.64, 7.24), (.50, 7.46)], (.36, .28), SCALE*1.05, ribs=.05, rib_tone=GOLD*.7); g_ = GOLD*.65
     o = octagon(2.36); skin(o, [(0, 7.2, g_), (0, 7.42, g_), (.09, 7.48, g_), (.09, 7.56, g_*.8), (0, 7.60, g_)], None, True, mat='HeroRoof'); roof(PX, PY, 2.36, 2.36, A, [(1., 7.59), (.62, 7.86), (.50, 8.16)], (.36, .28), SCALE, ribs=.035, rib_tone=g_)
     with at(PX, PY):
@@ -546,7 +550,7 @@ def doors(u, w, z0, z1):
 
 def gallery():
     """The low house that links the pavilion with the hall: the wall with the name, and to the inside a row of arched windows between columns."""
-    P = [(left(-36.4), -36.4), (-20.6, -36.4), (-20.6, -18.), (left(-18.) - .02, -18.)]; r = [(0, FOOT, Y)] + rust(-.6, 3.95, .335) + string(3.95, .34, .12) + [(0, 4.30, Y), (0, 4.78, W)] + cornice(4.78, .46, .30); H = {}
+    P = [(left(-36.4), -36.4), (-20.6, -36.4), (-20.6, -18.), (left(-18.) - .02, -18.)]; r = [(0, FOOT, Y)] + rust(-3.2, 3.95, .325) + string(3.95, .34, .12) + [(0, 4.30, Y), (0, 4.78, W)] + cornice(4.78, .46, .30); H = {}
     with side(P[1], P[2]):
         l = 18.4; H[1] = [archwin(5.6 + 2.9*i, .95, .55, 2.75, imposts=.22) for i in range(4)]; ionic([4.15 + 2.9*i for i in range(5)], .20, .20, 3.95, .19, tone=W); [box(4.15 + 2.9*i - .30, 4.15 + 2.9*i + .30, -.05, .50, -3.4, .22, tone=W) for i in range(5)]
     with side(P[3], P[0]):
@@ -576,6 +580,7 @@ def garden():
         a, e = P[i], P[(i + 1) % n]; l = np.hypot(*(e - a))
         with side(a, e):
             if k == 'corner': H[i] = [blindgate(l*.40, 1.22)]
+            elif k == 'corner2': H[i] = [blindgate(l/2, .80, .22)]
             elif k == 'arch': H[i] = [bigarch(l/2, 1.22 if l > 2.9 else 1.0)]
             elif k == 'round': H[i] = [roundwin(l/2, -2.66, .40)]
             elif k == 'door': H[i] = [roundwin(l/2, -2.66, .40)] + [sidedoor(l/2, 1.35, -5.75, -3.75)]
@@ -584,10 +589,10 @@ def garden():
                 elif 'arch' in (k, names[i - 1]): doric(0.)
                 if names[(i + 1) % n] == 'ret' and k == 'arch': doric(l - .34)
     with side(ST[1], ST[2]): hs[1] = [plainwin(u, .85, -1.65, -.62, bars=(.5,), tone=W*.72, kind=None) for u in (4.4, 6.9, 9.1, 11.3)]; [wedges(u, .85, -.62) for u in (4.4, 6.9, 9.1, 11.3)]
-    with side(ST[3], ST[4]): hs[3] = [tallarch(4.2, .56, -2.25, -1.1), tallarch(6.25, .56, -4.0, -1.1, True), tallarch(8.2, .56, -2.25, -1.1)]
-    skin(ST, streetr, hs, drips=[(.05, .18, .8)], caps=True); skin([(el, 40.8), (el - .1, 13.), (el + 3., 13.)], streetr, drips=[(.05, .18, .8)], caps=True); skin(E, ENT, None, True, only=[i for i in range(len(E)) if over[i] != 'inner'])
+    with side(ST[3], ST[4]): hs[3] = [tallarch(4.2, .56, -2.25, -1.1), tallarch(6.25, .56, -6.3, -1.1, True), tallarch(8.2, .56, -2.25, -1.1)]
+    skin(ST, streetr, hs, drips=[(.05, .18, .8)], caps=True); yard.parkwall(el, streetr); skin(E, ENT, None, True, only=[i for i in range(len(E)) if over[i] != 'inner'])
     top = [(0, -2.09, Y), (-.08, -2.08, Y), (-.08, FLOOR + .1, Y)]; g = [(0, -9., Y)] + rust(-7.4, -3.52, .39) + string(-3.52, .38, .12) + rust(-3.13, -2.12, .34) + top; pl = [(0, -9., Y), (0, -3.52, W)] + string(-3.52, .38, .12) + [(0, -3.12, Y)] + top
-    skin(P, g, H, True, only=[i for i in range(n) if names[i] in ('pier', 'corner', 'door', 'ret')], drips=[(-2.1, .16, .8)]); skin(P, pl, H, True, only=[i for i in range(n) if names[i] in ('arch', 'round')], drips=[(-2.1, .16, .8)])
+    skin(P, g, H, True, only=[i for i in range(n) if names[i] in ('pier', 'corner', 'corner2', 'door', 'ret')], drips=[(-2.1, .16, .8)]); skin(P, pl, H, True, only=[i for i in range(n) if names[i] in ('arch', 'round')], drips=[(-2.1, .16, .8)])
     deck(E, -2.1, W, up=False); deck(ST[:4] + [(f(38.6, -.2), 38.6)] + [tuple(q) for q, k in zip(E, over) if k != 'inner'][1:] + [(el, 40.6), (el - .1, 13.)], top_, STONE, step=1.8); frieze(E, over); parapet(ST); shell()
 
 BACK = .36
@@ -610,7 +615,7 @@ def rear_outline():
         return x
     x = group(R, YB, [('pier', 1.15), ('round', 1.35), ('arch', 3.0), ('round', 1.35), ('pier', 3.0), ('round', 1.35), ('arch', 3.0), ('arch', 3.0), ('pier', .9)]); w = x - 5.75; add('door', x, YB); add('step2', 5.75, YB); L[-1] = ('pier', L[-1][1])
     x = group(5.75, YB + .95, [('pier', .75), ('arch', 3.1), ('round', 1.7), ('arch', 3.1), ('arch', 3.1), ('round', 1.7), ('arch', 3.1), ('pier', .75)]); add('pier', x, YB + .95); x = group(x, YB, [('pier', 1.4), ('arch', 3.0), ('round', 1.4), ('arch', 3.0), ('round', 1.4), ('arch', 3.0)]); add('pier', x, YB)
-    e = left(YB) - .10; add('pier', e, YB); add('pier', e, 40.6); add('inner', e + 1.4, 40.6); return np.array([q for _, q in L], float), [k for k, _ in L]
+    e = left(YB) - .10; add('corner2', e, YB); add('pier', e, 40.6); add('inner', e + 1.4, 40.6); return np.array([q for _, q in L], float), [k for k, _ in L]
 
 def frieze(P, names):
     """Grooved blocks in the white band of the garden storey, small blocks under its cornice, and the Doric columns."""
@@ -632,12 +637,12 @@ def bigarch(u, r):
     edge(q, [(0, -.38), (0, .012), (.03, .012), (.03, -.05)], 0, tone=W); edge([(u + r, s), *map(tuple, arc((u, s), r, 0, 180, 20)[1:-1]), (u - r, s)], [(-.006, -.05), (-.006, .03), (.03, .06), (.12, .06), (.14, .09), (.21, .09), (.21, -.05)], 0, tone=W, shut=False); return m.grow(q, .016)
 
 def tallarch(u, r, z0, s, door=False):
-    q = arch(u, r, z0, s, 14); sash(q, -.2, cols=(.5,), bars=(.3, .55, .75) if door else (.62,), wood=RED*.8); wedges(u, 2*r, s + r); 
+    q = arch(u, r, z0, s, 14); sash(q, -.2, cols=(.5,), bars=(.24, .46, .62, .80) if door else (.62,), wood=RED*.8); wedges(u, 2*r, s + r); 
     if not door: box(u - r - .09, u + r + .09, -.12, .10, z0 - .08, z0 + .01, tone=W)
     return trim_(q, .10, .34, W*.75)
 
-def blindgate(u, r):
-    s = -3.15; q = arch(u, r, -8.9, s, 20); flat(m.grow(q, .03), -.10, tone=W*.97); edge(q, [(0, -.14), (0, .012), (.03, .012), (.03, -.05)], 0, tone=W); edge([(u + r, s), *map(tuple, arc((u, s), r, 0, 180, 20)[1:-1]), (u - r, s)], [(-.006, -.05), (-.006, .03), (.04, .06), (.16, .06), (.18, .09), (.26, .09), (.26, -.05)], 0, tone=W, shut=False); [skin_box(*sorted((u + g*(r - .01), u + g*(r + .5))), -3.48, -3.14, .13) for g in (-1, 1)]; return m.grow(q, .016)
+def blindgate(u, r, reach=.5):
+    s = -3.15; q = arch(u, r, -8.9, s, 20); flat(m.grow(q, .03), -.10, tone=W*.97); edge(q, [(0, -.14), (0, .012), (.03, .012), (.03, -.05)], 0, tone=W); edge([(u + r, s), *map(tuple, arc((u, s), r, 0, 180, 20)[1:-1]), (u - r, s)], [(-.006, -.05), (-.006, .03), (.04, .06), (.16, .06), (.18, .09), (.26, .09), (.26, -.05)], 0, tone=W, shut=False); [skin_box(*sorted((u + g*(r - .01), u + g*(r + reach))), -3.48, -3.14, .13) for g in (-1, 1)]; return m.grow(q, .016)
 
 def roundwin(u, z, r):
     q = disc(u, z, r, 22); edge(q, [(0, -.30), (0, .05), (.04, .07), (.10, .07), (.13, .10), (.17, .10), (.17, -.05)], 0, tone=W); window(m.grow(q, .02), -.16, cols=(.5,), bars=(.5,), frame=.05, wood=BROWN); return m.grow(q, .06)
@@ -698,11 +703,12 @@ def shell():
         for t0, t1 in ((2, 90), (90, 178)):
             def S(u, v, t0=t0, t1=t1):
                 t = np.radians(t0 + (t1 - t0)*v if t0 < 90 else t1 - (t1 - t0)*v); dd = -.35 - 9.7*u; g = np.sqrt(1 - (.97*u)**2.4); X = np.stack([(R + .62)*g*np.cos(t), dd, foot + (hz + .62)*g*np.sin(t)], 1); N = np.stack([np.cos(t)/(R + .6), 0*t + .02, np.sin(t)/(hz + .6)], 1); return X, N/np.linalg.norm(N, axis=1)[:, None]
-            scales(S, (.50, .42), GOLD*.55, under=19)
+            scales(S, (.50, .42), SCALE*1.1, under=19)
         box(-R + .0, R, -8.6, -.12, z0 - .3, z0 + .62, mat='HeroWood', tone=lin('6a5238')); box(-w + .02, w - .02, -.16, .10, z0 - .3, z0 + .66, tone=Y)
     e = left(33) + .6; Q = [(e, y0 + .1), (x - .3, y0 + .1), (x - .3, y1 - .1), (e, y1 - .1)]; T = 4.35; H = {}
     r = [(0, FLOOR, Y), (0, 3.35, W), (.05, 3.36, W), (.05, 3.5, W), (0, 3.52, Y), (0, 3.72, W)] + cornice(3.72, .50, .34) + [(0, T - .12, Y), (0, T, W)]
-    for a, b in ((Q[0], Q[1]), (Q[2], Q[3]), ((e - .012, y1 - .09), (e - .012, y0 + .09))): skin([a, b], r, caps=True)
+    for a, b in ((Q[0], Q[1]), (Q[2], Q[3])): skin([a, b], r, caps=True)
+    yard.stagehouse((e - .012, y1 - .09), (e - .012, y0 + .09), r)
     half = [(q, R*g*sqrt(max(0, 1 - ((T - foot)/(hz*g))**2)) + .26) for q in (1.2, 2.4, 3.6, 4.8, 6., 7., 7.6) for g in [np.interp(q - .3, -D[:], f)]]      # where the vault goes through the flat roof beside it
     back_ = [(e, y0 + .1), (x - 1.2, y0 + .1), *[(x - q, yc - b) for q, b in half], (x - 8.4, yc - .4), (x - 8.4, yc + .4), *[(x - q, yc + b) for q, b in half[::-1]], (x - 1.2, y1 - .1), (e, y1 - .1)]; deck([(q[0] - .012*(q[0] == e), q[1]) for q in back_], T - .002, STONE*.7)
     for a, b in ((Q[0], Q[1]), (Q[2], Q[3])):
@@ -714,7 +720,8 @@ def shell():
 
 
 # --- all together ------------------------------------------------------------------------------------------------------------------------------------------------------
-PARTS = dict(ground=ground, drum=drum, dome=dome_, attic=attic, towers=lambda: (tower(1), tower(-1)), back=back, wings=lambda: (wing(1), wing(-1)), pavilion=pavilion, gallery=gallery, garden=garden)
+import yard
+PARTS = dict(yard=yard.build, ground=ground, drum=drum, dome=dome_, attic=attic, towers=lambda: (tower(1), tower(-1)), back=back, wings=lambda: (wing(1), wing(-1)), pavilion=pavilion, gallery=gallery, garden=garden)
 def build(parts=None):
     with at(0, 0, 0, LIFT):
         for k, f in PARTS.items():
@@ -735,9 +742,10 @@ def hull():
     for f, a, b, y in ((right, 21.75, 23.3, 14.8), (left, -19.5, -21.2, 14.2)):
         for y0, y1, xi, z in ((-11.4, -6., a, 14.6), (-6.5, 10.4, b, 12.4), (10.2, y, a, 14.6)): H([(xi, y0), (f(y0), y0), (f(y1), y1), (xi, y1)], LEDGE - .5, z)
     B(X0 + 16., 22.5, -10.7, .2, LEDGE - .5, 12.6); B(-20.2, X0 - 16., -10.7, .2, LEDGE - .5, 12.6); [B(x - .9, x + .9, -11.25, -9.45, 14., 17.1) for x in (22.75, right(-10.9) - .97)]
-    H([(left(-36.4), -36.4), (-20.6, -36.4), (-20.6, -18.), (left(-18.), -18.)], F, 5.0); H([(left(-36.4) - .28, -36.7), (-20.2, -36.7), (-20.2, -18.), (left(-18.) - .28, -18.)], 4.4, 5.24); H(octagon(5.75), -3.4, .1); H(octagon(4.0), -.4, 5.8); H(octagon(3.2), 5.2, 7.2); H(octagon(1.2), 6.8, 8.8)
+    H([(left(-36.4), -36.4), (-20.6, -36.4), (-20.6, -18.), (left(-18.), -18.)], F, 5.0); H([(left(-36.4) - .28, -36.7), (-20.2, -36.7), (-20.2, -18.), (left(-18.) - .28, -18.)], 4.4, 5.24); H(octagon(6.41), -3.4, -.35); H(octagon(5.75), -3.4, .1); H(octagon(4.0), -.4, 5.8); H(octagon(3.2), 5.2, 7.2); H(octagon(1.2), 6.8, 8.8)
     e, R = left(YB), right(YB); H([(e, 13.), (right(13.) - .3, 13.), (right(38.6) - .2, 38.6), (R, 38.6), (R, YB), (e, YB)], -8.8, FLOOR + .19); B(-11.55, 5.75, YB - 1., YB + .95, -8.8, FLOOR + .19)
     H([(right(15.) - .85, 15.), (right(15.) - .35, 15.), (right(38.6) - .2, 38.6), (right(38.6) - .7, 38.6)], 0., 1.5); B(R - .55, R, 38.6, YB, 0., 1.5); B(5.2, R, YB - .52, YB, 0., 1.5); B(-11.55, 5.75, YB + .43, YB + .95, 0., 1.5); B(e, -11., YB - .52, YB, 0., 1.5)
     B(-18.9, 21.1, 9., 16.2, 0., ROUND); B(-4.1, 6.3, 16., 20.3, 0., [ROUND, ROUND, FLOOR + .3, FLOOR + .3])
     e = left(33) + .6; B(e, -17., 25., 26.2, 0., 4.35); B(e, -17., 38.2, 39.4, 0., 4.35); B(e, e + 2.2, 26., 38.4, 0., 6.); B(e, -16.9, 26., 38.4, 0., 1.1); w = np.radians(np.linspace(0, 180, 9)); A = [(32.2 - 7.1*cos(a), 1.4 + 7.3*sin(a)) for a in w]
+    yard.hull(H, B)
     for (y0, z0), (y1, z1) in zip(A[:-1], A[1:]): z = max(z0, z1); B(-27., -17., y0, y1, min(z0, z1) - .8 if min(z0, z1) > 2. else 1., [z0 + .05, z0 + .05, z1 + .05, z1 + .05])

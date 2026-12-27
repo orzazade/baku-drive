@@ -2,6 +2,7 @@
 
 
 #include "BakuDrivePlayerController.h"
+#include "BakuRest.h"
 #include "BakuDrivePawn.h"
 #include "BakuDriveUI.h"
 #include "EnhancedInputSubsystems.h"
@@ -15,6 +16,7 @@
 void ABakuDrivePlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+	BakuRest::Watch();
 	
 	// ensure we're attached to the vehicle pawn so that World Partition streaming works correctly
 	bAttachToPawn = true;
@@ -103,10 +105,14 @@ void ABakuDrivePlayerController::OnPossess(APawn* InPawn)
 	Super::OnPossess(InPawn);
 
 	// get a pointer to the controlled pawn
-	VehiclePawn = CastChecked<ABakuDrivePawn>(InPawn);
+	ABakuDrivePawn* Car = Cast<ABakuDrivePawn>(InPawn);
+	// The player on foot has no speed to show.
+	if (VehicleUI) { VehicleUI->SetVisibility(Car ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed); }
+	if (!Car) { return; }
+	VehiclePawn = Car;
 
 	// subscribe to the pawn's OnDestroyed delegate
-	VehiclePawn->OnDestroyed.AddDynamic(this, &ABakuDrivePlayerController::OnPawnDestroyed);
+	VehiclePawn->OnDestroyed.AddUniqueDynamic(this, &ABakuDrivePlayerController::OnPawnDestroyed);
 }
 
 void ABakuDrivePlayerController::OnPawnDestroyed(AActor* DestroyedPawn)

@@ -5,10 +5,10 @@ import mason as m, brick, stucco, finestone as fs, ornament as o
 from mason import at, around, boxes, box, turned, solid, flat, rib, tube, rect, arch, disc, grow, rng
 from sculpt import Relief
 
-GREY, DARK, PALE = np.array([.192, .176, .148]), np.array([.120, .114, .102]), np.array([.318, .272, .208])
-OCHRE, BAND, TORUS, CREAM, ATTIC = np.array([.35, .27, .155]), np.array([.26, .19, .115]), np.array([.37, .295, .19]), np.array([.65, .555, .39]), np.array([.245, .185, .122])
+GREY, DARK, PALE = np.array([.225, .202, .156]), np.array([.120, .114, .102]), np.array([.350, .296, .212])
+OCHRE, BAND, TORUS, CREAM, ATTIC = np.array([.43, .345, .200]), np.array([.335, .255, .150]), np.array([.45, .36, .23]), np.array([.65, .555, .39]), np.array([.335, .262, .165])
 GRANITE, STEPS, MARBLE = np.array([.070, .080, .072]), np.array([.40, .30, .235]), np.array([.62, .59, .55])
-WOOD, OLDWOOD, DOOR = np.array([.250, .125, .055]), np.array([.24, .125, .06]), np.array([.225, .080, .022])
+WOOD, OLDWOOD, DOOR = np.array([.150, .080, .044]), np.array([.130, .074, .042]), np.array([.150, .058, .022])
 COPPER, IRON, LAMP = np.array([.060, .052, .046]), np.array([.022, .021, .021]), np.array([.40, .335, .235])
 METAL = dict(mat='HeroPaint')
 tint = lambda tone: np.asarray(tone)/m.TRIM

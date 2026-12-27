@@ -28,4 +28,5 @@ private:
 	float Clock = 0.0f, Since = 0.0f, Longest = 0.0f, Unsaved = 0.0f;
 	int32 Pictures = 0;
 	float Yaw = 0.0f, Way = 0.0f;
+	double Held = 0.0, Asked = -1.0;	// GB of memory, and when that was measured
 };

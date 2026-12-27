@@ -6,7 +6,7 @@ The long Moorish front on the station square, stone by stone, as it stands today
 
 | | |
 | --- | --- |
-| Station | 615,087 triangles, 7 materials, pictures up to 2048 px, 35.4 MB |
+| Station | 643,030 triangles, 9 materials, pictures up to 2048 px, 36.6 MB |
 | Hull for cars (`RailwayStationHit.glb`) | 192 triangles. All doors are shut, so nothing is open |
 | Build on a Linux laptop | 60 s, 1.0 GB of memory; two builds gave the same file |
 
@@ -49,6 +49,20 @@ Two photographs agree within 0.2 m on most points, within 0.35 m on the dome.
 **Who built it.** The railway's own history and the newspapers give 1883-1884 and an architect Vasilyev. For the name Bruni, which one also hears, no source
 was found. Nothing here depends on it.
 
+## What changed in round 2
+
+Place, turn, zero and heights are as before.
+
+- **Glass.** The windows were pale grey-green and blue. On the photograph of 2024 they are nearly black, so the red-brown frames stand out. Now they do here too (`../kit/darkpanes.py`).
+- **The foot.** It was dark grey stone, as before the repair. Since 2017 it is sand-coloured like the wall.
+- **Stone.** A little warmer, a third less stained.
+- **Life.** Names over two shop doors (TELEFON EVİ, ƏTİR DÜNYASI, invented), five boxes of air conditioners at the foot of the wings, green in both planters. All where the photograph of 2024 has such things. `life()` in `station.py`.
+- **The ground.** `ground.py` writes `ground.json`: pavement at the wall, the square laid anew in autumn 2024, seven beds (outlines by OpenStreetMap), 29 trees.
+
+Average colour in the picture, 0 to 255, pavilion in the sun: photograph 218 208 194, round 1 176 167 159. The telephone lifts bright stone, so only the tint was followed.
+
+What still differs: the scales of the big dome are finer and duller on the photograph. The low white walls round the new beds and the real, thinner young trees are not there.
+
 ## Colours, measured
 
 Light is counted from 0 to 1 (linear). The photograph of 2024 is a telephone picture that brightens stone, so the relations count more than the numbers.
@@ -62,7 +76,7 @@ Light is counted from 0 to 1 (linear). The photograph of 2024 is a telephone pic
 | Big door | .052 .046 .048 | .051 .044 .046 |
 
 The tint is the same (red to blue 1.24 against 1.25 on the wall, 1.28 on both cornices); the model is about a third darker in this light, as the telephone lifts bright stone.
-The colours in the file: light stone .665 .585 .470, sand stone .470 .382 .280, dark foot .150 .152 .158.
+The colours in the file: light stone .665 .585 .470, sand stone .470 .382 .280, foot .400 .345 .270.
 
 ## Around it, up to 60 m
 
@@ -71,7 +85,7 @@ From photographs of 2014, 2016, 2024, 2025 and 2026.
 - **Before the front** 4 to 6 m of flat pavement, grey and beige slabs in stripes and herringbone (.38, .32, .27), then a low kerb of grey stone.
 - **The square** is wide asphalt (.30, .28, .28) with white lines and a yellow line for the buses. City buses stand there, purple and red. By 2026 a part of it
   is planted: young trees, clipped hedges, low white walls that serve as benches. The newest pictures show it, the older ones a plain car park.
-- **At the steps** are two stone planters with low shrubs. They belong to the model, the plants do not.
+- **At the steps** are two stone planters with low shrubs. They and their plants belong to the model.
 - **At the left end** (south-west) the main hall of 1977 touches the house, its grey metal corner stands 9 m further back. See `../station-hall/`.
 - **At the right end** (north-east) a passage with a roof leads to the platforms.
 - **Behind** lie the platforms, about 4.3 m higher than the square, pale paving, tracks, masts and wires. The back of the model stands on that height; if the game has
@@ -81,7 +95,7 @@ From photographs of 2014, 2016, 2024, 2025 and 2026.
 
 ## Left out or guessed
 
-- Shop signs, air conditioners, flags and wires are left out: the house is shown clean.
+- Flags, wires and real shop names are left out.
 - A metal porch at the north-east annex is on photographs of 2016 and gone on the one of 2026. Left out.
 - The back is seen only from far away and at a slant. Its rhythm follows the front, simpler; the size of its windows is LIKELY, not measured.
 - The stair at the north-east end is on two photographs; its landing at platform height is measured to about 0.3 m.

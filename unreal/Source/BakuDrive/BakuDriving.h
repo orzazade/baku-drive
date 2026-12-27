@@ -53,6 +53,16 @@ public:
 	void NoBrake() { BrakeKey = 0.0f; }
 	void Hand(bool bValue) { bHand = bValue; }
 
+	/** Nobody sits in it any more. */
+	void LetGo() { SteerKey = GasKey = BrakeKey = 0.0f; bHand = false; }
+
+	/** What the car the player wears is like, against the sports car: gas, how fast it turns, and how fast it goes at most in m/s. */
+	struct FTemper { float Gas = 1.0f, Turn = 1.0f, Top = 1000.0f; };
+	FTemper Temper;
+
+	/** How far the front wheels are turned, degrees. */
+	float WheelsTurned() const { return WheelsNow; }
+
 	bool IsPushing() const { return GasKey > 0.5f || BrakeKey > 0.5f; }
 	/** How fast a held key turns the car at this speed (m/s), in radians a second. */
 	static float MostTurn(float Speed);
@@ -78,7 +88,7 @@ private:
 	bool bHand = false;
 	float Key = 0.0f;
 	float Held = 0.0f;
-	float Angle = 0.0f;
+	float Angle = 0.0f, WheelsNow = 0.0f;
 	float GasNow = 0.0f;
 	float BrakeNow = 0.0f;
 };

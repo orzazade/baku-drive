@@ -1,4 +1,5 @@
 #include "BakuCrowd.h"
+#include "BakuBreak.h"
 #include "BakuDrive.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -105,6 +106,13 @@ void ABakuCrowd::PreRegisterAllComponents()
 {
 	Super::PreRegisterAllComponents();
 	SetFar(CVarFar.GetValueOnGameThread());
+	// What breaks is solid only near the player: UBakuBreak::Near puts the boxes there.
+	const UStaticMesh* Shape = Copies->GetStaticMesh();
+	if (Shape && GetWorld() && GetWorld()->IsGameWorld() && Copies->IsCollisionEnabled() && UBakuBreak::Breaks(Shape->GetName(), Shape->GetPathName()))
+	{
+		bNearOnly = true;
+		Copies->BodyInstance.SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
 }
 
 void ABakuCrowd::BeginPlay()

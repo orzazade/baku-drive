@@ -1,6 +1,6 @@
 # Street kit sources
 
-The meshes, surface wear, signs, lettering layouts and illustrations are original work made by the scripts in this folder. The sign shapes follow the descriptions of GOST signs in [the local reference sheets](../reference/THINGS.md), section A. The direction arrows are fictional. They should never be used for navigation. Arial Bold from macOS supplies raster lettering. The kit contains no font file.
+The meshes, surface wear, signs, lettering layouts and illustrations are original work made by the scripts in this folder. The sign shapes follow the descriptions of GOST signs in [the local reference sheets](../reference/THINGS.md), section A. The direction arrows are fictional. They should never be used for navigation. Arial Bold from the system supplies raster lettering. The kit contains no font file.
 
 The scale and colour estimates come from those sheets and the Baku photographs listed in the comparison credits. Mapillary contributors retain their rights. The cropped comparison sheets in views/photo use [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). No photograph supplies pixels to Street.glb or the overview.
 

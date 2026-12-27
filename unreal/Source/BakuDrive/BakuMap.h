@@ -49,5 +49,6 @@ private:
 	TSharedPtr<class SBakuMap> Disc;
 	TSharedPtr<class SWidget> Shown;
 	TSharedPtr<class SWidget> Plate;
-	TSharedPtr<class STextBlock> Words;
+	TSharedPtr<class STextBlock> Words, Clock;
+	int32 Told = -1;
 };

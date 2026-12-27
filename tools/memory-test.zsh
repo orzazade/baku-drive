@@ -1,6 +1,6 @@
 #!/bin/zsh -f
 # Does the finished app hold on to what it has seen? It looks at far apart places all over the city, one after the other, and every 4 seconds its memory,
-# its graphics memory and the swap of the Mac are written down (target/memory.csv). MEMORY OK and exit 0: never more than LIMIT GB, no more in the last third
+# its graphics memory and the swap of the computer are written down (target/memory.csv). MEMORY OK and exit 0: never more than LIMIT GB, no more in the last third
 # than in the middle one by over 1 GB, all pictures taken, no fault of the graphics card.
 # With `drive` in place of the views file the robot drives 25 km to the airport in a window instead, some 25 minutes: the same rules, and it has to arrive.
 #   tools/memory-test.zsh [views file | drive] [LIMIT]

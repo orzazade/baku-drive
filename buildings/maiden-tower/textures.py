@@ -22,8 +22,8 @@ bed = unit(high(grey(load('trav/Travertine009_2K-JPG_Color.jpg')), 3)); rock = u
 # 1. Worn: grains of shell stand out, holes and slots along the beds, black lichen in the hollows. One picture covers 1.7 m, so a point is 0.8 mm.
 grain, crumb, lump = band(n, 260, 620, 1), band(n, 70, 190, 2), band(n, 14, 50, 3); beds = band(n, 5, 90, 4, 2.4, .22)
 hole = cut(band(n, 38, 100, 5, 1.25, .8), 1.35, 1.9)*cut(band(n, 3, 8, 6), -.7, .4); pin = cut(band(n, 150, 300, 7), 1.9, 2.7); slot = cut(band(n, 10, 90, 8, 2.6, .22), 1.5, 2.3)*cut(band(n, 2, 6, 9), 0., 1.)
-h = .55*grain + 1.15*crumb + 1.6*lump + .9*beds + .35*bed - 13*hole - 5*pin - 10*slot; lichen = cut(band(n, 4, 26, 13) + .45*crumb + .35*grain, .9, 1.7); pits = np.clip(hole + .8*slot + .5*pin, 0, 1)
-g = .80 + .060*grain + .095*crumb + .070*lump + .060*beds + .018*bed + .050*band(n, 2, 6, 10) - .56*pits - .30*lichen
+h = .45*grain + .55*crumb + .12*lump + .35*beds + .30*bed - 9*hole - 4*pin - 8*slot; lichen = cut(band(n, 4, 26, 13) + .45*crumb + .35*grain, .9, 1.7); pits = np.clip(hole + .8*slot + .5*pin, 0, 1)
+g = .80 + .060*grain + .095*crumb + .030*lump + .050*beds + .018*bed + .050*band(n, 2, 6, 10) - .50*pits - .20*lichen
 color('worn', g, .007*band(n, 2, 9, 12) + .004*crumb - .006*lichen); maps('worn', h, .17, np.clip(.90 + .03*crumb + .06*pits, 0, 1), pits)
 
 # 2. Dressed: strokes of a toothed chisel in slanting rows that change direction, few holes.
@@ -31,7 +31,7 @@ v, u = np.mgrid[:n, :n]/n; turn = band(n, 2, 5, 20) > 0; s = np.zeros((n, n))
 for k, side in ((1, turn), (-1, ~turn)):
     wob = .012*band(n, 2, 7, 21 + k); ph = (u*34*k + v*62 + wob*40); s += side*(np.abs((ph % 1) - .5)*2)**1.6
 s = unit(high(s - s.mean(), 6))*np.clip(.55 + .45*band(n, 3, 10, 24), 0, 1.3); hole2 = cut(band(n, 45, 120, 25, 1.3, .8), 2.2, 2.8)*cut(band(n, 3, 8, 26), -.2, .6); pin2 = cut(band(n, 170, 330, 27), 2.9, 3.6)
-h = .40*band(n, 260, 620, 28) + .5*band(n, 60, 200, 29) + .8*band(n, 8, 40, 30) + 1.8*s + .5*beds - 9*hole2 - 4*pin2; pits = np.clip(hole2 + .5*pin2, 0, 1)
+h = .40*band(n, 260, 620, 28) + .4*band(n, 60, 200, 29) + .06*band(n, 8, 40, 30) + 1.2*s + .5*beds - 9*hole2 - 4*pin2; pits = np.clip(hole2 + .5*pin2, 0, 1)
 g = .82 + .026*band(n, 260, 620, 28) + .024*band(n, 60, 200, 29) + .045*s + .016*bed + .020*beds + .030*band(n, 2, 6, 31) - .40*pits
 color('dressed', g, .006*band(n, 2, 9, 32)); maps('dressed', h, .16, np.clip(.86 + .02*s + .06*pits, 0, 1), pits)
 

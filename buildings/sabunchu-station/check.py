@@ -6,7 +6,7 @@ here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.jo
 import check
 # (low x, high x, low y, high y) in metres between two heights; y runs to the back. The outline in first-outlines.json is only the museum, without the clock tower and the wing on the street (README.md), so these are the numbers of the photographs and the map.
 HEIGHTS = {'all heights': (-1e9, 1e9), 'walls, 7 to 8 m': (7., 8.), 'parapets, 15.3 to 15.9 m': (15.3, 15.9), 'clock tower, 22.6 to 25 m': (22.6, 25.)}
-LINES = {'all heights': [-56.754, 23.51, -17.61, 41.39], 'walls, 7 to 8 m': [-53.5, 23.5, -10.9, 41.3], 'parapets, 15.3 to 15.9 m': [-53.5, 23.5, -10.9, 41.3], 'clock tower, 22.6 to 25 m': [-51.65, -46.45, -6.7, -1.5]}
+LINES = {'all heights': [-56.754, 23.51, -17.61, 41.39], 'walls, 7 to 8 m': [-53.5, 23.47, -10.9, 41.3], 'parapets, 15.3 to 15.9 m': [-53.5, 23.5, -10.9, 41.3], 'clock tower, 22.6 to 25 m': [-51.65, -46.45, -6.7, -1.5]}
 EYES = check.ring(80, 1.6, x=-14, y=8) + check.ring(66, 1.6, shift=.13, x=-14, y=8) + [(x, -26., 1.4) for x in range(-50, 24, 8)] + [(-64., y, 2.) for y in range(-4, 44, 8)] + check.ring(120, 70., 12, .2, x=-14, y=8) + check.ring(70, 45., 12, .4, x=-14, y=8)
 
 

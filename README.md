@@ -1,9 +1,9 @@
-<a href="#the-film"><img src="pictures/top.webp" width="100%" alt="Baku Drive: a red sports car in the streets of Baku, the Crescent, the Heydar Aliyev Center, the Maiden Tower"></a>
+<a href="#the-film"><img src="pictures/top.webp" width="100%" alt="Baku Drive: a man on the seaside boulevard at night, a red sports car in the streets of Baku, the Flame Towers at sunset"></a>
 
 <h1 align="center">Baku Drive</h1>
 
 <p align="center">
-Drive a car through the real streets of Baku.<br>
+Drive, walk and crash through the real streets of Baku, by day and by night.<br>
 Free and open source, made with Unreal Engine 5.8.
 </p>
 
@@ -15,20 +15,20 @@ Free and open source, made with Unreal Engine 5.8.
 </p>
 
 <p align="center">
-<a href="#the-film">Film</a> &nbsp;•&nbsp; <a href="#the-city">City</a> &nbsp;•&nbsp; <a href="#on-the-road">On the road</a> &nbsp;•&nbsp; <a href="#play">Play</a> &nbsp;•&nbsp; <a href="#change-it">Change it</a> &nbsp;•&nbsp; <a href="#help">Help</a> &nbsp;•&nbsp; <a href="#azərbaycanca">Azərbaycanca</a>
+<a href="#the-film">Film</a> &nbsp;•&nbsp; <a href="#the-city">City</a> &nbsp;•&nbsp; <a href="#what-you-can-do">What you can do</a> &nbsp;•&nbsp; <a href="#play">Play</a> &nbsp;•&nbsp; <a href="#change-it">Change it</a> &nbsp;•&nbsp; <a href="#help">Help</a> &nbsp;•&nbsp; <a href="#azərbaycanca">Azərbaycanca</a>
 </p>
 
 ## The film
 
-https://github.com/user-attachments/assets/1cbf54db-a8a4-4c38-8546-153213f6af3b
+<a href="pictures/find-me.mp4"><img src="pictures/film.jpg" width="100%" alt="Play the film: at night a man walks up to his father's red sports car"></a>
 
-The player starts without sound, so turn it on. For a big screen there is a [full HD copy](https://github.com/orzazade/baku-drive/releases/download/v1/baku-drive-trailer.mp4) (74 MB).
+"Find Me", two minutes. Ten years ago a father drove into the night and never came home. Tonight his car did, with a map of seven places in it. There is a [full HD copy](https://github.com/orzazade/baku-drive/releases/download/v1/find-me.mp4) for a big screen (136 MB).
 
 <sub>In-engine footage, filmed with finer settings than the game uses while you play. Music: "Ride The Wind" by [Scott Buckley](https://www.scottbuckley.com.au), shortened, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).</sub>
 
 ## The city
 
-The map covers Baku from Bayil to Dernegul and from the bus station to the Olympic Stadium, about 15 by 12 km, and the road to the airport. Thousands of house walls were copied from street photographs, window by window, and more than a hundred well-known buildings were modelled one by one.
+The map covers Baku from Bayil to Dernegul and from the bus station to the Olympic Stadium, about 15 by 12 km, and the road to the airport. Thousands of house walls were copied from street photographs, window by window, and more than two hundred well-known buildings were modelled one by one.
 
 <table>
 <tr>
@@ -53,17 +53,24 @@ This is all of it. Every line is a road:
 
 ![Map of the city in the game, from Bayil to the airport](pictures/map.png)
 
-## On the road
+## What you can do
 
 <table>
 <tr>
-<td width="33%" align="center"><img src="pictures/drift.webp" alt="The car slides off the square through a hedge"><br>Slide</td>
-<td width="33%" align="center"><img src="pictures/smash.webp" alt="Street lamps fly as the car hits them"><br>Knock things over</td>
-<td width="33%" align="center"><img src="pictures/hill.webp" alt="The car drives between parked cars on a narrow hill road"><br>Squeeze through</td>
+<td width="50%" align="center"><img src="pictures/hill.webp" alt="The car climbs a narrow road above the city"><br>Drive anywhere on the map</td>
+<td width="50%" align="center"><img src="pictures/crash.webp" alt="A black jeep turns over in the air after a crash"><br>Crash: cars bend, lamps and glass break</td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="pictures/night.webp" alt="Two cars on the seaside avenue at night, the Crescent behind them"><br>Stay out at night</td>
+<td width="50%" align="center"><img src="pictures/walk.webp" alt="A man walks on the boulevard towards the burning Flame Towers"><br>Get out and walk</td>
 </tr>
 </table>
 
-Lamps, hedges, benches and young trees break. Other cars drive around you, and the small map shows the streets. There are no people and no night yet, and nothing to win.
+Get out of your car, walk or run, and take any other car you see. People walk along the pavements and jump out of the way. Lamps, hedges, benches and young trees break when you hit them.
+
+An hour in the game takes two minutes. At dusk the street lamps, the windows and the Flame Towers go on. You hear the sea, the parks, the tea houses and the traffic of the street you are in.
+
+There is no story yet and nothing to win. The film shows the story we want to build next.
 
 ## Play
 
@@ -75,23 +82,27 @@ Open Terminal, paste this line and press Return:
 curl -fsSL https://raw.githubusercontent.com/orzazade/baku-drive/main/play.sh | sh
 ```
 
-It downloads about 8 GB, checks the files, puts the game in `~/Applications/BakuDrive` and starts it.
+It downloads about 9 GB, checks the files, puts the game in `~/Applications/BakuDrive` and starts it.
 
-| Key | |
-|---|---|
-| <kbd>W</kbd> <kbd>S</kbd> or arrows | gas and brake |
-| <kbd>A</kbd> <kbd>D</kbd> | steer: a tap is a small turn, a held key a sharp one |
-| <kbd>Space</kbd> | handbrake; with <kbd>A</kbd> or <kbd>D</kbd> the car drifts |
-| Mouse | look round, the wheel brings the camera nearer |
-| <kbd>Tab</kbd> | other camera |
-| <kbd>C</kbd> | look back |
-| <kbd>R</kbd> | back to the road |
-| <kbd>F11</kbd> | whole screen or window |
-| <kbd>Cmd</kbd> <kbd>Q</kbd> | end |
+| Key | In the car | On foot |
+|---|---|---|
+| <kbd>W</kbd> <kbd>S</kbd> or arrows | gas and brake | run |
+| <kbd>A</kbd> <kbd>D</kbd> | steer: a tap is a small turn, a held key a sharp one | run |
+| <kbd>Space</kbd> | handbrake; with <kbd>A</kbd> or <kbd>D</kbd> the car drifts | jump |
+| <kbd>F</kbd> | get out, when the car stands | get into the nearest car |
+| <kbd>Shift</kbd> | | run faster |
+| <kbd>Ctrl</kbd> | | walk or run |
+| <kbd>C</kbd> | look back | crouch |
+| <kbd>R</kbd> | back to the road, with the car whole again | back to your own car |
+| <kbd>T</kbd> | next part of the day: morning, noon, low sun, dusk, night | the same |
+| Mouse | look round, the wheel brings the camera nearer | the same |
+| <kbd>Tab</kbd> | other camera | |
+| <kbd>V</kbd> | the other way of driving, if you don't like the first | |
+| <kbd>F11</kbd> | whole screen or window | the same |
 
 ## Change it
 
-You need [Unreal Engine 5.8](https://www.unrealengine.com/download) (free), Xcode and 20 GB of free disk.
+You need [Unreal Engine 5.8](https://www.unrealengine.com/download) (free), Xcode and 25 GB of free disk.
 
 ```sh
 git clone https://github.com/orzazade/baku-drive.git
@@ -101,7 +112,18 @@ zsh setup.zsh
 
 The script downloads the finished city and the models, copies the example car from your own Unreal and builds the game code. Then open `unreal/BakuDrive.uproject`.
 
-The city is big. In Unreal's editor a third of it already took 35 GB of memory, so you will probably want to look at it in the finished game instead: `zsh -f tools/app.zsh` makes that (about 15 minutes, 26 GB of free disk), and after a change to the C++ code only, `zsh -f tools/app.zsh code` puts the new program into it in two minutes.
+The city is big. In Unreal's editor a third of it already took 35 GB of memory, so you will probably want to look at it in the finished game instead: `zsh -f tools/app.zsh` makes that (about 10 minutes, 32 GB of free disk), and after a change to the C++ code only, `zsh -f tools/app.zsh code` puts the new program into it in two minutes.
+
+### What is not in here
+
+Some parts of the finished game come from packs that anyone can get for free, but that nobody may pass on. Without them the game still runs. You can add them yourself, each with one script; the first lines of each script say which pack it needs and where to get it.
+
+| Script | Pack | Without it |
+|---|---|---|
+| `tools/people.zsh` | Epic's City Sample Crowds | the pavements are empty |
+| `tools/walking.zsh` | Epic's Game Animation Sample | you walk in a simpler way, as Unreal's grey figure |
+| `tools/epic-driving.zsh` | Epic's City Sample Vehicles | <kbd>V</kbd> changes to a plainer way of driving |
+| `tools/car-sounds.zsh` | Sonniss GDC 2024 Game Audio Bundle | the engine of your car is silent |
 
 What each folder holds:
 
@@ -113,7 +135,7 @@ What each folder holds:
 | `tools/citygen` | turns the map into a city (Rust) |
 | `buildings` | the well-known buildings, each built by its own Python script in Blender |
 | `art` | windows, balconies, shops, trees, cars and lamps |
-| `unreal` | the game: driving, traffic, crashes, sound (C++) |
+| `unreal` | the game: driving, walking, traffic, people, crashes, day and night, sound (C++) |
 
 To build the whole city from the map you also need [Rust](https://rustup.rs) and [Blender](https://www.blender.org), about 25 GB of free memory and close to an hour: `zsh -f tools/surfaces.zsh` (fetches the ground pictures from Poly Haven), then `zsh -f tools/heroes.zsh`, then `zsh -f tools/unreal-city.zsh`, then `zsh -f tools/app.zsh` for the finished game.
 
@@ -125,7 +147,7 @@ Please don't send anything taken from Google Maps, Street View or Yandex. Their 
 
 ## Azərbaycanca
 
-Bakının həqiqi küçələrində maşın sürmək üçün pulsuz oyun. Kodu, xəritəsi və modelləri hamıya açıqdır. Terminal proqramını açın və [yuxarıdakı sətri](#play) yazın. Tanıdığınız küçədə səhv görsəniz, [bizə yazın](https://github.com/orzazade/baku-drive/issues/new?template=street.yml).
+Bakının həqiqi küçələrində gecə-gündüz maşın sürmək və gəzmək üçün pulsuz oyun. Kodu, xəritəsi və modelləri hamıya açıqdır. Terminal proqramını açın və [yuxarıdakı sətri](#play) yazın. Tanıdığınız küçədə səhv görsəniz, [bizə yazın](https://github.com/orzazade/baku-drive/issues/new?template=street.yml).
 
 ## Licence
 

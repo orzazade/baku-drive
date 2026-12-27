@@ -14,12 +14,12 @@ MetroSign is the dark wall letter at 28 May. Its origin sits on the wall at floo
 
 Details shows the post, sign lettering, twin lamp, gold collar, lid, three adjoining fence spans, kiosk and stairwell. The aerial view and close-ups use separate cameras.
 
-## Rebuild on the art Mac
+## Rebuild
 
 From this directory, run the following with Pillow and Blender 5.3.1 installed.
 
 ```sh
-python3 paint.py
+python3 paint.py; python3 ads.py
 for script in build check views; do
   /Applications/Blender.app/Contents/MacOS/Blender -b -t 4 --factory-startup --python-exit-code 1 -P "$script.py" || exit 1
 done

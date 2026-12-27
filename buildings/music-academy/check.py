@@ -5,7 +5,7 @@ here = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(
 import check
 # (low x, high x, low y, high y) in metres; y runs to the back
 HEIGHTS = {'all heights': (-1e9, 1e9), 'walls, 7 to 8 m': (7., 8.), 'cornice, 14 to 14.3 m': (14., 14.3), 'storey over the porch, 17.1 to 17.5 m': (17.1, 17.5)}
-FOOT_WAS = {'all heights': (-34.66, 36.66, -40.25, 23.0), 'walls, 7 to 8 m': (-33.601, 35.601, -25.402, 22.8), 'cornice, 14 to 14.3 m': (-34.66, 36.66, -26.26, 22.8), 'storey over the porch, 17.1 to 17.5 m': (-12.19, 14.19, -25.50, 16.125)}          # solved from photographs, README.md
+FOOT_WAS = {'all heights': (-34.66, 36.66, -47.54, 23.0), 'walls, 7 to 8 m': (-33.601, 35.601, -25.402, 22.8), 'cornice, 14 to 14.3 m': (-34.66, 36.66, -26.26, 22.8), 'storey over the porch, 17.1 to 17.5 m': (-12.19, 14.19, -25.50, 16.125)}          # solved from photographs, README.md
 EYES = [(x, -56., 1.6) for x in range(-50, 56, 9)] + [(x, -40., 1.6) for x in range(-30, 40, 9)] + [(-48., y, 1.6) for y in range(-40, 30, 8)] + [(50., y, 1.6) for y in range(-40, 30, 8)] + [(x, -24.2, 3.4) for x in (-5.6, 1., 7.5)] + [(x, -29., 1.9) for x in (-6., 8.)] + [(19., 5., 1.6), (-17., 14., 1.6)] + check.ring(130, 42., 14, .1)
 STONE = ('HeroStone', 'HeroStep', 'HeroRoof')
 

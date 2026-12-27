@@ -9,7 +9,29 @@ Shown as in the photographs of August 2026: clean pale stone, zinc roofs, cream 
 
 `build.py` also takes `gpu=OPTIX` (faster, not for the finished file), `quick` (no soft shadows), `keep=1` (hidden faces stay), `heavy=30` (which part
 costs most) and the names of parts (`corner right left top`). `palace.py` holds the walls, bays, gables and wings, `front.py` the corner with the door,
-the balcony, the knight and the two round bays, `tower.py` the tower, the roofs and the sides to the yards. The Gothic parts are in `kit/gothic.py`.
+the balcony, the knight and the two round bays, `tower.py` the tower, the roofs and the sides to the yards. The Gothic parts are in `kit/gothic.py`. `ground.py` writes `ground.json`.
+
+## Round 2, 27 December 2026
+
+The walls and heights were right already and stay. The five largest differences beside photographs of 2012 to August 2026, worst first:
+
+1. **Stone.** Grey, with dark joints round every block. Now pale cream, nearly one tone, joints of 3.6 mm almost level with the wall and close to its colour.
+2. **Windows.** Blue, all with the same curtains. Now dark rooms behind red-brown frames; pale blinds or curtains in some windows of the two bays (`textures.py`).
+3. **Domes of the two bays.** Tall onions of bare zinc. Now a rounder, lower dome, an eight-sided pale neck under a small cornice and a little cap, as in the photograph of the front.
+   The balusters round them are lower, the big tower is cream white instead of green grey.
+4. **Door.** Dull red. Now brown oak, with two pale pots with clipped box beside it, and paler steps.
+5. **Faces under the columns.** Bearded masks with horns. Now young faces in a wreath of flowers.
+
+| Wall in the sun, picture values | Red, green, blue | Red less blue |
+| --- | --- | --- |
+| Photograph "Səadət sarayı" (front and left side) | 205 196 176 | 29 |
+| the same, gable of the front | 166 153 125 | 41 |
+| Model before | 148 141 131 | 17 |
+| Model now | 167 156 133 | 34 |
+
+Place, turn, zero, height and room are the same as before; the pots stand on the landing.
+`ground.json` (written by `ground.py`): pavement along both wings, the small square with two beds, nine trees and bushes. **The pavement along the right wing is only .8 m wide** (really about 1.5 m),
+because the street map draws the middle of Murtuza Muxtarov street too close to the wall.
 
 ## What stands here
 
@@ -44,20 +66,6 @@ Place and turn of the whole house are those of the first model. The three corner
 Zero is the paving at the door. The five round steps reach 3.0 m before the front (to y -25.3) and lead up to 0.78 m. All photographs show the paving level
 along both wings within what one can measure (0.1 m). The walls go 3 m into the ground. The far door in the right wing has two low steps.
 
-## Colour
-
-Shares of light sent back, averaged in linear light, red green blue. A photograph has its own brightness, so the shares are compared.
-
-| | red to green | blue to green |
-| --- | --- | --- |
-| wall, photographs of August 2026, in the shade (five places) | 1.10 to 1.16 | .80 to .87 |
-| wall of the model, in the sun of the test pictures | 1.11 | .86 |
-| wall, photograph of 2020, in the shade | 1.13 | .82 |
-
-The older photographs of 2012 are yellower than the house: their colours were pushed up. Slate-shaped roof tiles are pale zinc, the gutter and the edge of the
-attic dark blue-green, drainpipes cream, window wood red-brown.
-
-
 ## What the house replaces, and what stands around it within 60 m
 
 OpenStreetMap: the ways **387070885** ("Bakı Səadət Sarayı") and **387070884** (the corner part, listed with 8 levels) are this one house. Take both out.
@@ -71,19 +79,20 @@ In metres of the model, x right along the front, y to the back, zero at the pavi
 - **Street along the left wing** (Əhməd Cavad): middle about 8 m before the wall, asphalt, cars park on the far side.
 - **Before the front, y -34 and beyond:** where the streets meet, then a small square paved with pale stone slabs, with low stone walls about 0.5 m high round
   beds, clipped round bushes up to 2 m and plane trees of 6 to 10 m. The trees stand on the square, about 12 m from the left wing, none at the wall.
-- **At the door:** two pale round stone planters, one on each side of the steps. They are not in the model.
+- **At the door:** two pale round stone planters; they are in the model since round 2.
 - **Left end:** the next house (way 387070882) touches the wing; its corner in the map data overlaps it by about 3 m and has to be cut back to
   the wall x -30.8, y -8.2. **Right end:** way 217366429, touches at x 29.3, y 5.5.
 - **Not there:** no fence or lawn at the walls, no posters, no scaffold.
 
 ## What still differs
 
-- The faces under the columns are bearded masks; the real ones are young heads with grapes, all alike in size.
+- The faces under the columns are all the same one; the zinc of the roofs is a little darker than in the photographs taken in full sun.
+- The low walls round the beds on the square and the tall street lamps with two globes are left to the map.
 - The carved frieze, the bird-like dragons and the labyrinth fields have the pattern and depth of the real ones, not the same drawing.
 - Sides to the yards, the flat roof behind and the depth of the attic are a guess. Small metal boxes on the attic roof are left out.
 - Lamps, cameras and strip lights on the ledges are left out, but for the two lanterns at the door.
 
 ## Numbers
 
-637,064 triangles, 7 materials, 39.9 MB; the hull for cars has 836 triangles. A build takes 82 s on the processor (5 threads), the check 15 s.
-The check ends with 0: no open edges, none of 127,444 looks ends on the back of a stone, no doubled faces, outer lines of the hull within 18 cm of the house.
+651,491 triangles, 8 materials, 39 MB; the hull for cars has 836 triangles. A build takes 77 s on the processor, the check 15 s.
+The check ends with 0: no open edges, no look ends on the back of a stone, no doubled faces, outer lines of the hull within 18 cm of the house.

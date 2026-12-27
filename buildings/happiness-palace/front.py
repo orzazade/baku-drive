@@ -46,7 +46,7 @@ def portal():
     for s in (-1, 1): b.put(dragon(s > 0), s*1.53, d - .02, 2.0, scale=(.98, 1.25, 1.02), tone=m.TRIM*1.05, dirt=.45)
     # terrace of round steps
     n = p_.RISERS; h = z0/n
-    for i in range(n): a_, b_ = 2.62 + .34*i, 1.42 + .34*i; P = [(a_*cos(t), max(b_*sin(t), 0)) for t in np.linspace(0, pi, 36)]; P = [(a_, -.30 if i else -1.5)] + P + [(-a_, -.30 if i else -1.5)]; g.terrace(P, DEEP if i == n - 1 else z0 - h*(i + 1) - .02, z0 - h*i, tone=lin('a99f92')*dice.uniform(.94, 1.04))
+    for i in range(n): a_, b_ = 2.62 + .34*i, 1.42 + .34*i; P = [(a_*cos(t), max(b_*sin(t), 0)) for t in np.linspace(0, pi, 36)]; P = [(a_, -.30 if i else -1.5)] + P + [(-a_, -.30 if i else -1.5)]; g.terrace(P, DEEP if i == n - 1 else z0 - h*(i + 1) - .02, z0 - h*i, tone=lin('c6baa4')*dice.uniform(.94, 1.04))
 
 @lru_cache(None)
 def bust():
@@ -100,7 +100,7 @@ def great_balcony():
         for x in np.linspace(-.21, .21, 6): turned(u + x, .445, [(.026, 8.50), (.026, 9.44)], 6, False)
         m.moulding(f[::-1], [(0, 9.50), (.03, 9.52), (.05, 9.62), (.10, 9.70), (.12, 9.74), (.12, 9.80), (0, 9.82)]); level([(q[0]*1., q[1]) for q in f], 9.815); relief(u - .36, u + .36, 9.53, 9.71, g.vine(u - .36, u + .36, 9.53, 9.71, 3, size=.07), .49, .06, .02); m.moulding(f[::-1], [(-.05, 8.32), (.02, 8.34), (.05, 8.40), (.05, 8.46), (0, 8.50)]); level(f, 8.33, up=False)
         carved([(u - .18, 6.34), (u + .18, 6.34), (u + .18, 7.86), (u - .18, 7.86)], .06, .08, 9, .022); box(u - .21, u + .21, -.02, .06, 6.28, 7.92, bevel=.01); m.solid([(u - .20, 7.90), (u + .20, 7.90), (u + .29, 8.34), (u - .29, 8.34)], -.02, .30); g.set_(g.crocket(), u - .05, .26, 7.94, scale=.8, tone=m.TRIM, turned=-pi/2)
-    box(-a, a, -.02, d + .05, z1, 9.60, bevel=.01); box(-a, a, -.02, d + .12, 9.70, 9.80, bevel=.015); box(-a, a, -.02, d + .05, 9.58, 9.72, bevel=0); relief(-a, a, 9.55, 9.72, g.vine(-a, a, 9.55, 9.72, 2, size=.075), d + .05, .05, .024)
+    box(-a, a, -.02, d + .05, z1, 9.60, bevel=.01); box(-a, a, -.02, d + .12, 9.70, 9.80, bevel=.015); box(-a, a, -.02, d + .047, 9.601, 9.72, bevel=0); relief(-a, a, 9.55, 9.72, g.vine(-a, a, 9.55, 9.72, 2, size=.075), d + .05, .05, .024)
 
 SLOPE = [(4.13, 18.00), (0, 24.36)]
 def su(z): return 4.13*(24.36 - z)/6.36
@@ -113,7 +113,7 @@ def crown():
     edge([SLOPE[0], (0, 24.36), (-SLOPE[0][0], 18.0)], COPING, 0., shut=False, stone=1.); sheet([SLOPE[0], (0, 24.36), (-SLOPE[0][0], 18.0)], [], -.46, look=-1)
     run(-3.05, 3.05, 0., [(0, zb - .16), (.08, zb - .12), (.14, zb - .03), (.14, zb + .03), (.04, zb + .10), (0, zb + .11)])
     for s in (-1, 1):
-        u = s*2.80; box(u - .20, u + .20, -.34, .16, 17.95, 22.05, bevel=.01); box(u - .32, u + .32, -.44, .28, 22.02, 22.18, bevel=.02); post(u, -.08, 22.16, 25.34, .40); box(u - .31, u + .31, -.05, .27, 17.86, 18.04, bevel=.02); shaft(u, .10, CAP + .08, 17.90, .15, cap=.42, foot=False)
+        u = s*2.80; box(u - .20, u + .20, -.34, .16, 17.95, 22.05, bevel=.01); box(u - .198, u + .198, -.452, -.33, 20.1, 22.04, bevel=0); box(u - .32, u + .32, -.44, .28, 22.02, 22.18, bevel=.02); post(u, -.08, 22.16, 25.34, .40); box(u - .31, u + .31, -.05, .27, 17.86, 18.04, bevel=.02); shaft(u, .10, CAP + .08, 17.90, .15, cap=.42, foot=False)
         carved([(s*x, z) for x, z in ((2.98, 19.62), (2.98, 18.16), (3.88, 18.16))], 0., .08, 5); sheet([(s*x, z) for x, z in ((2.62, 22.1), (2.62, 20.35), (su(22.1) + .05, 22.1))], [], .0); carved([(s*x, z) for x, z in ((2.56, 21.86), (2.56, 20.62), (su(21.75) + .12, 21.86))], .0, .07, 6)
         sheet([(s*x, z) for x, z in ((2.62, 22.1), (2.62, 20.35), (su(22.1) + .05, 22.1))], [], -.44, look=-1); level(rect(s*2.07, 1.16, -.44, 0), 22.1)
         carved([(s*x, z) for x, z in ((.30, 23.55), (.30, 22.36), (e - .40, 22.36))], 0., .09, 7)
@@ -131,7 +131,7 @@ def crown():
         grow(g.crocket(), s*.30, -.10, 24.25, -s*62, 1.35, mirror=s < 0)
     # the middle pier with its bearded head below and the knight on top
     box(-.20, .20, -.36, .22, 21.62, 25.0, bevel=.015); [box(-.20 - o, .20 + o, -.36 - o, .22 + o, z0, z1, bevel=.012) for z0, z1, o in ((24.95, 25.10, .06), (25.42, 25.56, .16), (25.56, 25.70, .10))]; c.bumpy(0, -.07, 25.08, 25.44, lambda w, q: .26 + .17*q**1.6 + .035*np.abs(np.cos(w*4)), 40, 6, top=True, foot=True)
-    box(-.24, .24, -.02, .30, 21.50, 21.66, bevel=.02); b.put(b.satyr(), 0, .02, 21.10, scale=1.05, tone=t); b.put(knight(), 0, -.07, 25.68, tone=lin('c9bfae'))
+    box(-.24, .24, -.02, .30, 21.50, 21.66, bevel=.02); b.put(maiden(), 0, .0, 21.06, tone=t, dirt=.45); b.put(knight(), 0, -.07, 25.68, tone=lin('c9bfae'))
 
 @lru_cache(None)
 def knight():
@@ -151,6 +151,13 @@ def lamp(u, z=4.0):
     turned(u, .52, [(.095, z + .40), (.165, z + .86)], 6, True, 'HeroPane', (.8, .8, .8)); a = pi/6 + tau*np.arange(6)/6; [tube([(u + .097*cos(x), .52 + .097*sin(x), z + .40), (u + .168*cos(x), .52 + .168*sin(x), z + .86)], .012, 5, tone=t) for x in a]
     turned(u, .52, [(.20, z + .85), (.20, z + .90), (.13, z + 1.0), (.05, z + 1.06), (.05, z + 1.12), (.07, z + 1.16), (.01, z + 1.30)], 6, True, 'HeroPaint', t)
 
+def planters():
+    """Two pale stone pots with clipped box on the landing (photograph of 2024)."""
+    import clipped
+    for s in (-1, 1):
+        z = p_.SILL - .01; turned(s*1.62, .52, [(.17, z), (.17, z + .05), (.13, z + .08), (.24, z + .20), (.27, z + .36), (.29, z + .42), (.31, z + .43), (.31, z + .48), (.24, z + .48), (.24, z + .42)], 20, False, tone=m.TRIM*1.05)
+        clipped.ball(s*1.62, -.52, z + .42, .25, .48, each=260, size=.05)
+
 def sign(u):
     """The golden plate with the name."""
     from letters import writing
@@ -160,6 +167,7 @@ def sign(u):
 
 def front():
     with at(0, 0):
+        planters()
         W = group_front(); r = ARCH['r'] + .96; H = closed(join([(r, DEEP - 1), (r, ARCH['z'])], arc((0, ARCH['z']), r, 0, 180, 40)[1:-1], [(-r, ARCH['z']), (-r, DEEP - 1)]))
         J = ARCH['r'] + .92
         plinth(-HALF - .085, -J); plinth(J, HALF + .085); wall(-HALF, HALF, 1.52, CAP - .05, 0., [H if False else m.grow(H, 0), W], drips=[(-HALF, HALF, CAP - .15, .35, .9), (-3.2, -2.5, 9.6, .4, .7), (2.5, 3.2, 9.6, .4, .7), (-3.3, -2.7, 8.3, .5, .9), (2.7, 3.3, 8.3, .5, .9)], salt=1)
@@ -223,7 +231,7 @@ def bay(s):
                 d = r; free = 0 <= i <= 2; f = [rect(0, .88, 9.62, 13.72), rect(0, .88, 14.30, 15.84)]
                 if not free:
                     wall(-h, h, 6.95, 19.25, d, bevel=None); continue
-                blocks(rect(0, w, 8.20, 17.70), [m.grow(q, .02) for q in f], d, tint=1., drips=[(-h, h, 13.95, .3, .5), (-h, h, 17.6, .3, .6)], salt=i + 40); k = (int(dice.integers(0, 32)),)
+                blocks(rect(0, w, 8.20, 17.70), [m.grow(q, .02) for q in f], d, tint=1., drips=[(-h, h, 13.95, .3, .5), (-h, h, 17.6, .3, .6)], salt=i + 40); k = (int(dice.integers(16, 32)),)
                 for q, bars_ in zip(f, ((.17, .34, .51, .68), ())): edge(q, [(0, -.24), (0, .0), (.03, .02), (.045, -.004)], d); window(q, d - .10, cols=(), bars=bars_, frame=.075, sash=.055, wood=WOODS, kind=k)
                 box(-.50, .50, d - .2, d + .05, 9.52, 9.612, bevel=.01); carved(rect(0, .86, 8.46, 9.42), d, .06, 21 + i, .022); carved(rect(0, .90, 16.70, 17.52), d, .06, 31 + i, .022)
                 for e in (-1, 1): carved([(e*q_, z_) for q_, z_ in ((.45, 16.50), (.45, 15.98), (.38, 16.02), (.30, 16.14), (.20, 16.22), (.08, 16.24), (.03, 16.28), (.03, 16.50))], d, .05, 41, .020)
@@ -235,10 +243,11 @@ def bay(s):
                 for k_, (l, _) in enumerate(L): rib(l, .085, d - .08 + .002*k_, .10)
                 relief(-h + .1, h - .1, 18.26, 19.18, g.vine(-h + .1, h - .1, 18.26, 19.18, 50 + i, size=.16), d - .08, .055, .026); [box(e*h - .10, e*h + .10, d - .12, d + .035, 18.10, 19.24, bevel=.01) for e in (-1, 1)]
         a_ = [radians(s*(40 + 22.5 + 45*(i - 1))) for i in range(-1, 3)]; R = r/cos(pi/8)
-        for q in a_: u, d = R*sin(q)*.965, R*cos(q)*.965; turned(u, d, [(.13, 19.30), (.13, 19.48), (.09, 19.56), (.12, 19.72), (.15, 19.86), (.10, 20.04), (.055, 20.18), (.05, 20.46), (.09, 20.54), (.06, 20.64), (.01, 21.0)], 10, False)
-        D = [(1.46, 19.28), (1.452, 19.80), (1.44, 20.35), (1.41, 20.85), (1.29, 21.28), (1.07, 21.66), (.80, 22.02), (.56, 22.32), (.41, 22.62), (.36, 23.14)]; angles = [s*40 + 22.5 + 45*i for i in range(9)]
-        dome(D, angles); O_ = -radians(s*40) + pi/8 + pi/2
-        t = SILVER*.95; turned(0, 0, [(.36, 23.10), (.36, 23.40), (.40, 23.44), (.52, 23.50), (.52, 23.58), (.44, 23.66), (.42, 23.80), (.36, 23.98), (.24, 24.14), (.13, 24.28), (.11, 24.40), (.16, 24.46), (.13, 24.56), (.06, 24.64)], 8, True, 'HeroPaint', t, start=O_); turned(0, 0, [(.035, 24.6), (.030, 26.10)], 8, False, 'HeroPaint', t); balls([(0, 0, 26.16), (0, 0, 24.78)], [.075, .07], 10, 'HeroPaint', t)
+        for q in a_: u, d = R*sin(q)*.965, R*cos(q)*.965; turned(u, d, [(.13, 19.30), (.13, 19.48), (.09, 19.56), (.12, 19.72), (.15, 19.86), (.11, 20.02), (.06, 20.14), (.05, 20.26), (.085, 20.32), (.06, 20.40), (.01, 20.66)], 10, False)
+        level(P(-.07), 19.235, tone=SLATE*.8); D = [(1.475, 19.18), (1.472, 19.60), (1.468, 20.00), (1.44, 20.40), (1.35, 20.75), (1.18, 21.08), (.95, 21.38), (.70, 21.68), (.52, 21.95), (.45, 22.15)]; angles = [s*40 + 22.5 + 45*i for i in range(9)]
+        dome(D, angles); O_ = -radians(s*40) + pi/8 + pi/2; t = lin('d3cebf')
+        turned(0, 0, [(.48, 22.08), (.48, 22.20), (.44, 22.22), (.44, 22.84), (.49, 22.92), (.56, 22.98), (.56, 23.10), (.46, 23.15)], 8, True, 'HeroPaint', t, start=O_)          # the neck: eight painted panels under a small cornice
+        turned(0, 0, [(.46, 23.12), (.47, 23.26), (.43, 23.43), (.32, 23.61), (.20, 23.75), (.13, 23.86), (.17, 23.94), (.13, 24.04), (.06, 24.22)], 8, True, 'HeroPaint', SLATE*1.25, start=O_); turned(0, 0, [(.040, 24.15), (.030, 26.10)], 8, False, 'HeroPaint', t); balls([(0, 0, 26.16)], [.085], 10, 'HeroPaint', t)
 
 def dome(D, angles, k=5, high=.24):
     """A many-sided dome with zinc diamonds; angles of its corners in degrees from the front."""

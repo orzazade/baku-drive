@@ -15,3 +15,7 @@ Real recordings, mixed by `tools/sounds.py` into `unreal/Content/Sounds` (46 sho
 Nobody who can hear has judged them yet when this was written. The engine is the idle of a real V8 and five loops at rising speed, mixed and stretched to what the motor does (`BakuCarSound.cpp`); only wind and road are made from numbers. The kinds: tree, bush, lamp, sign, plank, box, stone, glass, bump (car against a wall, soft), crash (hard).
 
 The other cars (`BakuTrafficSound.cpp`): two seconds of the car that passes, round and round, for each of the five nearest ones; louder and higher with their speed, softer with the distance, left and right, higher when it comes and lower when it goes. Each car has its own horn.
+
+## Sounds of the city
+
+Ten long sounds that repeat without a seam (streets by day and by night, sea, wind, park, crickets, people, tea house, fountain, underpass) and short ones (steps, gulls, crows, cats, dogs, car doors, telephones). They come from the open repo `baku-buildings`, folder `sounds`; its `SOURCES.md` names every recording with its author and licence (CC0 1.0 or Public Domain Mark 1.0). `python3 tools/sounds.py city` puts them into `unreal/Content/Sounds`, `BakuAir.cpp` plays them, each as loud as the place asks for.

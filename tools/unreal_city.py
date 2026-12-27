@@ -1,7 +1,7 @@
 """Brings the city into Unreal: ground, streets, house walls, and every placed copy, with sun, sky, sea and a start for the car.
 Run through tools/unreal-city.zsh. Writes UNREAL CITY OK to target/unreal-city.txt when everything is in its place.
 Only files that changed since the last time are loaded again."""
-import array, json, os, glob, math, shutil, struct, sys, time, unreal as ue
+import array, json, os, glob, math, re, shutil, struct, sys, time, unreal as ue
 root = os.environ["BAKU_ROOT"]; src = os.path.join(root, "target/city"); only = os.environ.get("BAKU_ONLY", "")
 own = os.environ.get("BAKU_TOOLS") or os.path.join(root, "tools"); sys.path.insert(0, own)
 from unreal_known import content, loaded, mark, name_of, noted, remember, shrink, tiles
@@ -30,6 +30,8 @@ def bring_in(paths, top):
         # The fine shapes are built once, further down, with our own settings. Places on a long street need exact numbers.
         mesh.set_editor_property("build_nanite", False); mesh.set_editor_property("distance_field_resolution_scale", 0.0); plain.common_meshes_properties.set_editor_property("use_full_precision_u_vs", True)
         mesh.set_editor_property("collision", False)
+        # Unreal works out by itself which way every corner looks, unless told not to: then a hill is a heap of flat pieces, and a stone with a fine rim a cushion (found 26 Dec 2026).
+        plain.common_meshes_properties.set_editor_property("recompute_normals", False)
         plain.material_pipeline.texture_pipeline.set_editor_property("allow_non_power_of_two", True)
         # The ground and the houses get our own paints. Unreal made one of its own for each shape and threw it away, and with many files at once it fell over that (24 Dec 2026).
         if top == TILES: plain.material_pipeline.set_editor_property("import_materials", False)
@@ -41,6 +43,8 @@ def bring_in(paths, top):
 
 import unreal_looks
 look = unreal_looks.make()
+# The plain boxes round the pieces of bridges and tunnels: a car runs into them, nobody sees them.
+look["unseen"] = look["houses"]
 step("surfaces")
 
 # --- Ground, streets and walls.
@@ -51,7 +55,7 @@ for f in new:
     remember(f, None)
     for top in (TILES, HITS):
         if lib.does_directory_exist(folder_of(f, top)): lib.delete_directory(folder_of(f, top))
-SOLID = ("ground", "roads", "cobbles", "pave", "kerbs", "grass", "houses", "wall", "skin")
+SOLID = ("ground", "roads", "cobbles", "pave", "kerbs", "grass", "houses", "wall", "skin", "unseen")
 def name_in(folder, mesh, path):
     """A file with one part gives that part its own name, so look up what it really is."""
     names = [m["name"] for m in info_of(path)["meshes"]]
@@ -103,14 +107,427 @@ def bring_in_group(group):
         assert there == want, f"{name_of(f)}: {there} of {want} shapes for the wheels are on the disk"
         remember(f, marks[f])
         if not only: shrink(f, marks[f])
-# Unreal gives no memory back while it runs: all 418 at once took 36 GB, 100 with borrowed fronts and yards 29 GB. So it brings in some, ends, and the script starts it again for the next ones.
-SOME = 70
-for i in range(0, len(new[:SOME]), 50): bring_in_group(new[:SOME][i:i + 50])
-step(f"{len(new[:SOME])} of {len(files)} tiles brought in")
+
+# --- The models from art/.
+# Unreal turns dots and spaces in names into lines.
+def plain_name(s): return "".join(c if c.isalnum() else "_" for c in s)
+# The stone of a famous building against its photos, both averaged in linear light, the game from a picture of it: its red, green and blue times this.
+# The light and the film of the game make warm stone warmer than the renderer it was built with.
+HERO_TINT = {"MaidenTower": (.93, 1, 1.45), "ShirvanshahPalace": (.95, 1, 1.35), "Ismailiyya": (1.06, 1, 1.15), "HeydarMosque": (.97, 1, 1.35), "TazaPirMosque": (.97, 1, 1.35)}
+STONES = ("HeroStone", "HeroDressed", "HeroPave", "HeroRock", "HeroCarve", "HeroField", "HeroScript", "HeroStep")
+# Flags are real cloth, worked out once in Blender and kept as pictures (baku-buildings/flag-pole/WAVE.md, brought here by tools/heroes.zsh). The material reads them back:
+# where each dot of the cloth is now, and which way it looks. The great flag of the State Flag Square and the small ones on buildings have sheets of their own.
+WAVES = os.path.join(root, "art/heroes/wave")
+# The great flag without its pictures would stand stiff, and nobody would say so.
+if os.path.exists(os.path.join(root, "art/heroes/FlagPole.glb")):
+    for f in ("wave/wave.hlsl", "wave/places.json", "wave/great_offset.exr", "wave/great_normal.png", "wave/small_offset.exr", "wave/small_normal.png", "FlagSmall.glb", "FlagSmallTurkey.glb", "FlagSmallWhite.glb"): assert os.path.exists(os.path.join(root, "art/heroes", f)), f"art/heroes/{f} is missing: tools/heroes.zsh makes it"
+def is_flag(path): return os.path.basename(path).startswith("Flag") and not path.endswith("Hit.glb") and os.path.exists(WAVES + "/wave.hlsl")
+def cloth_code(small):
+    """The two pieces of code of wave.hlsl, for this size of flag."""
+    text = re.sub(r"#if FLAG_SMALL\n(.*?)#else\n(.*?)#endif\n", lambda k: k.group(1 if small else 2), open(WAVES + "/wave.hlsl").read(), flags=re.S)
+    parts = text.split("// ==== "); assert len(parts) == 4 and parts[1].startswith("OFFSET") and parts[2].startswith("NORMAL"), "wave.hlsl looks different now"
+    place, light = (x.split("\n", 1)[1] for x in parts[1:3])
+    # K: the small creases of the cloth's own picture, on top of the big folds.
+    end = "return float3(n.x, -n.y, n.z);"; assert light.count(end) == 1
+    return place, light.replace(end, "return float3(n.x + K.x*.5f, -n.y, n.z + K.y*.5f);")
+def flag_mark(path): return ":cloth3:" + "".join(mark(f"{WAVES}/{'small' if 'Small' in path else 'great'}_{w}", "sheet") for w in ("offset.exr", "normal.png")) + "".join(cloth_code("Small" in path))
+def sheet(kind, which):
+    """One of the pictures: plain numbers, no smaller copies of itself, no squeezing."""
+    file, folder = f"{WAVES}/{kind}_{which}", "/Game/City/Flags"; name = f"{kind}_{which.split('.')[0]}"; m = mark(file, "sheet")
+    if noted(file, m) and lib.does_asset_exist(f"{folder}/{name}"): return lib.load_asset(f"{folder}/{name}")
+    t = ue.AssetImportTask(); t.filename = file; t.destination_path = folder; t.destination_name = name; t.automated = True; t.replace_existing = True; t.save = False
+    ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks([t]); x = lib.load_asset(f"{folder}/{name}"); assert x, f"{file} did not come in"
+    for a, b in (("compression_settings", T.TC_HDR if which.endswith("exr") else T.TC_VECTOR_DISPLACEMENTMAP), ("srgb", False), ("mip_gen_settings", ue.TextureMipGenSettings.TMGS_NO_MIPMAPS), ("address_x", ue.TextureAddress.TA_CLAMP),
+                 ("address_y", ue.TextureAddress.TA_CLAMP), ("filter", ue.TextureFilter.TF_BILINEAR), ("never_stream", True), ("virtual_texture_streaming", False), ("power_of_two_mode", ue.TexturePowerOfTwoSetting.NONE)): x.set_editor_property(a, b)
+    assert not x.get_editor_property("srgb"); lib.save_loaded_asset(x); remember(file, m); return x
+def wave(m, node, small, creases, colour):
+    """The cloth in a material: its place, its light, and the sun that shines through it. Gives the wires it laid."""
+    kind, F3, F1 = "small" if small else "great", ue.CustomMaterialOutputType.CMOT_FLOAT3, ue.CustomMaterialOutputType.CMOT_FLOAT1
+    place, light = cloth_code(small)
+    def world(n):
+        out = node(ue.MaterialExpressionTransform, transform_source_type=ue.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=ue.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+        links.append(e.connect_material_expressions(n, "", out, "")); return out
+    def code(text, out, pins): n, wires = own_code(m, node, text, out, pins); links.extend(wires); return n
+    def picture(which): return node(ue.MaterialExpressionTextureObject, texture=sheet(kind, which), sampler_type=S.SAMPLERTYPE_LINEAR_COLOR)
+    links, uv = [], node(ue.MaterialExpressionTextureCoordinate, coordinate_index=1)
+    # A small flag flutters faster than a large one, and no two of them together.
+    size = world(node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(1, 0, 0, 1)))
+    time = code("return Now / sqrt(max(length(Size), .01f));", F1, {"Now": node(ue.MaterialExpressionTime), "Size": size})
+    phase = code("return frac(dot(floor(At.xy / 50.f), float2(.1371f, .2913f)));", F1, {"At": node(ue.MaterialExpressionObjectPositionWS)})
+    links.append(e.connect_material_property(world(code(place, F3, {"UV1": uv, "T": time, "Phase": phase, "Offset": picture("offset.exr")})), "", P.MP_WORLD_POSITION_OFFSET))
+    n = world(code(light, F3, {"UV1": uv, "T": time, "Phase": phase, "Normals": picture("normal.png"), "K": creases or node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(0, 0, 1, 1))}))
+    links.append(e.connect_material_property(code("return normalize(N) * Side;", F3, {"N": n, "Side": node(ue.MaterialExpressionTwoSidedSign)}), "", P.MP_NORMAL))
+    through = code("return C * .45f;", F3, {"C": colour}); links.append(e.connect_material_property(through, "", P.MP_SUBSURFACE_COLOR))
+    m.set_editor_property("shading_model", ue.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE); m.set_editor_property("tangent_space_normal", False)
+    m.set_editor_property("max_world_position_offset_displacement", 400.0 if small else 3200.0)
+    return links
+# The other cars that drive (BakuTraffic.cpp) wear a second paint for wheels and lamps. Numbers of the car: 0 how far the wheels have turned, 1 and 2 where the front
+# and the rear axle are, 3 the radius of the tyre, 4 how far from the middle of the car it begins (cm), 5 how hard it brakes, 0 to 1. The front of a car looks to +y.
+# The wheels of a car that drives: they roll by W, and the ones in front are turned by S (radians, to the right).
+TURNS = ("bool front = P.y > (F + B) * .5; float a = front ? F : B; float2 d = float2(P.y - a, P.z - R); if (abs(P.x) < I || dot(d, d) > R * R * 1.03) return 0; float s, c; sincos(W, s, c); "
+         "float3 q = float3(P.x, d.x * c + d.y * s, d.y * c - d.x * s); if (front) { float m = (P.x > 0 ? 1 : -1) * (I + 10); sincos(S, s, c); float x = q.x - m; q.xy = float2(m + x * c - q.y * s, x * s + q.y * c); } return q - float3(P.x, d.x, d.y);")
+# Who sits behind the glass of a car that drives. The cabin is painted on the panes; here the look goes on through the pane (`U`: the places of the panes on the picture of
+# art/cars, see baku-buildings/cars/atlas.py) and meets a head, hair, a body and two arms on the wheel. H is the middle of the driver's head, its height 0 for an empty car.
+# `N` picks the shirt, and whether somebody sits beside him. Gives the colour, and in the fourth number whether anybody was met.
+DRIVER = """
+if (HZ < 1) return 0;
+bool pane = (U.y > .2815 && U.y < .3985) || (U.y >= .3985 && U.y < .434 && U.x < .2105) || (U.y > .493 && U.y < .522 && U.x > .5) || (U.y >= .522 && U.y < .632 && (U.y < .606 || U.x < .679)) || (U.y > .157 && U.y < .211 && ((U.x > .4225 && U.x < .5385) || (U.x > .821 && U.x < .925)));
+if (!pane) return 0;
+float3 d = -normalize(V); float best = 1e6; float3 col = 0;
+const float3 shirts[6] = { float3(.27, .28, .29), float3(.03, .05, .11), float3(.02, .02, .022), float3(.12, .15, .19), float3(.16, .035, .03), float3(.18, .155, .115) };
+for (int k = 0; k < 2; k++)
+{
+    if (k == 1 && frac(N * 7.31) > .38) break;
+    float3 o = P - float3(k == 0 ? HX : -HX, HY, HZ); float pick = frac(N * 3.7 + k * .41);
+    float3 shirt = shirts[(int)(pick * 5.99)], skin = lerp(float3(.45, .27, .18), float3(.27, .145, .085), frac(pick * 5.3)), hair = lerp(float3(.012, .010, .009), float3(.10, .09, .085), step(.8, frac(pick * 9.1)));
+    const float3 at[5] = { float3(0, 0, 0), float3(0, -1.6, 2.2), float3(0, -4, -44), float3(0, -5, -23), float3(0, -3, -12) }, wide[5] = { float3(7.4, 9.2, 11.4), float3(8.3, 9.4, 10.8), float3(18.5, 12, 27.5), float3(23, 9.5, 9), float3(5.6, 6, 8) };
+    for (int i = 0; i < 5; i++)
+    {
+        float3 e = (o - at[i]) / wide[i], f = d / wide[i]; float a = dot(f, f), b = dot(e, f), q = b * b - a * (dot(e, e) - 1);
+        if (q <= 0) continue;
+        float t = (-b - sqrt(q)) / a; if (t < 0 || t > best) continue;
+        float3 h = e + f * t; if (i == 1 && h.z < .3 && h.y > -.3) continue;
+        best = t; float3 n = normalize(h / wide[i]); col = (i == 0 || i == 4 ? skin : i == 1 ? hair : shirt) * (.22 + .5 * saturate(n.z * .55 + .35));
+    }
+    for (int j = 0; j < 2 && k == 0; j++)
+    {
+        float side = j == 0 ? 1 : -1; float3 A = float3(side * 19, 0, -24), B = float3(side * 14, 40, -31), ba = B - A, oa = o - A;
+        float baba = dot(ba, ba), bard = dot(ba, d), baoa = dot(ba, oa), rdoa = dot(d, oa), a = baba - bard * bard, b = baba * rdoa - baoa * bard, q = b * b - a * (baba * dot(oa, oa) - baoa * baoa - 22 * baba);
+        if (q <= 0) continue;
+        float t = (-b - sqrt(q)) / a, y = baoa + t * bard; if (t < 0 || t > best || y < 0 || y > baba) continue;
+        best = t; col = (y > baba * .82 ? skin : shirt) * .4;
+    }
+    // The seat and its head rest stand behind them. They are painted on the pane already, so where one of them is nearer the pane stays as it is.
+    const float3 stands[2] = { float3(0, -19, -45), float3(0, -18, -3) }, thick[2] = { float3(25, 6, 33), float3(12.5, 4.5, 8) };
+    for (int s = 0; s < 2; s++)
+    {
+        float3 m = 1 / select(abs(d) < 1e-4, float3(1e-4, 1e-4, 1e-4), d), n = m * (o - stands[s]), w = abs(m) * thick[s], a = -n - w, b = -n + w;
+        float near = max(max(a.x, a.y), a.z), far = min(min(b.x, b.y), b.z);
+        if (near < far && far > 0 && near < best) { best = max(near, 0); col = -1; }
+    }
+}
+return best < 1e5 && col.x >= 0 ? float4(col, .94) : 0;
+"""
+# At the back what is red: S is 1 while it brakes, and a little at night (BakuTraffic.cpp). At the front what is pale, left and right of the middle at the height of lamps, once the sun L is under the land.
+STOPS = """float red = saturate((C.r - 2.2 * max(C.g, C.b) - .04) * 9), night = saturate((.055 - L.z) * 9.5);
+if (P.y < B - R * .8) return P.z > R * 1.1 ? float3(9, .25, .12) * (red * S) : 0;
+return P.y > F + R * .3 && abs(P.x) > I * .5 && P.z > R * 1.45 && P.z < R * 3.3 ? float3(13, 12, 10) * (night * smoothstep(.2, .45, min(C.r, min(C.g, C.b)))) : 0;"""
+def number(node,  index): return node(ue.MaterialExpressionScalarParameter, parameter_name=f"Moving{index}", use_custom_primitive_data=True, primitive_data_index=index, default_value=0.0)
+def pin(letter): k = ue.CustomInput(); k.set_editor_property("input_name", letter); return k
+def own_code(m, node, code, kind, pins):
+    """A few lines of our own in a material. `pins`: letter and where its number comes from. Gives the node and the wires."""
+    names = []
+    for letter in pins: k = ue.CustomInput(); k.set_editor_property("input_name", letter); names.append(k)
+    n = node(ue.MaterialExpressionCustom, output_type=kind, inputs=names, code=code)
+    return n, [e.connect_material_expressions(a, "", n, letter) for letter, a in pins.items()]
+# Where the wall lies in the pictures of art/fronts: the upper part, without the row of shop signs (art/fronts/atlas.py).
+# Rails, ledges and window frames share the white piece on the right: they take a little of it.
+# Every number says that it is a short one (f): a choice between .35 and 0 makes long ones, and Metal has none.
+WALLS_ONLY = "float w = 0.f; if (U.y < .459f) w = U.x > .334f && U.y > .374f ? 0.f : 1.f; else if (U.x > .8f && U.y < .812f) w = .35f; return lerp(float3(1.f, 1.f, 1.f), D, w);"
+ADS = "float k = floor(min(R, .9999f) * 16.f); return U + float2(fmod(k, 2.f) * .5f, floor(k * .5f) * .125f);"
+# Water in the air (baku-buildings/fountains/jets.py). U: metres across, and how long this bit of water flies of its whole way. F: seconds of the whole way, and a number of its own.
+# The picture runs with the water. Rings of foam (F.x = 0) do not fly, they swell outwards and stir.
+STREAM = "float t = F.x > .01f ? (U.y * F.x - T) / .35f + F.y * 7.f : U.y * .5f - T * .6f; return float2(U.x + (F.x > .01f ? 0.f : .12f * sin(T * 1.7f + F.y * 6.3f)), t);"
+BLOWN = "float h = saturate(frac(P.z / 1000.f) * 10.f - .6f); return float3(sin(T * 9.f + P.z * .07f) + .6f * sin(T * 17.f + P.z * .11f), cos(T * 7.f + P.z * .06f), 0.f) * 7.f * h;"
+# C: how thick the water is. Black dots in place of see-through, as under the cars.
+SPRAY = """float d = smoothstep(1 - C, 1.35 - C, S);
+float2 p = floor(Parameters.SvPosition.xy) + 5.588238 * (View.StateFrameIndexMod8 % 8);
+return d * .9 - frac(52.9829189 * frac(dot(p, float2(.06711056, .00583715)))) + .3333;"""
+SHADE = """float2 a = 1 - abs(U.xy * 2 - 1);
+float d = .84 * smoothstep(0, .42, a.x) * smoothstep(0, .2, a.y) * smoothstep(.7, .95, N.z);
+float2 p = floor(Parameters.SvPosition.xy) + 5.588238 * (View.StateFrameIndexMod8 % 8);
+return d - frac(52.9829189 * frac(dot(p, float2(.06711056, .00583715)))) + .3333;"""
+def changing(name):
+    """What a lamp of a traffic light asks its copy: is it my turn? The copy's colour holds `shift` and `green`, see tools/citygen/src/lights.rs. How much of
+    red, green and blue shines. The light for people is green while the cars have red; the plate counts the seconds that are left."""
+    phase = (f"float p = frac(T / {city['light_round']:.1f} + D.x); float s = p < D.y ? 2 : p < D.y + {city['light_amber'] / city['light_round']:.5f} ? 1 : 0; ")
+    which = {"GlowRed": "s == 0", "LightRed": "s == 0", "GlowAmber": "s == 1", "LightAmber": "s == 1", "GlowGreen": "s == 2", "LightGreen": "s == 2", "LightStop": "s != 0", "LightGo": "s == 0"}
+    if name in which: return phase + f"return ({which[name]}) ? 1 : 0;"
+    colour = "float3 c = s == 0 ? float3(1, .001, .004) : s == 1 ? float3(1, .36, .012) : float3(.02, 1, .46); "
+    # The plate of the light for people has the colour of the people's lamp, not of the cars'.
+    if name == "LightCount": colour += "if (D.z > .5) c = s == 0 ? float3(.02, 1, .46) : float3(1, .001, .004); "
+    if name == "LightStrip": return phase + colour + "return c;"
+    # Two digits of seven bars, drawn from the place on the plate (0 to 1, v down).
+    return (phase + colour + f"float left = (s == 0 ? 1 - p : s == 2 ? D.y - p : D.y + {city['light_amber'] / city['light_round']:.5f} - p) * {city['light_round']:.1f}; int n = (int)clamp(ceil(left), 0, 99); "
+            "float on = 0; int bits[10] = { 119, 36, 93, 109, 46, 107, 123, 37, 127, 111 }; "
+            "for (int k = 0; k < 2; k++) { int d = k == 0 ? n / 10 : n % 10; if (k == 0 && d == 0) continue; int b = bits[d]; "
+            "float2 q = float2((U.x - (k == 0 ? .11 : .53)) / .36, (U.y - .14) / .72); if (q.x < 0 || q.x > 1 || q.y < 0 || q.y > 1) continue; "
+            "float w = .20, h = .11; bool a = q.y < h, g = abs(q.y - .5) < h * .5, e = q.y > 1 - h, l = q.x < w, r = q.x > 1 - w, up = q.y < .5; "
+            "if (((b & 1) && a) || ((b & 2) && l && up) || ((b & 4) && r && up) || ((b & 8) && g) || ((b & 16) && l && !up) || ((b & 32) && r && !up) || ((b & 64) && e)) on = 1; } "
+            "return c * on;")
+TURNING = ("GlowRed", "GlowAmber", "GlowGreen", "LightRed", "LightAmber", "LightGreen", "LightStop", "LightGo", "LightStrip", "LightCount")
+# Pines are thick inside: with a closed core their needles do not get lost far away, and when Unreal makes up for lost ones all the same, a pine 130 m away becomes a black pyramid three times as high.
+CLOSED = ("EldarPine",)
+def stays_small(shape):
+    """Stops the load when the last few triangles of a tree, the ones one sees from far away, reach far beyond the tree itself."""
+    n = shape.get_editor_property("nanite_settings").copy(); was = n.copy()
+    n.set_editor_property("fallback_target", ue.NaniteFallbackTarget.PERCENT_TRIANGLES); n.set_editor_property("fallback_percent_triangles", 0.0004); shape.set_editor_property("nanite_settings", n)
+    def size(kind):
+        mesh, how = ue.DynamicMesh(), ue.GeometryScriptMeshReadLOD(); how.set_editor_property("lod_type", kind)
+        ue.GeometryScript_AssetUtils.copy_mesh_from_static_mesh(shape, mesh, ue.GeometryScriptCopyMeshFromAssetOptions(), how)
+        box = ue.GeometryScript_MeshQueries.get_mesh_bounding_box(mesh); return box.max - box.min
+    # Not get_bounding_box: that one grows along with the bad triangles.
+    far, own = size(ue.GeometryScriptLODType.RENDER_DATA), size(ue.GeometryScriptLODType.SOURCE_MODEL)
+    shape.set_editor_property("nanite_settings", was)
+    if max(far.x - own.x, far.y - own.y, far.z - own.z) > 100 + 0.25 * max(own.x, own.y, own.z): raise RuntimeError(f"{shape.get_name()} is {own.x/100:.1f} x {own.y/100:.1f} x {own.z/100:.1f} m, but {far.x/100:.1f} x {far.y/100:.1f} x {far.z/100:.1f} m from far away: see CLOSED")
+def kit_mark(path):
+    """What a file of models was made from: the file itself and the paint this script gives it."""
+    tint = HERO_TINT.get(os.path.splitext(os.path.basename(path))[0])
+    waves, lights = is_flag(path), path.endswith(("street/Street.glb", "spans/StreetLife.glb"))
+    return mark(path, "kit") + (f":{tint}" if tint else "") + (f":body:{TURNS}{STOPS}{DRIVER}{SHADE}" if "/cars/" in path else "") + (flag_mark(path) if waves else "") + ("".join(":" + changing(n) for n in TURNING) if lights else "") + (f":{WALLS_ONLY}" if "/fronts/" in path else "") + (f":{CLOSED}" if path.endswith("trees/Trees.glb") else "") + (f":{ADS}" if path.endswith("street/Street.glb") else "")
+def models_known(path): return known(path, kit_mark(path), folder_of(path, KITS))
+def models(path):
+    """Loads a .glb made to art/BRIEF.md: every part its own shape at zero, with materials made here from what the file says. The ones
+    Unreal makes by itself don't work on fine shapes. Gives the shapes by name."""
+    tint = HERO_TINT.get(os.path.splitext(os.path.basename(path))[0])
+    waves, lights = is_flag(path), path.endswith(("street/Street.glb", "spans/StreetLife.glb"))
+    folder, m5 = folder_of(path, KITS), kit_mark(path)
+    info = info_of(path)
+    if known(path, m5, folder): return {x.get_name(): x for x in shapes_in(folder)}
+    # A file of the same name from another place had the same folder: it is gone too, or it would count as loaded when it comes back.
+    for other in [p for p in loaded if name_of(p) == name_of(path)]: remember(os.path.join(root, other), None)
+    if lib.does_directory_exist(folder): lib.delete_directory(folder)
+    bring_in([path], KITS)
+    things = [lib.load_asset(a) for a in lib.list_assets(folder, recursive=True)]
+    pictures = {x.get_name(): x for x in things if isinstance(x, ue.Texture2D)}
+    made = {}
+    # Only some paint may change from copy to copy on cars and lamps. House fronts change as a whole: every house has its own shade of stone.
+    whole = "/fronts/" in path or os.path.basename(path) in ("Bays.glb", "OldCity.glb")
+    paints = info.get("materials", [])
+    if path.endswith("cars/Cars.glb"): paints = paints + [dict(g, moving=True) for g in paints if g["name"] == "Fittings"]
+    for k, g in enumerate(paints):
+        moving = g.get("moving", False)
+        m = ue.AssetToolsHelpers.get_asset_tools().create_asset("Moving" if moving else "CarShade" if g["name"] == "Shade" else f"MA_{k}", folder, ue.Material, ue.MaterialFactoryNew())
+        how, links, name = g.get("pbrMetallicRoughness", {}), [], g["name"]
+        def node(cls, **props):
+            n = e.create_material_expression(m, cls)
+            for a, b in props.items(): n.set_editor_property(a, b)
+            return n
+        def picture(which, kind, squeeze):
+            image = info["images"][info["textures"][which["index"]]["source"]]["name"]
+            x = pictures.get(image) or pictures[plain_name(image)]
+            x.set_editor_property("power_of_two_mode", ue.TexturePowerOfTwoSetting.STRETCH_TO_POWER_OF_TWO); x.set_editor_property("virtual_texture_streaming", False)
+            # The kind of packing first: Unreal takes a very blue picture for a normal map, and as long as it is one, srgb jumps back to off.
+            x.set_editor_property("compression_settings", squeeze); x.set_editor_property("srgb", kind == S.SAMPLERTYPE_COLOR); lib.save_loaded_asset(x)
+            assert x.get_editor_property("srgb") == (kind == S.SAMPLERTYPE_COLOR), f"{image} of {path} keeps the wrong kind of colour"
+            return node(ue.MaterialExpressionTextureSample, texture=x, sampler_type=kind)
+        def times(a, out_a, b, out_b=""):
+            n = node(ue.MaterialExpressionMultiply)
+            links.extend([e.connect_material_expressions(a, out_a, n, "A"), e.connect_material_expressions(b, out_b, n, "B")]); return n
+        def wire(n, out, to): links.append(e.connect_material_property(n, out, to))
+        if name == "Shade":
+            # The dark patch under a car (tools/car_shade.py). See-through things are drawn by another way than fine shapes, so it is black dots, more of them towards the middle, and the smoothing of the picture melts them together.
+            m.set_editor_property("shading_model", ue.MaterialShadingModel.MSM_UNLIT); m.set_editor_property("blend_mode", ue.BlendMode.BLEND_MASKED)
+            m.set_editor_property("used_with_nanite", True); m.set_editor_property("used_with_instanced_static_meshes", True)
+            dots, links = own_code(m, node, SHADE, ue.CustomMaterialOutputType.CMOT_FLOAT1, {"U": node(ue.MaterialExpressionTextureCoordinate), "N": node(ue.MaterialExpressionVertexNormalWS)})
+            wire(node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(0, 0, 0, 1)), "", P.MP_EMISSIVE_COLOR); wire(dots, "", P.MP_OPACITY_MASK)
+            assert all(links), "the shade under the cars: a wire did not connect"
+            e.recompile_material(m); lib.save_loaded_asset(m); made[name] = m
+            continue
+        if name in ("Jet", "Foam"):
+            m.set_editor_property("shading_model", ue.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE); m.set_editor_property("blend_mode", ue.BlendMode.BLEND_MASKED); m.set_editor_property("two_sided", True)
+            m.set_editor_property("used_with_nanite", True); m.set_editor_property("used_with_instanced_static_meshes", True)
+            run, links = own_code(m, node, STREAM, ue.CustomMaterialOutputType.CMOT_FLOAT2, {"U": node(ue.MaterialExpressionTextureCoordinate), "F": node(ue.MaterialExpressionTextureCoordinate, coordinate_index=1), "T": node(ue.MaterialExpressionTime)})
+            streaks = node(ue.MaterialExpressionTextureSample, texture=unreal_looks.bring("Fountains", "Streaks", "art/spans/Streaks.png", S.SAMPLERTYPE_MASKS), sampler_type=S.SAMPLERTYPE_MASKS)
+            links.append(e.connect_material_expressions(run, "", streaks, "UVs"))
+            red = node(ue.MaterialExpressionComponentMask, r=True, g=False, b=False, a=False); links.append(e.connect_material_expressions(node(ue.MaterialExpressionVertexColor), "", red, ""))
+            hole = node(ue.MaterialExpressionCustom, output_type=ue.CustomMaterialOutputType.CMOT_FLOAT1, inputs=[pin("C"), pin("S")], code=SPRAY)
+            links += [e.connect_material_expressions(red, "", hole, "C"), e.connect_material_expressions(streaks, "R", hole, "S")]
+            wire(hole, "", P.MP_OPACITY_MASK); wire(node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(.72, .76, .78, 1)), "", P.MP_BASE_COLOR)
+            wire(node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(.45, .48, .50, 1)), "", P.MP_SUBSURFACE_COLOR); wire(node(ue.MaterialExpressionConstant, r=.35), "", P.MP_ROUGHNESS)
+            assert all(links), f"{name}: a wire did not connect"
+            e.recompile_material(m); lib.save_loaded_asset(m); made[name] = m
+            continue
+        if name == "Water" and path.endswith(("/Fountains.glb", "/Statues.glb")): made[name] = globals()["look"]["water"]; continue
+        if name == "Flame":
+            # The eternal fire: it shines by itself, and the sea wind pulls at its tips.
+            m.set_editor_property("shading_model", ue.MaterialShadingModel.MSM_UNLIT); m.set_editor_property("used_with_nanite", True); m.set_editor_property("used_with_instanced_static_meshes", True)
+            time, here = node(ue.MaterialExpressionTime), node(ue.MaterialExpressionLocalPosition)
+            sway, links = own_code(m, node, BLOWN, ue.CustomMaterialOutputType.CMOT_FLOAT3, {"P": here, "T": time})
+            rgb = node(ue.MaterialExpressionComponentMask, r=True, g=True, b=True, a=False); links.append(e.connect_material_expressions(node(ue.MaterialExpressionVertexColor), "", rgb, ""))
+            shine, more = own_code(m, node, "return C * (7.f + 1.6f * sin(T * 11.f) * sin(T * 7.3f + 1.f));", ue.CustomMaterialOutputType.CMOT_FLOAT3, {"C": rgb, "T": time}); links += more
+            wire(shine, "", P.MP_EMISSIVE_COLOR); wire(sway, "", P.MP_WORLD_POSITION_OFFSET); m.set_editor_property("max_world_position_offset_displacement", 40.0)
+            assert all(links), "Flame: a wire did not connect"
+            e.recompile_material(m); lib.save_loaded_asset(m); made[name] = m
+            continue
+        c = how.get("baseColorFactor", [1, 1, 1, 1])
+        rgb = node(ue.MaterialExpressionComponentMask, r=True, g=True, b=True, a=False); links.append(e.connect_material_expressions(node(ue.MaterialExpressionVertexColor), "", rgb, ""))
+        colour = times(node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(*c[:3], 1)), "", rgb)
+        # The picture of the counter shows a 27; its live number is drawn by the light alone.
+        if name == "LightCount": colour = node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(.012, .012, .014, 1))
+        elif "baseColorTexture" in how:
+            skin = picture(how["baseColorTexture"], S.SAMPLERTYPE_COLOR, T.TC_DEFAULT)
+            if name == "Ads":
+                # Sixteen advertisements in one picture, two beside each other: every board shows one of its own, on its back another.
+                cell, wires = own_code(m, node, ADS, ue.CustomMaterialOutputType.CMOT_FLOAT2, {"U": node(ue.MaterialExpressionTextureCoordinate), "R": node(ue.MaterialExpressionPerInstanceRandom)})
+                links += wires; links.append(e.connect_material_expressions(cell, "", skin, "UVs"))
+            colour = times(skin, "RGB", colour)
+            if g.get("alphaMode") == "MASK": m.set_editor_property("blend_mode", ue.BlendMode.BLEND_MASKED); wire(skin, "A", P.MP_OPACITY_MASK)
+        if tint and name.startswith(STONES): colour = times(colour, "", node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(*tint, 1)))
+        if whole or name.startswith("Tint"):
+            own = node(ue.MaterialExpressionPerInstanceCustomData3Vector, const_default_value=ue.LinearColor(0.8, 0.8, 0.8, 1))
+            if "/fronts/" in path:
+                # The paint of a house goes on its walls, not on its curtains, window frames and shops.
+                own, wires = own_code(m, node, WALLS_ONLY, ue.CustomMaterialOutputType.CMOT_FLOAT3, {"U": node(ue.MaterialExpressionTextureCoordinate), "D": own}); links += wires
+            colour = times(colour, "", own)
+        # The leaves' colours were picked in a renderer where no light came through them: too bright for here, the whole street was lime green.
+        if name == "Leaves": colour = times(colour, "", node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(.58, .52, .56, 1)))
+        wire(colour, "", P.MP_BASE_COLOR)
+        if name == "Leaves":
+            # The sun shines through a leaf, a little yellower than it comes back. Without it every crown is black on the side away from the sun.
+            m.set_editor_property("shading_model", ue.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+            wire(times(colour, "", node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(.34, .36, .15, 1))), "", P.MP_SUBSURFACE_COLOR)
+        if name == "Roof" and path.endswith("/FootBridges.glb"):
+            # Milky plastic over the footbridges: from inside it shines, it is no dark lid.
+            m.set_editor_property("shading_model", ue.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+            wire(times(colour, "", node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(.55, .53, .47, 1))), "", P.MP_SUBSURFACE_COLOR)
+        rough, metal = how.get("roughnessFactor", 1), how.get("metallicFactor", 1)
+        if "metallicRoughnessTexture" in how:
+            x = picture(how["metallicRoughnessTexture"], S.SAMPLERTYPE_MASKS, T.TC_MASKS)
+            wire(times(x, "G", node(ue.MaterialExpressionConstant, r=rough)), "", P.MP_ROUGHNESS)
+            wire(times(x, "B", node(ue.MaterialExpressionConstant, r=metal)), "", P.MP_METALLIC)
+            if "occlusionTexture" in g: wire(x, "R", P.MP_AMBIENT_OCCLUSION)
+        else:
+            wire(node(ue.MaterialExpressionConstant, r=rough), "", P.MP_ROUGHNESS); wire(node(ue.MaterialExpressionConstant, r=metal), "", P.MP_METALLIC)
+        if "normalTexture" in g: wire(picture(g["normalTexture"], S.SAMPLERTYPE_NORMAL, T.TC_NORMALMAP), "RGB", P.MP_NORMAL)
+        # A pane with its own picture shows the sky and the room by day; it only shines at night.
+        if (name.startswith("Glow") and "baseColorTexture" not in how) or name.startswith("Beacon") or "emissiveTexture" in g or any(g.get("emissiveFactor", [0])):
+            # By day a street lamp is off and a traffic light is bright.
+            strong = 0.15 if "Lamp" in name else 6.0 if name in TURNING or "Red" in name or "Green" in name else 1.0
+            shine = g.get("emissiveFactor", c[:3]); shine = shine if any(shine) else c[:3]
+            # A bright red turns orange in the finished picture unless it is as good as pure.
+            if name in TURNING and shine[0] > .9 and max(shine[1:3]) < .1: shine, strong = (1., .001, .004), 4.5
+            # The lamps of a tunnel are on by day and light it.
+            if path.endswith("spans/Tunnels.glb"): strong = 4.0 if name == "GlowSign" else 40.0
+            light = node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(*[v * strong for v in shine], 1))
+            if name == "GlowSign": light = times(light, "", rgb)
+            # White or yellow, as the photos of this tunnel show.
+            elif path.endswith("spans/Tunnels.glb"): light = times(light, "", node(ue.MaterialExpressionPerInstanceCustomData3Vector, const_default_value=ue.LinearColor(1, 1, 1, 1)))
+            if "emissiveTexture" in g: light = times(picture(g["emissiveTexture"], S.SAMPLERTYPE_COLOR, T.TC_DEFAULT), "RGB", light)
+            if name.startswith("Beacon"):
+                # The light bar of the road police: two flashes of one colour, then two of the other.
+                k = ue.CustomInput(); k.set_editor_property("input_name", "T")
+                turn = node(ue.MaterialExpressionCustom, output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3, inputs=[k], description="Its flashes",
+                            code=f"float p = frac(T / 1.1 + {0 if name == 'BeaconRed' else .5}); float on = p < .4 && frac(p * 5) < .5 ? 1 : .02; return {'float3(14, .02, .08)' if name == 'BeaconRed' else 'float3(.15, .9, 16)'} * on;")
+                links.append(e.connect_material_expressions(node(ue.MaterialExpressionTime), "", turn, "T")); light = turn
+            if name == "StreetScreen": light = times(light, "", node(ue.MaterialExpressionConstant, r=6.0))
+            if lights and name in TURNING:
+                pins, coloured = [], name in ("LightStrip", "LightCount")
+                for letter in ("T", "D") + ("U",) * (name == "LightCount"): k = ue.CustomInput(); k.set_editor_property("input_name", letter); pins.append(k)
+                turn = node(ue.MaterialExpressionCustom, output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3 if coloured else ue.CustomMaterialOutputType.CMOT_FLOAT1, inputs=pins, code=changing(name), description="Its turn")
+                links.extend([e.connect_material_expressions(node(ue.MaterialExpressionTime), "", turn, "T"),
+                              e.connect_material_expressions(node(ue.MaterialExpressionPerInstanceCustomData3Vector, const_default_value=ue.LinearColor(0, .5, 0, 1)), "", turn, "D")])
+                if name == "LightCount": links.append(e.connect_material_expressions(node(ue.MaterialExpressionTextureCoordinate), "", turn, "U"))
+                light = times(node(ue.MaterialExpressionConstant, r=14.0), "", turn) if coloured else times(light, "", turn)
+            wire(light, "", P.MP_EMISSIVE_COLOR)
+        if g.get("alphaMode") == "BLEND":
+            # Fine shapes can't be see-through. Thin glass is left out: the shop behind it shows.
+            m.set_editor_property("blend_mode", ue.BlendMode.BLEND_MASKED); wire(node(ue.MaterialExpressionConstant, r=0.0), "", P.MP_OPACITY_MASK)
+        if waves and name.startswith("Flag"): links += wave(m, node, "Small" in name, picture(g["normalTexture"], S.SAMPLERTYPE_NORMAL, T.TC_NORMALMAP) if "normalTexture" in g else None, colour)
+        if moving:
+            here = lambda: node(ue.MaterialExpressionLocalPosition)
+            turn, wires = own_code(m, node, TURNS, ue.CustomMaterialOutputType.CMOT_FLOAT3, {"P": here(), "W": number(node, 0), "F": number(node, 1), "B": number(node, 2), "R": number(node, 3), "I": number(node, 4), "S": number(node, 6)})
+            out = node(ue.MaterialExpressionTransform, transform_source_type=ue.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=ue.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+            links += wires + [e.connect_material_expressions(turn, "", out, ""), e.connect_material_property(out, "", P.MP_WORLD_POSITION_OFFSET)]
+            m.set_editor_property("max_world_position_offset_displacement", 120.0)
+            lamp, wires = own_code(m, node, STOPS, ue.CustomMaterialOutputType.CMOT_FLOAT3, {"P": here(), "C": colour, "F": number(node, 1), "B": number(node, 2), "R": number(node, 3), "S": number(node, 5),
+                "I": number(node, 4), "L": node(ue.MaterialExpressionSkyAtmosphereLightDirection)})
+            links += wires; wire(lamp, "", P.MP_EMISSIVE_COLOR)
+            look = node(ue.MaterialExpressionTransform, transform_source_type=ue.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=ue.MaterialVectorCoordTransform.TRANSFORM_LOCAL)
+            links.append(e.connect_material_expressions(node(ue.MaterialExpressionCameraVectorWS), "", look, ""))
+            who, wires = own_code(m, node, DRIVER, ue.CustomMaterialOutputType.CMOT_FLOAT4, {"P": here(), "V": look, "U": node(ue.MaterialExpressionTextureCoordinate), "HX": number(node, 7), "HY": number(node, 8), "HZ": number(node, 9), "N": number(node, 10)})
+            links += wires
+            part = {k: node(ue.MaterialExpressionComponentMask, r=k == "rgb", g=k == "rgb", b=k == "rgb", a=k == "a") for k in ("rgb", "a")}
+            behind = node(ue.MaterialExpressionLinearInterpolate)
+            links += [e.connect_material_expressions(who, "", part["rgb"], ""), e.connect_material_expressions(who, "", part["a"], ""), e.connect_material_expressions(colour, "", behind, "A"), e.connect_material_expressions(part["rgb"], "", behind, "B"), e.connect_material_expressions(part["a"], "", behind, "Alpha")]
+            wire(behind, "", P.MP_BASE_COLOR)
+        assert all(links), f"material {name}: a wire did not connect"
+        m.set_editor_property("two_sided", bool(g.get("doubleSided"))); m.set_editor_property("used_with_nanite", True); m.set_editor_property("used_with_instanced_static_meshes", True)
+        e.recompile_material(m); lib.save_loaded_asset(m)
+        if not moving: made[plain_name(name)] = m
+        if os.path.splitext(os.path.basename(path))[0] in unreal_looks.WORN: unreal_looks.weather(m)
+    shapes = {x.get_name(): x for x in things if isinstance(x, ue.StaticMesh)}
+    for x in shapes.values():
+        slots = list(x.get_editor_property("static_materials"))
+        for s in slots: s.set_editor_property("material_interface", made[plain_name(str(s.get_editor_property("material_slot_name")))])
+        x.set_editor_property("static_materials", slots)
+        n = x.get_editor_property("nanite_settings").copy(); n.set_editor_property("enabled", True)
+        # From far away, leaves, wires and the plates of a tower grow bigger as they get fewer. Without it, distant trees go bald, wires vanish and so did the Flame Towers.
+        if (path.endswith("Trees.glb") and not x.get_name().startswith(CLOSED)) or x.get_name().startswith("Wire") or ("/heroes/" in path and not path.endswith("Hit.glb")): n.set_editor_property("shape_preservation", ue.NaniteShapePreservation.PRESERVE_AREA)
+        x.set_editor_property("nanite_settings", n)
+        if path.endswith("Trees.glb"): stays_small(x)
+        # The cloth flies that far from the still sheet: without the room it goes out when the sheet leaves the picture.
+        if waves and x.get_name().startswith("Flag") and x.get_name() != "FlagPole":
+            far = ue.Vector(*[250.0 if "Small" in x.get_name() else 3200.0] * 3)
+            x.set_editor_property("positive_bounds_extension", far); x.set_editor_property("negative_bounds_extension", far)
+    for x in shapes.values(): harden(x, path); lib.save_loaded_asset(x)
+    remember(path, m5)
+    return shapes
+# What a car can knock into. A post is solid only where the post is, not where its arm reaches. Signs, bins and bushes are too thin to stop it.
+POSTS = {"Lamp": 40, "Light": 30, "Pole": 36, "Lyre": 34, "Billboard": 70, "Plane": 58, "Eldar": 40, "Olive": 44, "Cypress": 40, "Mulberry": 58, "Acacia": 38, "Palm": 44, "Metro": 0, "LightBox": 0}
+BLOCKS = ("RailQuay", "BinQuay", "Kiosk", "JunctionBox", "Bollard", "Planter", "Bench", "BinYard", "FlowerPot", "LightBox", "BarrierPost", "Crash", "Median", "YardGarage", "YardTransformer", "YardGazebo", "YardBench", "YardTyre")
+# The small things of the street (art/spans/StreetLife.glb): a stand or a table is a box, a sign its post, and what is flat or high up is nothing to a car.
+LIFE_BLOCKS = ("Kiosk", "SnackRack", "BalloonStand", "WaterStack", "PictureRack", "Planter", "Bollard", "HedgeBox", "FruitStand", "FlowerStand", "DrinksFridge", "IceFridge", "StreetSeller", "ShopGoods", "TeaTable", "TeaChair", "MenuBoard", "MelonHeap", "PowerCabinet", "AdColumn", "PosterCase", "PosterLantern", "WaterBarrier", "WorksFence", "KerbRail", "BinPlace", "DominoTable", "TransformerHouse")
+LIFE_POSTS = {"Light": 24, "ParkMeter": 24, "ParkSign": 14, "SpeedCamera": 34, "CafeUmbrella": 12}
+# The kiosks come from a folder of their own (art/spans/KioskPress.glb and so on) and stand on the street as the other small things do.
+KIOSKS = ("spans/KioskPress", "spans/KioskPainters", "spans/KioskHood", "spans/KioskSweets", "spans/KioskThings")
+def of_street(path): return "StreetLife" in path or "/spans/Kiosk" in path
+def body(path, name):
+    """How wide a parked car is below its mirrors, in centimetres. The mirrors stick out 15 cm on each side, and a box round them is a wall of air."""
+    with open(path, "rb") as f:
+        long = struct.unpack("<I", f.read(20)[12:16])[0]; doc = json.loads(f.read(long)); start = 28 + long
+        side = []
+        for p in next(m for m in doc["meshes"] if m["name"] == name)["primitives"]:
+            a = doc["accessors"][p["attributes"]["POSITION"]]; v = doc["bufferViews"][a["bufferView"]]
+            f.seek(start + v.get("byteOffset", 0) + a.get("byteOffset", 0)); at = array.array("f", f.read(12 * a["count"]))
+            side += [abs(x) for x, y in zip(at[0::3], at[1::3]) if y < 0.8]
+    return 200 * max(side)
+def harden(mesh, path):
+    mesh.set_editor_property("has_navigation_data", False, ue.PropertyAccessChangeNotifyMode.NEVER)
+    # What a car feels of these lies in the "unseen" shape of each tile.
+    if "/spans/" in path and not of_street(path) and "/spans/Quay" not in path: return
+    name, box = mesh.get_name(), mesh.get_bounding_box()
+    size, middle = box.max - box.min, (box.max + box.min) * 0.5
+    if "/cars/" in path:
+        # The car stands along x or y in Unreal, whichever way the file was turned: the narrow side is its width.
+        wide = body(path, name)
+        if size.x < size.y: size.x = min(size.x, wide)
+        else: size.y = min(size.y, wide)
+    life = of_street(path)
+    if "/spans/Kiosk" in path and name.startswith("Kiosk") and size.y > 100:
+        # The awning reaches out over the pavement at two metres, on the side where less lies before the zero: nobody bumps into it.
+        low, high = (box.min.y, min(box.max.y, 10)) if abs(box.min.y) > abs(box.max.y) else (max(box.min.y, -10), box.max.y)
+        size.y, middle.y = high - low, (high + low) * 0.5
+    if "/cars/" in path or name.startswith(LIFE_BLOCKS if life else BLOCKS): ue.BakuCrowd.make_solid(mesh, size, middle)
+    else:
+        wide = next((v for k, v in (LIFE_POSTS if life else POSTS).items() if name.startswith(k)), 0)
+        if wide: ue.BakuCrowd.make_solid(mesh, ue.Vector(wide, wide, 300), ue.Vector(0, 0, 120))
+
+# Shops and roof things have plain names like Tea and Dish that other kits have too: in the city they are ShopTea and RoofDish.
+FIRST = {"shops/Shops": "Shop", "roofs/Roofs": "Roof", "parts/openings/Openings": "Own", "parts/balconies/Balconies": "Own", "parts/stone/Stone": "Own", "spans/Bridges": "Span", "spans/Tunnels": "Tube", "spans/RoadWalls": "Side", "spans/StreetLife": "Life", "spans/FootBridges": "Over", "spans/Statues": "Stat", "spans/Martyrs": "Mart", "spans/Fountains": "Fount", "spans/Underpass": "Under", **{k: "Life" for k in KIOSKS}}
+KIT_FILES = ["astra/Bays", "astra/Promenade", "street/Street", "cars/Cars", "trees/Trees", "seafront/Shore", "oldcity/OldCity", "oldcity/Wall", "shops/Shops", "roofs/Roofs", "parts/openings/Openings", "parts/balconies/Balconies", "parts/stone/Stone"] + ["bigroads/BigRoads"] * any(c["part"].startswith(("LampRoad", "Crash", "Median")) for c in city["copies"]) + [k for k in ("spans/Bridges", "spans/Tunnels", "spans/RoadWalls", "spans/StreetLife", "spans/FootBridges", "spans/Statues", "spans/Martyrs", "spans/Fountains", "spans/Underpass") if any(c["part"].startswith(FIRST[k]) for c in city["copies"])] + [k for k in KIOSKS if any(c["part"].startswith("LifeKiosk") for c in city["copies"])] + ["spans/Quay"] * any(c["part"].endswith("Quay") for c in city["copies"]) + ["yards/Yards"] * any(c["part"].startswith(("YardGarage", "GasPipe")) for c in city["copies"]) + ["fronts/" + k for k in ("Yard", "Soviet5", "Stalin", "Soviet9", "Tower", "Glass")]
 def go_on(word):
     """Ends here; the script starts this file again with a fresh memory."""
     with open(os.path.join(root, "target/unreal-city.txt"), "w") as f: f.write(f"MORE: {word}\n")
     sys.exit(0)
+# The models before the tiles: a mistake in one of them shows after a minute and not after forty.
+def of_kit(path): return os.path.join(root, "art", path + ".glb")
+for k in city["landmarks"]:
+    # The most famous ones are laid stone by stone in a repo of their own (tools/heroes.zsh). Where one is there, it takes the place of our first model.
+    k["hero"] = os.path.exists(f"{root}/art/heroes/{k['model']}.glb")
+    if k["hero"]: k["file"] = f"{root}/art/heroes/{k['model']}.glb"
+def hit_of(path): return path[:-4] + "Hit.glb"
+SMALL_FLAGS = {k: f for k, f in ((k, f"{root}/art/heroes/FlagSmall{n}.glb") for k, n in (("azerbaijan", ""), ("turkey", "Turkey"), ("white", "White"))) if is_flag(f) and os.path.exists(f)}
+EVERY = list(dict.fromkeys([of_kit(p) for p in KIT_FILES] + list(SMALL_FLAGS.values()) + [os.path.normpath(os.path.join(root, f)) for k in city["landmarks"] + city["props"] for f in (k["file"], hit_of(k["file"])) if os.path.exists(os.path.join(root, f))]))
+waiting = [p for p in EVERY if not models_known(p)]
+# Unreal keeps the memory of all it brought in: some files, then a fresh start.
+brought = weight = 0
+while waiting and brought < 24 and weight < 300e6: weight += os.path.getsize(waiting[0]); models(waiting.pop(0)); brought += 1
+if brought: go_on(f"{brought} files of models are in, {len(waiting)} more and {len(new)} tiles to go")
+# Unreal gives no memory back while it runs: all 418 at once took 36 GB, 100 with borrowed fronts and yards 29 GB. So it brings in some, ends, and the script starts it again for the next ones.
+SOME = 70
+for i in range(0, len(new[:SOME]), 50): bring_in_group(new[:SOME][i:i + 50])
+step(f"{len(new[:SOME])} of {len(files)} tiles brought in")
 if new: go_on(f"{max(len(new) - SOME, 0)} of {len(files)} tiles to go")
 names = {os.path.splitext(os.path.basename(f))[0][5:] for f in files if "tile_" in f}
 tile, cols, rows, west, south = city["tile"], city["cols"], city["rows"], city["west"], city["south"]
@@ -130,7 +547,10 @@ for name, mesh, f in [(name_in(folder_of(f, TILES), m, f), m, f) for f in (piece
     a = actors.spawn_actor_from_object(mesh, ue.Vector(0, 0, 0)); a.set_actor_label(name); a.set_folder_path(f"City/{kind}")
     c = a.static_mesh_component; c.set_mobility(ue.ComponentMobility.STATIC); c.set_material(0, look[kind])
     if not kind.startswith(SOLID): untouchable(c)
+    if kind == "unseen": c.set_visibility(False); c.set_editor_property("cast_shadow", False); c.set_editor_property("affect_distance_field_lighting", False)
     if kind == "far": c.set_editor_property("cast_shadow", False); far += 1; continue
+    # Painted lines lie 3 cm above the road: under a low sun their shadow is a black edge next to each of them.
+    if kind == "lines": c.set_editor_property("cast_shadow", False)
     if kind == "ground":
         col, row = (int(v) for v in name.split("_")[1:3])
         x, y = (west + (col + .5) * tile) * 100, -(south + (row + .5) * tile) * 100
@@ -144,182 +564,9 @@ if k is not None:
 # The main level does not name them: whoever opens it to make the app would open everything at once. The game brings them in itself (BakuGround.cpp).
 for k in range(len(pieces)): p, b, n = json.load(open(piece_note(k))); placed += p; bad += b; far += n
 step(f"{len(pieces)} pieces of ground stand")
-
-# --- The models from art/.
-# Unreal turns dots and spaces in names into lines.
-def plain_name(s): return "".join(c if c.isalnum() else "_" for c in s)
-# The stone of a famous building against its photos, both averaged in linear light, the game from a picture of it: its red, green and blue times this.
-# The light and the film of the game make warm stone warmer than the renderer it was built with.
-HERO_TINT = {"MaidenTower": (.93, 1, 1.45), "ShirvanshahPalace": (.95, 1, 1.35), "Ismailiyya": (1.06, 1, 1.15), "HeydarMosque": (.97, 1, 1.35), "TazaPirMosque": (.97, 1, 1.35)}
-STONES = ("HeroStone", "HeroDressed", "HeroPave", "HeroRock", "HeroCarve", "HeroField", "HeroScript", "HeroStep")
-# The great flag of the State Flag Square: the further from its pole (local x, to the left), the wider it swings, in metres. The pole side stands still.
-WAVE = """float d = saturate((-P.x / 100.0 - 6.0) / 60.0); float x = -P.x / 100.0;
-float a = x * 0.17 - T * 1.9 + P.z / 100.0 * 0.035; float w = 2.6 * sin(a) + 0.9 * sin(a * 2.3 + 1.3) + 0.35 * sin(a * 5.1 + P.z / 100.0 * 0.12);
-return float3(0.0, w * sqrt(d) * 100.0, 0.8 * sin(a * 0.5) * d * 100.0);"""
-def wave(m, node):
-    """Moves the points of a material along with the wind, in the shape's own directions. Gives the wires it laid."""
-    pins = []
-    for letter in ("P", "T"): k = ue.CustomInput(); k.set_editor_property("input_name", letter); pins.append(k)
-    n = node(ue.MaterialExpressionCustom, output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3, inputs=pins, code=WAVE, description="Wave")
-    out = node(ue.MaterialExpressionTransform, transform_source_type=ue.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=ue.MaterialVectorCoordTransform.TRANSFORM_WORLD)
-    m.set_editor_property("max_world_position_offset_displacement", 500.0)
-    return [e.connect_material_expressions(node(ue.MaterialExpressionLocalPosition), "", n, "P"), e.connect_material_expressions(node(ue.MaterialExpressionTime), "", n, "T"),
-            e.connect_material_expressions(n, "", out, ""), e.connect_material_property(out, "", P.MP_WORLD_POSITION_OFFSET)]
-# The other cars that drive (BakuTraffic.cpp) wear a second paint for wheels and lamps. Numbers of the car: 0 how far the wheels have turned, 1 and 2 where the front
-# and the rear axle are, 3 the radius of the tyre, 4 how far from the middle of the car it begins (cm), 5 how hard it brakes, 0 to 1. The front of a car looks to +y.
-TURNS = "float a = P.y > (F + B) * .5 ? F : B; float2 d = float2(P.y - a, P.z - R); if (abs(P.x) < I || dot(d, d) > R * R * 1.03) return 0; float s, c; sincos(W, s, c); return float3(0, d.x * c + d.y * s - d.x, d.y * c - d.x * s - d.y);"
-STOPS = "float red = saturate((C.r - 2.2 * max(C.g, C.b) - .04) * 9); return P.y < B - R * .8 && P.z > R * 1.1 ? red * S : 0;"
-def number(node,  index): return node(ue.MaterialExpressionScalarParameter, parameter_name=f"Moving{index}", use_custom_primitive_data=True, primitive_data_index=index, default_value=0.0)
-def own_code(m, node, code, kind, pins):
-    """A few lines of our own in a material. `pins`: letter and where its number comes from. Gives the node and the wires."""
-    names = []
-    for letter in pins: k = ue.CustomInput(); k.set_editor_property("input_name", letter); names.append(k)
-    n = node(ue.MaterialExpressionCustom, output_type=kind, inputs=names, code=code)
-    return n, [e.connect_material_expressions(a, "", n, letter) for letter, a in pins.items()]
-def changing(name):
-    """What a lamp of a traffic light asks its copy: is it my turn? The copy's colour holds `shift` and `green`, see tools/citygen/src/lights.rs. 0 or 1."""
-    return (f"float p = frac(T / {city['light_round']:.1f} + D.x); float s = p < D.y ? 2 : p < D.y + {city['light_amber'] / city['light_round']:.5f} ? 1 : 0; "
-            f"return s == {('GlowRed', 'GlowAmber', 'GlowGreen').index(name)} ? 1 : 0;")
-def models(path):
-    """Loads a .glb made to art/BRIEF.md: every part its own shape at zero, with materials made here from what the file says. The ones
-    Unreal makes by itself don't work on fine shapes. Gives the shapes by name."""
-    tint = HERO_TINT.get(os.path.splitext(os.path.basename(path))[0])
-    waves, lights = os.path.basename(path) == "FlagPole.glb", path.endswith("street/Street.glb")
-    folder, m5 = folder_of(path, KITS), mark(path, "kit") + (f":{tint}" if tint else "") + (f":body:{TURNS}{STOPS}" if "/cars/" in path else "") + (f":{WAVE}" if waves else "") + (f":{changing('GlowRed')}" if lights else "")
-    info = info_of(path)
-    if known(path, m5, folder): return {x.get_name(): x for x in shapes_in(folder)}
-    # A file of the same name from another place had the same folder: it is gone too, or it would count as loaded when it comes back.
-    for other in [p for p in loaded if name_of(p) == name_of(path)]: remember(os.path.join(root, other), None)
-    if lib.does_directory_exist(folder): lib.delete_directory(folder)
-    bring_in([path], KITS)
-    things = [lib.load_asset(a) for a in lib.list_assets(folder, recursive=True)]
-    pictures = {x.get_name(): x for x in things if isinstance(x, ue.Texture2D)}
-    made = {}
-    # Only some paint may change from copy to copy on cars and lamps. House fronts change as a whole: every house has its own shade of stone.
-    whole = "/fronts/" in path or os.path.basename(path) in ("Bays.glb", "OldCity.glb")
-    paints = info.get("materials", [])
-    if path.endswith("cars/Cars.glb"): paints = paints + [dict(g, moving=True) for g in paints if g["name"] == "Fittings"]
-    for k, g in enumerate(paints):
-        moving = g.get("moving", False)
-        m = ue.AssetToolsHelpers.get_asset_tools().create_asset("Moving" if moving else f"MA_{k}", folder, ue.Material, ue.MaterialFactoryNew())
-        how, links, name = g.get("pbrMetallicRoughness", {}), [], g["name"]
-        def node(cls, **props):
-            n = e.create_material_expression(m, cls)
-            for a, b in props.items(): n.set_editor_property(a, b)
-            return n
-        def picture(which, kind, squeeze):
-            image = info["images"][info["textures"][which["index"]]["source"]]["name"]
-            x = pictures.get(image) or pictures[plain_name(image)]
-            x.set_editor_property("power_of_two_mode", ue.TexturePowerOfTwoSetting.STRETCH_TO_POWER_OF_TWO); x.set_editor_property("virtual_texture_streaming", False)
-            # The kind of packing first: Unreal takes a very blue picture for a normal map, and as long as it is one, srgb jumps back to off.
-            x.set_editor_property("compression_settings", squeeze); x.set_editor_property("srgb", kind == S.SAMPLERTYPE_COLOR); lib.save_loaded_asset(x)
-            assert x.get_editor_property("srgb") == (kind == S.SAMPLERTYPE_COLOR), f"{image} of {path} keeps the wrong kind of colour"
-            return node(ue.MaterialExpressionTextureSample, texture=x, sampler_type=kind)
-        def times(a, out_a, b, out_b=""):
-            n = node(ue.MaterialExpressionMultiply)
-            links.extend([e.connect_material_expressions(a, out_a, n, "A"), e.connect_material_expressions(b, out_b, n, "B")]); return n
-        def wire(n, out, to): links.append(e.connect_material_property(n, out, to))
-        c = how.get("baseColorFactor", [1, 1, 1, 1])
-        rgb = node(ue.MaterialExpressionComponentMask, r=True, g=True, b=True, a=False); links.append(e.connect_material_expressions(node(ue.MaterialExpressionVertexColor), "", rgb, ""))
-        colour = times(node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(*c[:3], 1)), "", rgb)
-        if "baseColorTexture" in how:
-            skin = picture(how["baseColorTexture"], S.SAMPLERTYPE_COLOR, T.TC_DEFAULT)
-            colour = times(skin, "RGB", colour)
-            if g.get("alphaMode") == "MASK": m.set_editor_property("blend_mode", ue.BlendMode.BLEND_MASKED); wire(skin, "A", P.MP_OPACITY_MASK)
-        if tint and name.startswith(STONES): colour = times(colour, "", node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(*tint, 1)))
-        if whole or name.startswith("Tint"): colour = times(colour, "", node(ue.MaterialExpressionPerInstanceCustomData3Vector, const_default_value=ue.LinearColor(0.8, 0.8, 0.8, 1)))
-        # The leaves' colours were picked in a renderer where no light came through them: too bright for here, the whole street was lime green.
-        if name == "Leaves": colour = times(colour, "", node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(.66, .60, .66, 1)))
-        wire(colour, "", P.MP_BASE_COLOR)
-        if name == "Leaves":
-            # The sun shines through a leaf, a little yellower than it comes back. Without it every crown is black on the side away from the sun.
-            m.set_editor_property("shading_model", ue.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
-            wire(times(colour, "", node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(.34, .36, .15, 1))), "", P.MP_SUBSURFACE_COLOR)
-        rough, metal = how.get("roughnessFactor", 1), how.get("metallicFactor", 1)
-        if "metallicRoughnessTexture" in how:
-            x = picture(how["metallicRoughnessTexture"], S.SAMPLERTYPE_MASKS, T.TC_MASKS)
-            wire(times(x, "G", node(ue.MaterialExpressionConstant, r=rough)), "", P.MP_ROUGHNESS)
-            wire(times(x, "B", node(ue.MaterialExpressionConstant, r=metal)), "", P.MP_METALLIC)
-            if "occlusionTexture" in g: wire(x, "R", P.MP_AMBIENT_OCCLUSION)
-        else:
-            wire(node(ue.MaterialExpressionConstant, r=rough), "", P.MP_ROUGHNESS); wire(node(ue.MaterialExpressionConstant, r=metal), "", P.MP_METALLIC)
-        if "normalTexture" in g: wire(picture(g["normalTexture"], S.SAMPLERTYPE_NORMAL, T.TC_NORMALMAP), "RGB", P.MP_NORMAL)
-        # A pane with its own picture shows the sky and the room by day; it only shines at night.
-        if (name.startswith("Glow") and "baseColorTexture" not in how) or "emissiveTexture" in g or any(g.get("emissiveFactor", [0])):
-            # By day a street lamp is off and a traffic light is bright.
-            strong = 0.15 if "Lamp" in name else 14.0 if "Red" in name or "Green" in name or name == "GlowAmber" else 1.0
-            shine = g.get("emissiveFactor", c[:3]); shine = shine if any(shine) else c[:3]
-            light = node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(*[v * strong for v in shine], 1))
-            if "emissiveTexture" in g: light = times(picture(g["emissiveTexture"], S.SAMPLERTYPE_COLOR, T.TC_DEFAULT), "RGB", light)
-            if lights and name in ("GlowRed", "GlowAmber", "GlowGreen"):
-                pins = []
-                for letter in ("T", "D"): k = ue.CustomInput(); k.set_editor_property("input_name", letter); pins.append(k)
-                turn = node(ue.MaterialExpressionCustom, output_type=ue.CustomMaterialOutputType.CMOT_FLOAT1, inputs=pins, code=changing(name), description="Its turn")
-                links.extend([e.connect_material_expressions(node(ue.MaterialExpressionTime), "", turn, "T"),
-                              e.connect_material_expressions(node(ue.MaterialExpressionPerInstanceCustomData3Vector, const_default_value=ue.LinearColor(0, .5, 0, 1)), "", turn, "D")])
-                light = times(light, "", turn)
-            wire(light, "", P.MP_EMISSIVE_COLOR)
-        if g.get("alphaMode") == "BLEND":
-            # Fine shapes can't be see-through. Thin glass is left out: the shop behind it shows.
-            m.set_editor_property("blend_mode", ue.BlendMode.BLEND_MASKED); wire(node(ue.MaterialExpressionConstant, r=0.0), "", P.MP_OPACITY_MASK)
-        if waves and name == "Flag": links += wave(m, node)
-        if moving:
-            here = lambda: node(ue.MaterialExpressionLocalPosition)
-            turn, wires = own_code(m, node, TURNS, ue.CustomMaterialOutputType.CMOT_FLOAT3, {"P": here(), "W": number(node, 0), "F": number(node, 1), "B": number(node, 2), "R": number(node, 3), "I": number(node, 4)})
-            out = node(ue.MaterialExpressionTransform, transform_source_type=ue.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=ue.MaterialVectorCoordTransform.TRANSFORM_WORLD)
-            links += wires + [e.connect_material_expressions(turn, "", out, ""), e.connect_material_property(out, "", P.MP_WORLD_POSITION_OFFSET)]
-            m.set_editor_property("max_world_position_offset_displacement", 120.0)
-            lamp, wires = own_code(m, node, STOPS, ue.CustomMaterialOutputType.CMOT_FLOAT1, {"P": here(), "C": colour, "B": number(node, 2), "R": number(node, 3), "S": number(node, 5)})
-            links += wires; wire(times(node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(9, .25, .12, 1)), "", lamp), "", P.MP_EMISSIVE_COLOR)
-        assert all(links), f"material {name}: a wire did not connect"
-        m.set_editor_property("two_sided", bool(g.get("doubleSided"))); m.set_editor_property("used_with_nanite", True); m.set_editor_property("used_with_instanced_static_meshes", True)
-        e.recompile_material(m); lib.save_loaded_asset(m)
-        if not moving: made[plain_name(name)] = m
-        if os.path.splitext(os.path.basename(path))[0] in unreal_looks.WORN: unreal_looks.weather(m)
-    shapes = {x.get_name(): x for x in things if isinstance(x, ue.StaticMesh)}
-    for x in shapes.values():
-        slots = list(x.get_editor_property("static_materials"))
-        for s in slots: s.set_editor_property("material_interface", made[plain_name(str(s.get_editor_property("material_slot_name")))])
-        x.set_editor_property("static_materials", slots)
-        n = x.get_editor_property("nanite_settings").copy(); n.set_editor_property("enabled", True)
-        # From far away, leaves and wires grow bigger as they get fewer. Without it, distant trees go bald and wires vanish.
-        if path.endswith("Trees.glb") or x.get_name().startswith("Wire"): n.set_editor_property("shape_preservation", ue.NaniteShapePreservation.PRESERVE_AREA)
-        x.set_editor_property("nanite_settings", n)
-    for x in shapes.values(): harden(x, path); lib.save_loaded_asset(x)
-    remember(path, m5)
-    return shapes
-# What a car can knock into. A post is solid only where the post is, not where its arm reaches. Signs, bins and bushes are too thin to stop it.
-POSTS = {"Lamp": 40, "Light": 30, "Pole": 36, "Lyre": 34, "Billboard": 70, "Plane": 58, "Eldar": 40, "Olive": 44, "Cypress": 40, "Mulberry": 58, "Acacia": 38, "Palm": 44, "Metro": 0, "LightBox": 0}
-BLOCKS = ("Kiosk", "JunctionBox", "Bollard", "Planter", "Bench", "BinYard", "FlowerPot", "LightBox", "BarrierPost", "Crash", "Median", "YardGarage", "YardTransformer", "YardGazebo", "YardBench", "YardTyre")
-def body(path, name):
-    """How wide a parked car is below its mirrors, in centimetres. The mirrors stick out 15 cm on each side, and a box round them is a wall of air."""
-    with open(path, "rb") as f:
-        long = struct.unpack("<I", f.read(20)[12:16])[0]; doc = json.loads(f.read(long)); start = 28 + long
-        side = []
-        for p in next(m for m in doc["meshes"] if m["name"] == name)["primitives"]:
-            a = doc["accessors"][p["attributes"]["POSITION"]]; v = doc["bufferViews"][a["bufferView"]]
-            f.seek(start + v.get("byteOffset", 0) + a.get("byteOffset", 0)); at = array.array("f", f.read(12 * a["count"]))
-            side += [abs(x) for x, y in zip(at[0::3], at[1::3]) if y < 0.8]
-    return 200 * max(side)
-def harden(mesh, path):
-    mesh.set_editor_property("has_navigation_data", False, ue.PropertyAccessChangeNotifyMode.NEVER)
-    name, box = mesh.get_name(), mesh.get_bounding_box()
-    size, middle = box.max - box.min, (box.max + box.min) * 0.5
-    if "/cars/" in path:
-        # The car stands along x or y in Unreal, whichever way the file was turned: the narrow side is its width.
-        wide = body(path, name)
-        if size.x < size.y: size.x = min(size.x, wide)
-        else: size.y = min(size.y, wide)
-    if "/cars/" in path or name.startswith(BLOCKS): ue.BakuCrowd.make_solid(mesh, size, middle)
-    else:
-        wide = next((v for k, v in POSTS.items() if name.startswith(k)), 0)
-        if wide: ue.BakuCrowd.make_solid(mesh, ue.Vector(wide, wide, 300), ue.Vector(0, 0, 120))
-
 kit = {}
-# Shops and roof things have plain names like Tea and Dish that other kits have too: in the city they are ShopTea and RoofDish.
-FIRST = {"shops/Shops": "Shop", "roofs/Roofs": "Roof", "parts/openings/Openings": "Own", "parts/balconies/Balconies": "Own", "parts/stone/Stone": "Own"}
-for path in ["astra/Bays", "astra/Promenade", "street/Street", "cars/Cars", "trees/Trees", "seafront/Shore", "oldcity/OldCity", "oldcity/Wall", "shops/Shops", "roofs/Roofs", "parts/openings/Openings", "parts/balconies/Balconies", "parts/stone/Stone"] + ["bigroads/BigRoads"] * any(c["part"].startswith(("LampRoad", "Crash", "Median")) for c in city["copies"]) + ["yards/Yards"] * any(c["part"].startswith(("YardGarage", "GasPipe")) for c in city["copies"]) + ["fronts/" + k for k in ("Yard", "Soviet5", "Stalin", "Soviet9", "Tower", "Glass")]:
-    first, path = FIRST.get(path, ""), os.path.join(root, "art", path + ".glb")
+for path in KIT_FILES:
+    first, path = FIRST.get(path, ""), of_kit(path)
     for name, mesh in models(path).items(): kit[first + name] = (mesh, path)
 step("models ready")
 copies, missing = 0, {}
@@ -328,7 +575,8 @@ for c in city["copies"]:
     mesh, path = kit[c["part"]]
     a = actors.spawn_actor_from_class(ue.BakuCrowd, ue.Vector(0, 0, 0)); a.set_actor_label(c["part"]); a.set_folder_path("City/" + os.path.basename(path)[:-4])
     k = a.get_editor_property("copies"); k.set_static_mesh(mesh)
-    if "/cars/" in path or c["part"].startswith(BLOCKS) or any(v and c["part"].startswith(n) for n, v in POSTS.items()): k.set_collision_profile_name("BlockAll")
+    life = c["part"][4:] if of_street(path) else None
+    if "/cars/" in path or (life.startswith(LIFE_BLOCKS + tuple(LIFE_POSTS)) if life else c["part"].startswith(BLOCKS) or any(v and c["part"].startswith(n) for n, v in POSTS.items())): k.set_collision_profile_name("BlockAll")
     # Reflections and soft light see the house behind its windows and balconies, not each of the 400,000 pieces.
     if any(w in path for w in ("/fronts/", "Bays.glb", "OldCity.glb", "/shops/", "/roofs/", "/parts/")): k.set_editor_property("visible_in_ray_tracing", False)
     copies += a.fill(os.path.join(src, "copies.bin"), c["first"], c["count"])
@@ -343,7 +591,7 @@ def exact(mesh):
     return mesh
 def plain_hit(k):
     """A model with stones by the million brings a plain shape along for the cars: GovernmentHouseHit.glb beside GovernmentHouse.glb. Its own triangles would take the memory of a whole quarter."""
-    mesh, path = models(k["file"])[k["model"]], k["file"][:-4] + "Hit.glb"
+    mesh, path = models(k["file"])[k["model"]], hit_of(k["file"])
     if not os.path.exists(os.path.join(root, path)): return exact(mesh)
     hit = models(path)[k["model"] + "Hit"]
     if mesh.get_editor_property("complex_collision_mesh") != hit:
@@ -351,14 +599,11 @@ def plain_hit(k):
         lib.save_loaded_asset(mesh)
     return mesh
 for k in city["landmarks"]:
-    # The most famous ones are laid stone by stone in a repo of their own (tools/heroes.zsh). Where one is there, it takes the place of our first model.
-    hero = f"{root}/art/heroes/{k['model']}.glb"
-    if os.path.exists(hero): k["file"] = hero
     mesh = plain_hit(k)
     x, y, z = k["at"]
     a = actors.spawn_actor_from_object(mesh, ue.Vector(x * 100, -y * 100, z * 100), ue.Rotator(0, 0, k["turn"])); a.set_actor_label(k["name"]); a.set_folder_path("City/landmarks")
     # What moves is a shape of its own in the same file, like the flag on its pole.
-    for name, more in (models(k["file"]).items() if os.path.exists(hero) else ()):
+    for name, more in (models(k["file"]).items() if k["hero"] else ()):
         if name == k["model"]: continue
         here = ue.Vector(x * 100, -y * 100, z * 100), ue.Rotator(0, 0, k["turn"])
         # "...Turn" goes round and round (BakuTurning.cpp).
@@ -367,8 +612,29 @@ for k in city["landmarks"]:
         a.set_actor_label(f"{k['name']} {name}"); a.set_folder_path("City/landmarks")
         body = a.get_editor_property("shape") if name.endswith("Turn") else a.static_mesh_component; body.set_collision_enabled(ue.CollisionEnabled.NO_COLLISION)
         # Its shadow keeps still: a new one each picture would cost more than it shows.
-        body.set_editor_property("shadow_cache_invalidation_behavior", ue.ShadowCacheInvalidationBehavior.STATIC)
+        # Cloth lies in its own shadow: that one has to go along.
+        if not (name.startswith("Flag") and is_flag(k["file"])): body.set_editor_property("shadow_cache_invalidation_behavior", ue.ShadowCacheInvalidationBehavior.STATIC)
 step("landmarks placed")
+
+# The small flags on buildings and squares (baku-buildings/flag-pole/places.json). Their poles are in the buildings.
+flying = 0
+for f in json.load(open(WAVES + "/places.json"))["flags"] if SMALL_FLAGS else ():
+    if f["flag"] not in SMALL_FLAGS: continue
+    if f.get("piece"):
+        # A piece that stands in many places, like the flags along the Alley of Martyrs.
+        spots = []
+        for c in city["copies"]:
+            if not c["part"].endswith(f["piece"]) or c["part"] not in kit or not kit[c["part"]][1].endswith("/Martyrs.glb"): continue
+            with open(os.path.join(src, "copies.bin"), "rb") as b: b.seek(c["first"] * 48); raw = struct.unpack(f"<{c['count'] * 12}f", b.read(c["count"] * 48))
+            spots += [(raw[q:q + 3], raw[q + 3]) for q in range(0, len(raw), 12)]
+    else: spots = [(k["at"], k["turn"]) for k in city["landmarks"] if k["model"] == f["glb"]]
+    cloth = [x for x in models(SMALL_FLAGS[f["flag"]]).values()][0]
+    for (x, y, z), turn in spots:
+        a_, b_ = math.cos(math.radians(turn)), math.sin(math.radians(turn)); u, v, w = f["top"][0], -f["top"][1], f["top"][2]
+        a = actors.spawn_actor_from_object(cloth, ue.Vector((x + u * a_ - v * b_) * 100, (-y + u * b_ + v * a_) * 100, (z + w) * 100), ue.Rotator(0, 0, turn - f["turn"]))
+        a.set_actor_scale3d(ue.Vector(f["width"] / 4, f["width"] / 4, f["height"] / 2)); a.set_actor_label(f"Flag {f['glb']}"); a.set_folder_path("City/flags"); flying += 1
+        a.static_mesh_component.set_collision_enabled(ue.CollisionEnabled.NO_COLLISION)
+step(f"{flying} small flags fly")
 
 # Single things of the yards we know piece by piece: a gazebo, a slide.
 for k in city["props"]:
@@ -424,14 +690,17 @@ a, b = city["start"]["at"], city["start"]["look_at"]
 put(ue.PlayerStart, (a[0] * 100, -a[1] * 100, a[2] * 100 + 120), (0, 0, math.degrees(math.atan2(-(b[1] - a[1]), b[0] - a[0]))))
 assert levels.save_current_level(), "could not save the level"
 exec(open(os.path.join(own, "unreal_car.py")).read(), {})
+exec(open(os.path.join(own, "unreal_night.py")).read(), {"__file__": os.path.join(own, "unreal_night.py")})
+exec(open(os.path.join(own, "unreal_far.py")).read(), {})
+exec(open(os.path.join(own, "unreal_dents.py")).read(), {})
 # In a folder of their own: the finished app takes that folder along as it is.
 plain = os.path.join(os.environ["BAKU_PROJECT"], "Content/City/Data"); os.makedirs(plain, exist_ok=True)
-for file in [os.path.join(src, n) for n in ("city.json", "map.json", "map.png", "traffic.bin")] + [os.path.join(root, "art/letters/FiraSans-Bold.ttf")]:
+for file in [os.path.join(src, n) for n in ("city.json", "map.json", "map.png", "traffic.bin", "walks.bin")] + [os.path.join(root, "art/letters/FiraSans-Bold.ttf")]:
     shutil.copyfile(file, os.path.join(plain, os.path.basename(file)))
-# The game goes to other people: the folders of this Mac have no business in it. The game does not read them.
+# The game goes to other people: the folders of this computer have no business in it. The game does not read them.
 with open(os.path.join(plain, "city.json"), "r+") as f:
     clean = f.read().replace(root.rstrip("/") + "/", ""); f.seek(0); f.write(clean); f.truncate()
-assert os.path.expanduser("~") not in clean, "city.json still names a folder of this Mac"
+assert os.path.expanduser("~") not in clean, "city.json still names a folder of this computer"
 step("saved")
 # Unreal hides print() from its output, so the answer goes to a file.
 with open(os.path.join(root, "target/unreal-city.txt"), "w") as f:

@@ -16,12 +16,13 @@ V = {
     'ramp': cut((-22.807, -37.095, 1.632, .987, .039, .013, 1321.5, 4.2, 346.1), (1920, 1280), DULL),                       # photo 009
     'street': view.eye((4., -66., 1.6), (1., -26., 9.), 62, (1920, 1200), GAME), 'door': view.eye((-2., -41., 1.6), (1.2, -27., 4.6), 72, (1800, 1300), GAME),
     'side': view.eye((-33., -33., 1.6), (-17., -20., 8.), 70, (1500, 1400), LEFT), 'back': view.eye((46., 62., 26.), (2., 6., 9.), 48, (1900, 1200), ((.6, .7, 40.), 13., (1, .95, .88), -1.75)), 'above': view.eye((-52., -74., 46.), (0., 0., 7.), 44, (1900, 1300), GAME),
+    'gate': view.eye((-23., -35., 1.6), (-23., -24., 2.7), 54, (1400, 1200), GAME),
     'mask': view.eye((-19., -39., 1.7), (-14.2, -26., 12.3), 30, (1400, 1400), LEFT), 'tower': view.eye((-13., -48., 1.7), (-5.2, -26., 17.), 34, (1300, 1700), LEFT)}
 
 def ground(plain):
-    """Grey-pink paving in large slabs, as in the street today."""
-    a = plain('paving', (.36, .315, .29), .75); nt = a.node_tree; br = nt.nodes.new('ShaderNodeTexBrick'); tc = nt.nodes.new('ShaderNodeTexCoord'); br.inputs['Scale'].default_value = 1.; br.inputs['Brick Width'].default_value = .9; br.inputs['Row Height'].default_value = .6; br.inputs['Mortar Size'].default_value = .006
-    for i, c in ((1, (.38, .33, .305, 1)), (2, (.33, .29, .27, 1)), (3, (.20, .18, .17, 1))): br.inputs[i].default_value = c
-    nt.links.new(tc.outputs['Object'], br.inputs['Vector']); nt.links.new(br.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color']); bpy.ops.mesh.primitive_plane_add(size=3000, location=(0, 0, 0)); bpy.context.object.data.materials.append(a)
+    """A grey street, and ground.json on it. trees=<Trees.glb of trees/build.py> plants the trees."""
+    import surround, importlib.util
+    q = importlib.util.spec_from_file_location('own_ground', os.path.join(here, 'ground.py')); g = importlib.util.module_from_spec(q); q.loader.exec_module(g); surround.show(plain, here, g.AT, g.TURN, level=-.04, under=(.085, .085, .09))
+
 
 if __name__ == '__main__': view.main(V, ground)

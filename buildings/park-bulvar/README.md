@@ -9,12 +9,22 @@ Built as it stands in the photographs of 2012 to 2017, without its name and with
 | `shape.py` | the solved numbers: eggs, sections of the roofs, fins |
 | `mall.py` | every part of the mall, and the hull |
 | `textures.py` | makes `textures/`: rooms behind the panes, green and pale panes, white slabs |
+| `garden.py` | kerbs, flowers, the low stone wall, lamps and benches of the garden |
+| `ground.py` | `blender -b -P ground.py` writes `ground.json`: paving, lawns, car park, trees |
 | `view.py` | pictures from the photographers' spots and from the street |
 | `check.py` | the numbers for `kit/check.py` |
 
 Place and turn stay as in `first-outlines.json` (`at` 629.2, 90.4, -24.4, turn -23.4). In the file x runs along the building to the east-north-east, +y looks to the avenue, -y to the sea.
 
-## Shape
+## Round 2: steel roof, garden
+
+- **Roof.** Flat sheets with a thin dark joint every half metre instead of ribs 5.5 cm high; steel grey, hardly metal any more (.15 instead of .35), because the metal took the colour of the sand and the sun in the game.
+- **Side walls.** The stone was a little warm and blotched; now nearly neutral white, even, with thin joints.
+- **Glass egg.** The deep panes are greener, the pale ones as before.
+- **Garden.** Two beds of petunias with small pines clipped into clouds, three long beds and two of roses with grey kerbs, the raised lawn behind a low wall of rough yellow stone, 21 black lamps with three globes, 13 benches.
+  The western beds, the cone trees and the wall were placed with the solved camera of the photograph from the garden; the rest follows OpenStreetMap.
+- **`ground.json`**: small grey blocks round the house, the car park and its two ways on the avenue side, lawns, 246 trees: the row of clipped cones, plane trees along the walk, old park trees towards the sea, pines and planes before the avenue.
+
 
 Three photographs were solved together: 2012 from the avenue, one from the garden in the south-west, 2017 from 680 m away. The map gave the length and the round end in the south-east.
 
@@ -34,6 +44,17 @@ The house is nearly the same after half a turn, so the hidden half of a pair is 
 
 ## Colour
 
+0 to 255, the photograph from the garden and our picture from the same spot (view `garden`):
+
+| | Photo | Picture | In the file |
+| --- | --- | --- | --- |
+| Roof in the sun | 184 / 202 / 207 | 170 / 185 / 207 | linear .335 / .375 / .400, no picture |
+| Glass egg, sunlit side | 116 / 162 / 183 | 115 / 171 / 188 | `pane_color`, two greens |
+| White stone in the sun | 237 / 238 / 236 (median) | not measured on the same spot: trees stand before it | `e4e4e1` times a picture of .88 |
+| Paving | 179 / 181 / 185 | 159 / 167 / 186 | `rgb` 150 / 153 / 152 |
+
+Our test sky is bluer and darker than the one in the photo; that is why our grey leans to blue.
+
 Measured in the photographs. From the garden, sun from the front: white stone (209, 220, 224), roof (172, 191, 194), glass of the eggs (94, 143, 166) and (78, 139, 161), its brightest panes (210, 240, 249), terrace edges (144, 176, 183), dark glass beside the egg (39, 77, 86). From the avenue, against the sun: roof (225, 219, 215) where it shines, vault (149, 179, 190), white fin in the shade (63, 72, 86).
 
 ## What stands and lies within 60 m
@@ -51,9 +72,10 @@ For the map. Zero is the paving round the house.
 
 - Guessed, because no photograph shows it: the south-east round body, the east door, the flat roof in the middle with its machines, the left part of the sea side.
 - The photographs show the frame inside the eggs through the clear panes; here the panes are closed.
-- No letters, no parasols and curtains of the restaurants on the sea-side terraces, no lamps in the ground.
+- The weeping conifers in the flower beds are clipped cones in the game: it has no such tree. Benches and waste bins are simpler, the bins are left out.
+- No letters, no parasols and curtains of the restaurants on the sea-side terraces.
 
 ## Numbers
 
-390,031 triangles, 7 materials, 27.3 MB, hull 464 triangles. The build takes about 20 s on a Linux laptop (processor, 6 threads) and 0.8 GB of memory; the check 11 s. Two builds give the same file.
-Outer lines in the file, x then y: foot -80.1 to 81.5 and -32.0 to 35.0; with the roofs -85.5 to 81.5 and -34.9 to 35.3. Highest point 28.0.
+Round 2: 789,463 triangles, 9 materials, 52.6 MB, hull 728 triangles. `check.py` ends with 0. It holds the house alone to the old outer lines and the whole with its garden to new ones. The build takes about 20 s on a Linux laptop.
+Outer lines in the file, x then y: foot -80.1 to 81.5 and -32.0 to 35.0; with the roofs -85.5 to 81.5 and -34.9 to 35.3. Highest point 28.0. With the garden: x -93.7 to 117.3, y -90.0 to 48.2.

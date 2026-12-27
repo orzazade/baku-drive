@@ -10,7 +10,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT))
 import grow
-from grow import (Mesh,Frame,unit,across,ease,tube,strands,leaves,brush,cloud,shade_inside,UP,GOLDEN,
+from grow import (Mesh,Frame,unit,across,ease,tube,strands,leaves,brush,cloud,shade_inside,swell,pad,UP,GOLDEN,
                   PLANE,HEART,SLIM,OVAL,LONG,PETAL,FEATHER,body)
 from pack import write
 
@@ -188,7 +188,7 @@ def outward(p,sk_center,low,high,rise=.5):
 
 # ------------------------------------------------------------------ oriental plane
 
-def plane_tree(name,seed,height,width,depth,girth,site,lean,foot,lime,bare=None,leaves_n=16500,scaffold=5,phase=0.):
+def plane_tree(name,seed,height,width,depth,girth,site,lean,foot,lime,bare=None,leaves_n=33000,scaffold=5,phase=0.):
     rng = np.random.default_rng(seed+SEED)
     sk = Frame(rng)
     lean = np.array(lean,float)
@@ -258,62 +258,92 @@ def plane_colour(rng,deep,n):
 
 # ------------------------------------------------------------------ Eldar pine
 
-def pine_tree(name,seed,height,width,depth,girth,site,lean,foot,shape,tufts,needles=80,phase=0.,scaffold=4,clumps=25,flatness=.46):
+NEEDLE = (.36,.55,.03)      # where on the leaf picture pines take their colour, and how much of it
+
+def pine_tree(name,seed,height,width,depth,girth,site,lean,foot,shape,tufts,needles=44,phase=0.,scaffold=5,clumps=30,size=(.8,1.4),
+              flat=.5,wave=.16,low=None,side=(),core=.5,reach=(.13,.20),upright=.45,forks=(.30,.42),air=900,shell=.5,lobes=.2,flare=.24,bite=.20,dry=70,fringe=26,thick=.021):
+    """A pine of heavy cushions. Each cushion has a closed dark body and carries its needles on the outside, so that no light comes through
+    and the crown stays dark when the game thins out the needles far away.
+    shape = [(height in the crown 0..1, radius / width)], low = where the crown begins, side = single cushions lower on the trunk:
+    (height, way round, how far out, size), core = share of the crown that is closed in the middle, bite = how far needles stand out of a body, fringe = small cushions on the outside that break the outline."""
     rng = np.random.default_rng(seed+SEED)
     sk = Frame(rng)
-    lean = np.array(lean,float)
-    line = trunk_line(foot,lean,phase,.07)
+    lean = np.array(lean,float); low = foot*.92 if low is None else low
+    line = trunk_line(foot,lean,phase,wave)
     ids = sk.path(line,free=False)
-    axis = lambda z: line[-1]*V(1,1,0)+lean*.8*(z-foot)/foot
+    axis = lambda z: line[-1]*V(1,1,0)*np.minimum(1,np.interp(z,[0,foot],[0,1]))+lean*.55*max(0,z-foot)/foot
     limbs = []
     for i in range(scaffold):
         a = phase+i*tau/scaffold+rng.normal(0,.3)
-        limbs.append(sk.limb(ids[-1-int(rng.integers(0,10))],flat(a)+UP*rng.uniform(.45,1.1),width*rng.uniform(.34,.48),rise=.09,wander=.42))
-    lead = sk.limb(ids[-1],UP+unit(lean+1e-3)*.35,(height-foot)*.72,rise=.05,wander=.36)
-    limbs += [sk.limb(lead[k],flat(phase+k*GOLDEN)+UP*rng.uniform(.3,.8),width*rng.uniform(.18,.30),rise=.14,wander=.5) for k in range(3,len(lead)-2,3)]
-    for l in limbs: sk.side(l,4,width*.17,turn=.85,rise=.22,wander=.5,first=.35)
+        limbs.append(sk.limb(ids[-1-int(rng.integers(0,8))],flat_(a)+UP*rng.uniform(.5,1.1),width*rng.uniform(*forks),rise=.05,wander=.45))
+    lead = sk.limb(ids[-1],UP+unit(lean+1e-3)*.3,(height-foot)*.42,rise=.05,wander=.3)
     prof = [(h,r*width) for h,r in shape]
-    air,clump,rad = cloud(rng,prof,foot*.9,height-.12,axis,clumps,(.7,1.25),1200,flat=flatness,shell=.5,lobes=.26,squash=depth/width)
-    sk.reach(air,step=.18,sight=3.5,near=.36,pull=(0,0,.14),jitter=.2)
+    _,mid,rad = cloud(rng,[(h,max(.05,r-.12)) for h,r in prof],low,height-.15,axis,clumps,size,8,flat=flat,shell=shell,lobes=lobes,squash=depth/width)
+    half = np.stack((rad*rng.uniform(.9,1.2,len(rad)),rad*rng.uniform(.9,1.2,len(rad)),rad*flat*rng.uniform(.85,1.15,len(rad))),1)
+    for z,a,r,s in side:
+        i = int(np.argmin(np.abs(line[:,2]-z))) if z<foot else len(ids)-1
+        q = line[i]*V(1,1,0)+flat_(a)*r+UP*(z+r*.25); mid = np.vstack((mid,q)); half = np.vstack((half,V(s,s,s*flat))); rad = np.append(rad,s)
+        sk.limb(ids[i],q-line[i],np.linalg.norm(q-line[i])*.8,rise=.04,wander=.3)
+    if fringe:
+        k = rng.choice(len(mid),fringe,p=rad/rad.sum()); a = unit(mid[k]-np.array([axis(z)*V(1,1,0)+UP*(low+(height-low)*.35) for z in mid[k][:,2]]))
+        d = unit(a+rng.normal(0,.35,(fringe,3))+UP*(upright*.6-.17)); s = rng.uniform(.30,.52,fringe)
+        q = mid[k]+d*half[k]*rng.uniform(.80,1.04,(fringe,1)); q[:,2] = np.clip(q[:,2],low,height-.3)
+        mid = np.vstack((mid,q)); half = np.vstack((half,s[:,None]*V(1,1,.75))); rad = np.append(rad,s)
+    # Twigs only need to reach every cushion; what they do inside nobody sees.
+    k = rng.choice(len(mid),air,p=rad**2/np.sum(rad**2))
+    sk.reach(mid[k]+unit(rng.normal(0,1,(air,3)))*rng.uniform(.1,.8,(air,1))*half[k],step=.2,sight=4.5,near=.42,pull=(0,0,.10),jitter=.2)
     sk.settle(girth,hold=len(ids))
     wood,leaf = Mesh(),Mesh()
     def bark(p):
         h = p[...,2:3]
-        t = ease(h,foot*.9,foot+2.)
-        return np.clip((V(.92,.88,.84)*(1-t)+V(.93,.83,.74)*t)*(.6+.4*ease(h,-.05,.3)),0,1)
-    trunk = skin(wood,sk,ids,rng,0,bark,sides=36,flare=.24,knots=9,groove=.012,lobes=4)
-    dead(wood,sk,rng,150,foot*.8,foot+(height-foot)*.62,(.25,.85),V(.66,.62,.57),sub=4,droop=.12)
-    # Every twig end carries a handful of short shoots, each ends in a round tuft. That is what makes the cushions.
-    tip = np.flatnonzero(sk.kids==0)
-    near = np.flatnonzero((sk.kids>0)&(sk.r<.0135)&(sk.parent>=len(ids)))
-    spots = np.concatenate((tip,)*6+(near,)*3)[:]
-    lead_ = np.arange(len(spots))<len(tip)
-    if len(spots)>tufts:
-        # The light is outside: most shoots sit on the upper skin of the cushions, few inside.
-        q = sk.p[spots]+rng.normal(0,.12,(len(spots),3))
-        hid = shade_inside(q,outward(q,line[-1]+lean*.4,foot,height,rise=1.4),cell=.3,reach=1.2)+rng.uniform(0,.45,len(spots))
-        hid[:len(tip)] = -1
-        pick = np.sort(np.argsort(hid,kind='stable')[:tufts])
-        spots,lead_ = spots[pick],lead_[pick]
-    base = sk.p[spots]; m = len(spots)
-    out = outward(base,line[-1]+lean*.4,foot,height,rise=.7)
-    aim = unit(sk.course[spots]*np.where(lead_,1.2,.35)[:,None]+out*.45+UP*.38+unit(rng.normal(0,1,(m,3)))*np.where(lead_,.3,.85)[:,None])
-    reach = np.where(lead_,rng.uniform(.04,.12,m),rng.uniform(.10,.34,m))
-    turn = UP*(reach*rng.uniform(.1,.5,m))[:,None]
-    strands(wood,base,aim,reach,.0050,turn,V(.70,.50,.34),rng)
-    foot_ = base+aim*reach[:,None]+turn
-    aim = unit(aim*reach[:,None]+2*turn+UP*.03)
-    length = rng.uniform(.09,.19,m)
-    bend = UP*(length*rng.uniform(.0,.25,m))[:,None]+rng.normal(0,.015,(m,3))
-    deep = shade_inside(foot_+aim*.1,out,cell=.4)
-    # Needles are dark and grey-green. With as much red as green the crown looks dry in the sun of the game.
-    c = V(.155,.205,.088)*np.exp(rng.normal(0,.13,(m,1)))*(1+rng.normal(0,.06,(m,3)))
-    c = c*(1-.30*deep[:,None])*(1+deep[:,None]*V(.10,.0,-.05))
-    brown = rng.uniform(0,1,(m,1))<.012+.03*deep[:,None]
-    c = np.where(brown,V(.36,.22,.09),c)
-    brush(leaf,foot_,aim,length,bend,needles,rng.uniform(.125,.17,m),.0135,c,rng,spread=(.5,1.4),soft=out)
-    cones(wood,rng,sk,line,foot,height,46)
+        t = ease(h,foot*.75,foot+2.)
+        return np.clip((V(.50,.455,.41)*(1-t)+V(.56,.44,.345)*t)*(.6+.4*ease(h,-.05,.3)),0,1)
+    trunk = skin(wood,sk,ids,rng,0,bark,sides=36,flare=flare,knots=9,groove=.02,lobes=4,rough=.07)
+    if dry: dead(wood,sk,rng,dry,foot*.8,foot+(height-foot)*.45,(.25,.8),V(.50,.46,.41),sub=3,droop=.12)
+    # The closed insides: one per cushion, and a few big ones that shut the middle of the crown.
+    ph = rng.uniform(0,tau,(len(mid)+3,9))
+    inner = np.maximum(half-V(bite,bite,bite*.8),half*.55)
+    for q,h,f in zip(mid,inner,ph): pad(leaf,q,h,f,rng,UNDER,OVER,NEEDLE)
+    if core:
+        t = np.linspace(.3,.72,3)
+        big = np.array([axis(low+(height-low)*x)*V(1,1,0)+UP*(low+(height-low)*x) for x in t])
+        r = np.interp(t,*np.array(prof).T)*core; w = np.stack((r,r*depth/width,np.full(3,(height-low)*.20)),1)
+        for q,h,f in zip(big,w,ph[len(mid):]): pad(leaf,q,h,f,rng,UNDER,UNDER,NEEDLE)
+        mid,inner = np.vstack((mid,big)),np.vstack((inner,w))
+    # Shoots stand on the bodies wherever these look into the open air, fewer below.
+    n = tufts*7
+    area = (inner[:,0]*inner[:,1]+(inner[:,0]+inner[:,1])*inner[:,2])
+    k = rng.choice(len(mid),n,p=area/area.sum()); d = unit(rng.normal(0,1,(n,3)))
+    p = mid[k]+d*inner[k]*swell(d,ph[k],.2)[:,None]
+    way = unit(d/inner[k])
+    free = np.ones(n,bool)
+    for j,(q,h) in enumerate(zip(mid,inner)):       # not where the body of another cushion covers the spot
+        e = (p-q)/h; r = np.linalg.norm(e,axis=1); free &= (k==j)|(r>1.5)|(r>.90*swell(unit(e),np.broadcast_to(ph[j],(n,9)),.2))
+    ok = free&(rng.uniform(0,1,n)<ease(way[:,2],-1.1,.1)*.4+.6)&(p[:,2]>low*.85)
+    p,way = p[ok],way[ok]
+    # An even coat: first one shoot in every little box of air, then a second one, until all are placed.
+    _,box = np.unique((p/.095).astype(int),axis=0,return_inverse=True); box = box.ravel(); o = np.argsort(box,kind='stable'); turn = np.empty(len(p),int)
+    turn[o] = np.arange(len(p))-np.searchsorted(box[o],box[o]); pick = np.sort(np.argsort(turn,kind='stable')[:tufts])
+    p,way = p[pick],way[pick]; m = len(p)
+    aim = unit(way*.9+UP*(upright*ease(way[:,2],-.6,.5))[:,None]+rng.normal(0,.42,(m,3)))
+    length = rng.uniform(.08,.17,m)
+    bend = UP*(length*rng.uniform(0,.25,m))[:,None]+rng.normal(0,.015,(m,3))
+    out = unit(way+.5*unit(p-axis(foot)-UP*(low+(height-low)*.35))+UP*.15)
+    deep = shade_inside(p+aim*.1,out,cell=.4)
+    # Lighter and yellower only where the open sky is: on top and at the very outside. All the rest is nearly black-green.
+    t = ease(way[:,2]*.7+.35-deep*.7+rng.normal(0,.16,m),0,1.)[:,None]
+    c = (DARK*(1-t)+LIGHT*t)*np.exp(rng.normal(0,.15,(m,1)))*(1+rng.normal(0,.05,(m,3)))
+    c = np.where(rng.uniform(0,1,(m,1))<.012,V(.20,.12,.05),c)
+    brush(leaf,p-aim*.04,aim,length,bend,needles,rng.uniform(*reach,m),thick,c,rng,spread=(.35,1.5),soft=out,weight=.55,spot=NEEDLE,root=.45)
+    if name!='EldarPineD': cones(wood,rng,sk,line,foot,height,40)
     finish(name,wood,leaf,height,width,depth,site,girth=width_at(trunk))
+    print('  ',name,m,'shoots of',tufts,len(mid),'bodies')
+
+
+# Colours of the needles in linear light, measured on photos (README). The bodies are as dark as the shade between needles.
+DARK,LIGHT = V(.076,.093,.044),V(.196,.216,.074)
+UNDER,OVER = V(.022,.027,.013),V(.036,.045,.021)
+flat_ = flat
 
 
 def cones(wood,rng,sk,line,foot,height,count):
@@ -436,7 +466,7 @@ def mulberry_tree(name,seed,height,width,depth,girth,site,lean,foot,leaves_n,bar
     per = 4                                  # leaves sit on the rods themselves, one every 4 to 5 cm, and on short side shoots
     want = leaves_n//per
     out_ = lambda q: outward(q,c0,foot,height)
-    pick = pick_outside(rng,sk,np.concatenate((thin,)*3),want,len(thin),out_)
+    pick = pick_outside(rng,sk,np.concatenate((thin,)*6),want,len(thin),out_)
     m = len(pick); base = sk.p[pick]; out = out_(base)
     first = np.arange(m)<len(thin)
     aim = unit(sk.course[pick]*np.where(first,1.,.45)[:,None]+(out*.4+unit(rng.normal(0,1,(m,3)))*.8)*np.where(first,.12,1.)[:,None])
@@ -787,20 +817,26 @@ def pit(name='TreePit',seed=901):
 START = time.time()
 SEED = 0
 JOBS = [
-    ('EldarPineA',lambda: pine_tree('EldarPineA',2081,9.8,6.8,7.0,.184,'boulevard',(.95,.35,0),4.3,
-        [(0,.12),(.15,.30),(.4,.46),(.65,.48),(.85,.37),(1,.14)],2050,phase=.36)),
-    ('EldarPineB',lambda: pine_tree('EldarPineB',7189,7.6,5.4,6.0,.188,'hill',(.55,-.55,0),2.3,
-        [(0,.14),(.12,.36),(.35,.48),(.6,.43),(.82,.27),(1,.07)],1700,phase=2.35,flatness=.62)),
-    ('EldarPineC',lambda: pine_tree('EldarPineC',6013,11.6,7.8,7.0,.202,'park',(-1.5,.4,0),5.2,
-        [(0,.10),(.15,.28),(.4,.42),(.62,.48),(.82,.42),(1,.20)],2080,phase=3.28,flatness=.5)),
+    ('EldarPineA',lambda: pine_tree('EldarPineA',2081,9.8,8.2,7.6,.208,'boulevard',(1.25,.45,0),4.9,
+        [(0,.20),(.2,.42),(.5,.49),(.75,.42),(1,.20)],11400,needles=20,phase=.36,clumps=44,size=(.65,1.35),flat=.62,wave=.24,low=5.3,
+        side=[(4.3,3.4,1.5,.75),(4.5,3.75,1.95,.6),(4.4,3.1,2.1,.55)])),
+    ('EldarPineB',lambda: pine_tree('EldarPineB',7189,7.6,6.0,5.8,.190,'hill',(.35,-.3,0),2.0,
+        [(0,.34),(.15,.47),(.35,.46),(.6,.34),(.82,.20),(1,.05)],9800,needles=20,phase=2.35,clumps=64,size=(.5,1.0),flat=.75,low=1.3,upright=.6,forks=(.2,.3),fringe=46)),
+    ('EldarPineC',lambda: pine_tree('EldarPineC',6013,12.8,8.6,7.6,.222,'park',(-2.1,.5,0),6.6,
+        [(0,.16),(.18,.36),(.45,.48),(.72,.44),(1,.18)],12200,needles=20,phase=3.28,clumps=46,size=(.65,1.35),flat=.66,wave=.30,low=7.1,
+        side=[(6.0,.4,1.6,.85),(6.2,.8,2.0,.7),(6.1,.0,2.2,.6),(6.3,3.5,1.5,.75),(6.4,3.9,1.9,.6)])),
+    ('EldarPineD',lambda: pine_tree('EldarPineD',4242,10.6,3.7,3.6,.150,'street',(.12,.08,0),3.4,
+        [(0,.38),(.12,.49),(.32,.47),(.6,.37),(.83,.215),(1,.04)],11600,needles=20,phase=1.1,scaffold=0,clumps=100,size=(.36,.72),flat=1.1,low=2.4,upright=1.0,
+        reach=(.09,.15),core=.74,wave=.03,shell=.8,lobes=.14,bite=.13,dry=0,fringe=0,thick=.016)),
     ('PlaneA',lambda: plane_tree('PlaneA',5024,12.5,9,8.6,.276,'street',(.25,.10,0),2.9,True,bare='PlaneBare')),
     ('PlaneB',lambda: plane_tree('PlaneB',1066,14.4,9,9.2,.282,'park',(-.35,.3,0),3.5,False,scaffold=4,phase=2.3)),
-    ('OliveA',lambda: olive_tree('OliveA',5012,4.25,4,4.04,.225,'yard',(.12,.05,0),1.3,23600)),
-    ('OliveB',lambda: olive_tree('OliveB',5034,4.95,4,3.97,.165,'park',(-.18,.1,0),1.5,23600,phase=3.1)),
-    ('MulberryA',lambda: mulberry_tree('MulberryA',1042,6,6,5.88,.272,'yard',(.10,.04,0),2.3,10400,bare='MulberryBare',phase=.2)),
-    ('AcaciaA',lambda: robinia_tree('AcaciaA',5314,8,7,6.93,.170,'street',(-.18,.08,0),2.6,3950,phase=.9)),
+    ('OliveA',lambda: olive_tree('OliveA',5012,4.25,4,4.04,.225,'yard',(.12,.05,0),1.3,33000)),
+    ('OliveB',lambda: olive_tree('OliveB',5034,4.95,4,3.97,.165,'park',(-.18,.1,0),1.5,33000,phase=3.1)),
+    ('MulberryA',lambda: mulberry_tree('MulberryA',1042,6,6,5.88,.272,'yard',(.10,.04,0),2.3,26000,bare='MulberryBare',phase=.2)),
+    ('AcaciaA',lambda: robinia_tree('AcaciaA',5314,8,7,6.93,.170,'street',(-.18,.08,0),2.6,8600,phase=.9)),
     ('CypressA',lambda: cypress_tree('CypressA',52,9,1.6,1.54,.097,'park',2300)),
     ('CypressB',lambda: cypress_tree('CypressB',69,6,1.2,1.15,.072,'park',1350,phase=2.)),
+    ('CypressC',lambda: cypress_tree('CypressC',77,8.4,3.3,3.2,.150,'park',7400,phase=1.)),
     ('PalmA',lambda: palm_tree('PalmA',228,7,4.5,4.42,.180,'boulevard',5.35,34,12,.92)),
     ('PalmB',lambda: palm_tree('PalmB',212,4,3.7,3.33,.156,'boulevard',2.55,30,8,.80,phase=1.)),
     ('BushRound',lambda: bush_round('BushRound',15,1.2,1.2,1.2,'park',10500)),
@@ -823,8 +859,8 @@ if __name__=='__main__':
                     job()
                     new = plants[len(was):]; plants[len(was):] = [(q[0]+chr(97+k),*q[1:]) for q in new]
                     for q in new: sheet[q[0]+chr(97+k)] = sheet[q[0]]; sheet[q[0]] = keep[q[0]]
-    order = ['EldarPineA','EldarPineB','EldarPineC','OliveA','OliveB','PlaneA','PlaneBare','PlaneB','MulberryA','MulberryBare','AcaciaA',
-             'CypressA','CypressB','PalmA','PalmB','BushRound','BushCloud','HedgePiece','Oleander','TreePit']
+    order = ['EldarPineA','EldarPineB','EldarPineC','EldarPineD','OliveA','OliveB','PlaneA','PlaneBare','PlaneB','MulberryA','MulberryBare','AcaciaA',
+             'CypressA','CypressB','CypressC','PalmA','PalmB','BushRound','BushCloud','HedgePiece','Oleander','TreePit']
     order += [q[0] for q in plants if q[0] not in order]
     plants.sort(key=lambda q: order.index(q[0]))
     from surfaces import pictures

@@ -90,7 +90,7 @@ bool UBakuRamTester::InRecess(const FVector& At, const FVector& Way) const
 
 void UBakuRamTester::TryKeys()
 {
-	// What macOS sends for the keys at W, A, S and D: on an English, an Azeri and a Russian keyboard.
+	// What the system sends for the keys at W, A, S and D: on an English, an Azeri and a Russian keyboard.
 	struct FBoard { const TCHAR* Name; TCHAR Types[4]; };
 	const FBoard Boards[] = { { TEXT("English"), { 'w', 'a', 's', 'd' } }, { TEXT("Azeri"), { 0x00FC, 'a', 's', 'd' } }, { TEXT("Russian"), { 0x0446, 0x0444, 0x044B, 0x0432 } } };
 	const int32 Places[4] = { 13, 0, 1, 2 };

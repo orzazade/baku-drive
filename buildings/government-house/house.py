@@ -600,30 +600,11 @@ def tribune():
         lo, hi = sorted((s*4.9, s*8.55)); block(lo, hi, 31.95, 9.0, 12.0); corn(lo, hi, 31.95, 11.95, .5); c = s*6.85
         for i in range(8): box(c - 1.25 + i*.33, c - 1.10 + i*.33, 31.93, 32.05, 9.75, 11.25, bevel=.03)
         box(c - 1.4, c + 1.4, 31.93, 32.07, 11.25, 11.38); box(c - 1.4, c + 1.4, 31.93, 32.07, 9.62, 9.75); spot(s*1.2, 33.7, zb); spot(s*3.4, 33.6, zb)
-    flag(0, 31.9, 15.9, 34.2)
+    flagpole(0, 31.9, 15.9, 34.2)
 
-def flag(x, d, z0, z1):
+def flagpole(x, d, z0, z1):
+    """Only the pole: the cloth is FlagSmall.glb, which the game moves (flag-pole/places.json)."""
     turned(x, d, [(.20, z0), (.20, z0 + .4), (.115, z0 + .5), (.07, z1), (.02, z1 + .06)], 14, False, mat='HeroPaint', tone=lin('b9bdc2')); turned(x, d, [(.12*cos(a), z1 + .14 + .12*sin(a)) for a in np.linspace(-1.5, 1.5, 7)], 12, False, mat='HeroPaint', tone=lin('c9a24a'))
-    # cloth: hangs from the pole to the right, blown and sagging
-    L, H, nu, nv = 6.3, 3.3, 64, 30; s, t = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1))
-    droop = .55; u = x + .1 + L*(s*.60 - .03*np.sin(s*7 + t*2)); z = z1 - .25 - H*(1 - t)*(1 - .10*s) - L*droop*s**1.2*1.05; w = .42*np.sin(s*12 + t*2.6)*s**.5 + .20*np.sin(s*25 + t*5 + 1)*s; dd = d + w + s*1.4
-    P = np.stack([u, dd, z], 2); a, b = np.gradient(P, axis=1), np.gradient(P, axis=0); N = np.cross(a, b); N = np.where(N[..., 1:2] < 0, -N, N); N /= np.linalg.norm(N, axis=2)[..., None]
-    blue, red, green, white = lin('0d86b8'), lin('d11f33'), lin('1f8a45'), lin('e9e7e2'); S_, T_ = s*L, t*H
-    cx, cy = L*.5, H*.5; moon = (np.hypot(S_ - cx + .10, T_ - cy) < .48) & (np.hypot(S_ - cx - .04, T_ - cy) > .40)
-    f = m.grid_faces(nu + 1, nv + 1); q = np.concatenate([f.reshape(2, -1, 3)[k] for k in (0, 1)])
-    for side in (1, -1):
-        for k, (lo, hi, c) in enumerate(((0, 10, green), (10, 20, red), (20, 30, blue))):
-            r = slice(lo, hi + 1); V = P[r] + N[r]*.006*side; n = (hi - lo + 1); C = np.tile(c, (n*(nu + 1), 1)); m.put('HeroPaint', V.reshape(-1, 3), (N[r]*side).reshape(-1, 3), m.grid_faces(nu + 1, n), np.zeros((n*(nu + 1), 2)), C)
-        def on(poly):      # white shapes laid on the cloth
-            pts = []
-            for (px, py) in poly:
-                i, j = px/L*nu, py/H*nv; i0, j0 = min(int(i), nu - 1), min(int(j), nv - 1); fu, fv = i - i0, j - j0
-                g = lambda A: (A[j0, i0]*(1 - fu) + A[j0, i0 + 1]*fu)*(1 - fv) + (A[j0 + 1, i0]*(1 - fu) + A[j0 + 1, i0 + 1]*fu)*fv
-                pts.append((g(P) + g(N)*.016*side, g(N)*side))
-            return pts
-        ang = np.linspace(.62, tau - .62, 25); out = [(cx - .12 + .50*cos(a), cy + .50*sin(a)) for a in ang]; inn = [(cx - .02 + .40*cos(a), cy + .40*sin(a)) for a in np.linspace(.78, tau - .78, 25)]
-        A, B = on(out), on(inn); m.put('HeroPaint', [p[0] for p in A + B], [p[1] for p in A + B], m.grid_faces(25, 2), np.zeros((50, 2)), white)
-        star = [(cx + .34 + (.21 if k % 2 == 0 else .10)*cos(k*tau/16), cy + (.21 if k % 2 == 0 else .10)*sin(k*tau/16)) for k in range(16)]; A = on([(cx + .34, cy)] + star); m.put('HeroPaint', [p[0] for p in A], [p[1] for p in A], [[0, 1 + k, 1 + (k + 1) % 16] for k in range(16)], np.zeros((17, 2)), white)
 
 
 # --- back and roofs -------------------------------------------------------------------------------------------------------------------------------

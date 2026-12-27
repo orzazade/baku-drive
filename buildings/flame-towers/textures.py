@@ -9,9 +9,9 @@ save = lambda name, a, q=92: pictures.save(os.path.join(here, 'textures'), name,
 
 # Panes: 8 x 4 cells, 24 rooms and, in the top row, 8 closed strips. A pane sends back part of the sky (MIRROR, measured under an even grey sky: README.md) and a
 # little of the room D behind the tinted glass. Base colour c and metal m are solved from c*m + .04*(1 - m) = MIRROR and c*(1 - m) = D.
-W, H = 256, 512; MIRROR = np.array([.424, .508, .505]); col = np.zeros((4*H, 8*W, 3)); mr = np.zeros((4*H, 8*W, 3)); v, u = np.mgrid[:H, :W]; u = (u + .5)/W; v = (v + .5)/H
+W, H = 256, 512; MIRROR = np.array([.330, .455, .490]); col = np.zeros((4*H, 8*W, 3)); mr = np.zeros((4*H, 8*W, 3)); v, u = np.mgrid[:H, :W]; u = (u + .5)/W; v = (v + .5)/H
 for k in range(32):
-    r = np.random.default_rng(300 + k); strip = k >= 24; blind = np.array([.088, .101, .098]); D0 = np.array([.010, .014, .015]); near = lambda d, w: np.clip(d/w, 0, 1)
+    r = np.random.default_rng(300 + k); strip = k >= 24; blind = np.array([.036, .054, .062]); D0 = np.array([.010, .014, .015]); near = lambda d, w: np.clip(d/w, 0, 1)
     rough = np.full((H, W), .035 + .015*r.random())
     if strip:                                  # frosted behind, with a darker frame and one or two level bands
         inside = near(np.minimum(u, 1 - u) - .05, .02)*near(np.minimum(v, 1 - v) - .10, .03); a, b = r.uniform(.30, .42), r.uniform(.55, .68); lev = 1 - .16*((v > a) & (v < b)) + .10*(v > b)

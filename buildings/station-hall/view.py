@@ -25,4 +25,12 @@ V = {
     'under': eye((30, -20.8, 2.1), (60, -21.6, 3.6), 80, (1500, 1100), GAME),
     'tower': eye((24, -58, 1.6), (47, -19, 38), 58, (1100, 1500), GAME),
 }
-if __name__ == '__main__': view.main(V)
+
+
+def ground(plain):
+    """A grey street, and ground.json on it. trees=<Trees.glb of trees/build.py> plants the trees."""
+    import surround, importlib.util
+    q = importlib.util.spec_from_file_location('own_ground', os.path.join(here, 'ground.py')); g = importlib.util.module_from_spec(q); q.loader.exec_module(g); surround.show(plain, here, g.AT, g.TURN, level=-.04, under=(.085, .085, .09))
+
+
+if __name__ == '__main__': view.main(V, ground)

@@ -1,0 +1,6 @@
+{
+"areas": [
+{"kind": "plaza", "name": "pavement and steps before the shops", "paving": "slab", "rgb": [142, 136, 128], "outline": [[40.3854493, 49.8237517], [40.3854275, 49.823829], [40.385794, 49.8240063], [40.3858159, 49.823929]]}],
+"trees": [
+],
+"model": "GlassDrum"}

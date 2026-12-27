@@ -6,7 +6,7 @@ mod far;
 mod fetch;
 mod fit;
 mod flat;
-mod list;
+mod list; mod near;
 mod over;
 mod plan;
 mod readings;
@@ -15,6 +15,9 @@ mod shots;
 mod why;
 
 pub type Res<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
+
+/// The lists of all walls that have a name.
+const LISTS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../mapdata/fronts");
 
 fn main() -> Res<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -88,9 +91,19 @@ fn main() -> Res<()> {
         }
         // Houses on Wikimedia: <city> <folder with list.json> <out> <sheets.jsonl of the houses that need none>
         Some("commons") => {
-            let city = city::City::read(arg(1)?.as_ref())?;
+            let mut city = city::City::read(arg(1)?.as_ref())?;
+            city.keep_names(LISTS.as_ref())?;
             let not = std::fs::read_to_string(arg(4)?)?.lines().filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok()?["house"].as_i64()).collect();
             commons::run(&city, &over::streets(arg(1)?.as_ref())?, arg(2)?.as_ref(), &not, arg(3)?.as_ref())
+        }
+        // Houses seen by photos that do not lie flat on their walls: <city, with landmarks.json: the list of that name in city.json> <photo folder> <out> <file with the numbers of the houses>
+        Some("near") => {
+            let (mut city, (mut shots, clouds)) = (city::City::read(arg(1)?.as_ref())?, shots::read(arg(2)?.as_ref())?);
+            city.keep_names(LISTS.as_ref())?;
+            let wanted = std::fs::read_to_string(arg(4)?)?.split_whitespace().map(str::parse).collect::<Result<_, _>>()?;
+            let (moves, _) = fit::run(&fit::Field::new(&city), &shots, &clouds);
+            fit::apply(&mut shots, &moves);
+            near::run(&city, &over::streets(arg(1)?.as_ref())?, &shots, &moves, &wanted, &near::known(arg(1)?.as_ref())?, &std::path::Path::new(arg(2)?).join("photos"), arg(3)?.as_ref())
         }
         Some("floor") => {
             let (shots, clouds) = shots::read(arg(1)?.as_ref())?;

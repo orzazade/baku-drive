@@ -4,7 +4,7 @@ import numpy as np
 import mason as m, carve, finestone as fs, shape as sh, parts as p
 from parts import SAND, NEW, WOOD, IRON, PAVE, DARK, box, plain, around, trim, look, rubble, floor
 STREET, LS = sh.side(sh.C, sh.D); END, LE = sh.side(sh.D, sh.A); BACK, LB = sh.side(sh.A, sh.B); FLANK, LF = sh.side(sh.B, sh.C)
-rows = lambda z0, z1, seed, lo=.20, hi=.42: np.r_[z0, z0 + np.cumsum(np.random.default_rng(seed).uniform(lo, hi, 90))]
+rows = lambda z0, z1, seed, lo=.16, hi=.35: np.r_[z0, z0 + np.cumsum(np.random.default_rng(seed).uniform(lo, hi, 90))]
 R1 = rows(sh.DEEP, sh.BAND, 7); ROWS = R1[R1 < sh.BAND - .1]          # one set of heights, so the stones meet at the corners
 ROUGH = dict(look=look)
 
@@ -28,7 +28,7 @@ def lattice(P, step, d0, d1, tone, k=6, size=.40, mat='HeroStone'):
     for j in range(int((hi[1] - lo[1])/dz) + 1):
         for i in range(-12, 13):
             x, z = c + (i + .5*(j % 2))*step, lo[1] + dz*(j + .72)
-            if inside(P, x, z, step*size*1.12): H.append(star((x, z), step*size, k, .56 if k == 6 else 1., pi/2))
+            if inside(P, x, z, step*size*1.12 + .006): H.append(star((x, z), step*size, k, .56 if k == 6 else 1., pi/2))
     carve.plate(P, H, d0, d1, bevel=0, mat=mat, tone=tone, rim=False)
 
 
@@ -91,10 +91,10 @@ def walls():
         rubble(0, LE, sh.DEEP, sh.BAND, ROWS, holes=[N, Z], seed=33, **ROUGH)
         for q, d in ((N, .80), (Z, .45)): carve.edge(q, [(-.008, -d - .02), (-.008, .030), (.06, .030), (.06, -.04)], 0., tone=SAND*.9); dark(q, -d)
     with m.at(*STREET[:2], STREET[2]): rubble(0, LS, -3., sh.BAND, ROWS, seed=32, **ROUGH)
-    with m.at(*FLANK[:2], FLANK[2]): rubble(0, LF, sh.DEEP, sh.BAND, ROWS, seed=34, look=look, length=(.4, 1.1))
+    with m.at(*FLANK[:2], FLANK[2]): rubble(0, LF, sh.DEEP, sh.BAND, ROWS, seed=34, look=look, length=(.3, .8))
     P = [sh.C, sh.D, sh.A, sh.B]; around(P, [(-.16, sh.BAND - .05), (.055, sh.BAND - .04), (.075, sh.BAND - .01), (.075, sh.BAND + .20), (.05, sh.BAND + .245), (-.32, sh.BAND + .245), (-.32, sh.ROOF - .15)], piece=.95)
     for F, l, s in L:
-        with m.at(*F): teeth(l)
+        with m.at(*F): teeth(l); box(l - .060, l - .014, -.060, -.014, sh.DEEP, sh.BAND, SAND*.5, sides='udD')          # a post inside each corner, so no look slips through where the rows of two walls meet
     floor('HeroPave', [[[q[0] + (.3 if q[0] < -4 else -.3), q[1] + (.3 if q[1] < 2 else -.3), sh.ROOF] for q in P]], np.array([.42, .40, .36]))
 
 
@@ -112,7 +112,7 @@ def apse():
     """The half round tower behind the mihrab, a little wider at its foot."""
     top = sh.BAND + .10; r = lambda z: np.interp(z, [sh.YARD, top], sh.APSE_R[::-1]); w = 1.3; h = 1.86*w
     with onto(sh.APSE, r, w, pi/2):
-        rubble(-h, h, sh.DEEP, top, ROWS, seed=43, look=look, length=(.22, .46), wave=.02, sink=.085); u = np.linspace(-h, h, 25); z = np.linspace(sh.DEEP, top, 14); U, Z = np.meshgrid(u[:-1], z[:-1]); U, Z = U.ravel(), Z.ravel(); du, dz = u[1] - u[0], z[1] - z[0]
+        rubble(-h, h, sh.DEEP, top, ROWS, seed=43, look=look, length=(.20, .42), wave=.02, sink=.012, step=.08); u = np.linspace(-h, h, 25); z = np.linspace(sh.DEEP, top, 14); U, Z = np.meshgrid(u[:-1], z[:-1]); U, Z = U.ravel(), Z.ravel(); du, dz = u[1] - u[0], z[1] - z[0]
         plain('HeroStone', np.stack([np.column_stack([U + a*du, 0*U - .135, Z + b*dz]) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))], 1), SAND*.45, (0, 1, 0))
         for a, b in zip(u[:-1:2], u[2::2]): carve.edge([[a, top], [b, top]], [(.03, -.10), (0, .05), (-.03, .07), (-.20, .07), (-.24, .04), (-.24, -.30)][::-1], 0., tone=trim()[0], shut=False)
         n = 11; s = 2*h/n
@@ -156,8 +156,9 @@ def block():
     P = [(O[1][0], sh.C[1] + .1), (O[1][0], y), (x + .10, y), (x + .10, O[3][1] + .05)]; around(P, [(-.16, TOP - .03), (.07, TOP - .02), (.08, TOP + .03), (.08, TOP + .12), (-.34, TOP + .15), (-.34, TOP - .3)], shut=False, piece=.8, tone=SAND*.98)
     floor('HeroPave', [[[O[1][0], y + .2, TOP - .05], [x, y + .2, TOP - .05], [x, O[3][1] + .1, TOP - .05], [O[1][0], sh.C[1] + .1, TOP - .05]]], np.array([.40, .37, .32]))
     w = (sh.C[1] + .1 - y)/2
+    with m.at(x, y, 0): box(-lf + .014, -lf + .060, -.060, -.014, -3., TOP, SAND*.5, sides='udD')
     with m.at(O[1][0], y + w, 3): rubble(-w, w, -3., TOP, seed=55, zs=ROWS[ROWS > -3.], look=look);         # towards the house next door
-    with m.at(O[1][0], sh.C[1] + .1, 2): carve.plate([[-.34, TOP - .3], [.02, TOP - .03], [.07, TOP - .02], [.08, TOP + .03], [.08, TOP + .12], [-.34, TOP + .15]], [], -.03, .001, bevel=0, tone=SAND)
+    with m.at(O[1][0], sh.C[1] + .1, 2): carve.plate([[-.34, TOP - .29], [.015, TOP - .025], [.065, TOP - .015], [.075, TOP + .03], [.075, TOP + .115], [-.34, TOP + .145]], [], -.03, .001, bevel=0, tone=SAND)
     # what is left of an older wall, against the hall
     for a, b, h in ((x - .75, x - .02, 1.72), (x - 1.45, x - .75, 1.38), (x - 2.1, x - 1.45, .80)):
         w = (b - a)/2

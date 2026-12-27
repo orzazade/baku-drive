@@ -1,0 +1,14 @@
+{
+"areas": [
+{"kind": "plaza", "name": "broad pavement on Azerbaijan Avenue", "paving": "slab", "rgb": [150, 128, 112], "outline": [[40.3712056, 49.8339262], [40.3708139, 49.8341025], [40.370847, 49.8342283], [40.3712387, 49.834052]]},
+{"kind": "plaza", "name": "pavement on Nizami Street", "paving": "slab", "rgb": [146, 136, 122], "outline": [[40.3712387, 49.834052], [40.3712055, 49.8340669], [40.3713928, 49.8347783], [40.371426, 49.8347634]]},
+{"kind": "plaza", "name": "pavement on Nigar Rafibeyli Street", "paving": "slab", "rgb": [146, 136, 122], "outline": [[40.3708972, 49.8342057], [40.370847, 49.8342283], [40.3710344, 49.8349397], [40.3710846, 49.8349171]]},
+{"kind": "asphalt", "name": "yard behind", "paving": "tar", "rgb": [72, 72, 74], "outline": [[40.3713926, 49.8347809], [40.371086, 49.8349189], [40.3711054, 49.8349924], [40.3714119, 49.8348544]]}],
+"trees": [
+{"kind": "oleander", "lat": 40.3711815, "lon": 49.8339794},
+{"kind": "oleander", "lat": 40.3711491, "lon": 49.8339939},
+{"kind": "oleander", "lat": 40.3711168, "lon": 49.8340085},
+{"kind": "oleander", "lat": 40.3709396, "lon": 49.8340882},
+{"kind": "oleander", "lat": 40.3709073, "lon": 49.8341028},
+{"kind": "oleander", "lat": 40.3708749, "lon": 49.8341174}],
+"model": "Univermaq"}

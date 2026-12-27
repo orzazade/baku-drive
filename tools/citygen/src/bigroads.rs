@@ -377,7 +377,7 @@ impl Big {
                 let lift = |p: P| crate::LINE_UP + if up < 0.0 { lifts[0].at(p, up / 2.0) } else if up > 0.0 { lifts[1].at(p, up / 2.0) } else { 0.0 };
                 let to = t.of(a, crate::LINES);
                 drape_by(to, g, &shape, &lift, false);
-                to.paint([0.62, 0.36, 0.03]);
+                to.paint([0.44, 0.29, 0.055]);
                 long += dist(a, b);
             }
         } }

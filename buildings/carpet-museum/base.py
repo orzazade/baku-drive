@@ -88,7 +88,7 @@ def terrace():
 def pavilion():
     """The glass restaurant under the roll: a flat roof with a white edge, twelve panes along the park, a deep grey sill, louvres below; beside it the round drum."""
     x0, x1, y, g = 16.35, 50.45, 3.6, shape.GLASS + .05; P = np.array([(x0, g), (x0, y), (x1, y), (x1, g)])[::-1]
-    for z0, z1, out, tone, mat in ((7.50, 7.74, .10, (.70, .70, .68), 'Plate'), (6.888, 7.50, .04, GREY, 'Plate'), (3.82, 4.497, .04, GREY, 'Plate')):
+    for z0, z1, out, tone, mat in ((7.50, 7.74, .10, (.70, .70, .68), 'Plate'), (6.888, 7.50, .046, GREY, 'Plate'), (3.82, 4.497, .046, GREY, 'Plate')):
         for p, q in zip(P[:-1], P[1:]): d = unit(q - p); o = np.array([d[1], -d[0]]); u, v = p + (0 if (p == P[0]).all() else .34 if (q == P[-1]).all() else -out)*d, q + (0 if (q == P[-1]).all() else -.34 if (p == P[0]).all() else out)*d; strip([(*u, z0), (*v, z0)], [(*o, 0.)]*2, [(0, 0, 1.)]*2, ((-.34, out), (.0, z1 - z0)), mat=mat, tone=tone)
     glass((x1, y), (x0, y), 4.46, 6.94, 12, tone=(.46, .60, .66), bar=(.09, .05), out=-.12); glass((x1, g), (x1, y), 4.46, 6.94, 7, tone=(.36, .46, .48), bar=(.08, .05), out=-.12); glass((x0, y), (x0, g), 4.46, 6.94, 7, tone=(.36, .46, .48), bar=(.08, .05), out=-.12); [strip([(x + o*.1, y - .1, 4.4), (x + o*.1, y - .1, 7.)], [(1., 0, 0)]*2, [(0, 1., 0)]*2, ((-.104, .104), (-.112, .10)), tone=PALE) for x, o in ((x0, 1), (x1, -1))]
     lt.sheet([[(x0 - .05, g, 7.70), (x1 + .05, g, 7.70)], [(x0 - .05, y + .05, 7.70), (x1 + .05, y + .05, 7.70)]], (0, 0, 1.), 'Plate', (.20, .20, .195)); lt.sheet([[(x0, g, 3.84), (x1, g, 3.84)], [(x0, y, 3.84), (x1, y, 3.84)]], (0, 0, -1.), 'Plate', np.array(GREY)*.7)
@@ -105,12 +105,24 @@ def lower():
     zb, za = soffit('B'), soffit('A'); x = 57.9; wall((x, -20.6), (x, 13.2), DEEP, 3.6, wide=2.4, high=1.25, tone=np.array(GREY)*1.25, top=lambda a: zb(-20.6 + a) + .03)
     wall((x, 13.2), (56.3, 13.2), DEEP, 3., wide=2.4, high=.8, tone=np.array(GREY)*1.25, top=lambda a: zb(13.2) + .03 + 0*a); corner(x - .045, 13.155, DEEP, float(zb(13.2)), np.array(GREY)*1.25)
     for y in (-11.6, -2.9): door((x, y - .55), (x, y + .55), 2.1, 1, -.05)
-    wall((-58.2, -20.6), (x, -20.6), DEEP, 3.24, wide=2.4, high=1.25); [corner(a, -20.6, DEEP, 3.2) for a in (-58.2, x)]
-    for a in (-30., 6., 34.): door((a, -20.6), (a + 1.6, -20.6), 2.2, 2)
+    behind(x)
     wall((56.3, 18.0), (39.4, 18.0), DEEP, .9, wide=2.4, high=.6, tone=np.array(GREY)*.8, top=lambda a: zb(18.0) + .03 + 0*a); wall((56.3, 9.), (56.3, 18.0), DEEP, 2., wide=2.2, high=.6, tone=np.array(GREY)*.8, top=lambda a: zb(9. + a) + .03); wall((39.4, 18.0), (39.4, 2.5), DEEP, 3.2, wide=2.2, high=.8, tone=np.array(GREY)*.8, top=lambda a: zb(18. - a) + .03); [corner(a, 18., DEEP, .5, np.array(GREY)*.8) for a in (39.4, 56.3)]
     x0, x1 = 11.25, 16.8; wall((x1, 1.0), (x0, 1.0), DEEP, 4.0, wide=1.9); lt.sheet([[(x0, shape.GLASS, 4.0), (x1, shape.GLASS, 4.0)], [(x0, 1.02, 4.0), (x1, 1.02, 4.0)]], (0, 0, 1.), 'Plate', np.array(GREY)*.8); door((15.2, 1.0), (12.8, 1.0), 1.62, 2, 2.33)
-    n, y0, y1, top = 15, 9.0, 18.0, 2.31; h, w = top/n, (y1 - y0)/n; a, b = x0 + .06, 16.3; box(a, b, 1.05, y0 - .02, DEEP, top, 'Stone', STONE, faces='xXZ'); red = (.30, .012, .018)          # pale steps with a red runner
-    for i in range(n): y, z = y0 + i*w, top - (i + 1)*h; tone = np.array(STONE)*(1 + .05*cw.rng.normal()); box(a, b, y, y + w - (.02 if i < n - 1 else 0), DEEP, z, 'Stone', tone, faces='Z' if i < n - 1 else 'YZ'); box(a, b, y - (0 if i else .02), y + w, DEEP, z, 'Stone', tone, faces='xX'); strip([(a, y + .0, z + h/2), (b, y + .0, z + h/2)], [(0, 1., 0)]*2, [(0, 0, 1.)]*2, ((-.02, .0), (-h/2 - .02, h/2)), mat='Stone', tone=tone*.92); box(13.1, 14.5, y - .012 if i else y, y + w - .014, z - .02, z + .008, 'Dark', red, faces='xXYZ'); box(13.1, 14.5, y - .02, y + .006, z + .001, z + h + .006, 'Dark', np.array(red)*.8, faces='xXY')
+    n, y0, y1, top = 18, 9.0, 24.0, 2.31; h, w = (top + .45)/n, (y1 - y0)/n; a, b = x0 + .06, 16.3; box(a, b, 1.05, y0 - .02, DEEP, top, 'Stone', STONE, faces='xXZ'); red = (.30, .012, .018)          # pale steps with a red runner
+    for i in range(n): y, z = y0 + i*w, top - (i + 1)*h; tone = np.array(STONE)*(1 + .05*cw.rng.normal()); box(a, b, y, y + w - (.02 if i < n - 1 else 0), DEEP, z, 'Stone', tone, faces='Z' if i < n - 1 else 'YZ'); box(a, b, y - (0 if i else .02), y + w, DEEP, z, 'Stone', tone, faces='xX'); strip([(a + .004, y + .0, z + h/2), (b - .004, y + .0, z + h/2)], [(0, 1., 0)]*2, [(0, 0, 1.)]*2, ((-.02, .0), (-h/2 - .02, h/2)), mat='Stone', tone=tone*.92); box(13.1, 14.5, y - .012 if i else y, y + w - .014, z - .02, z + .008, 'Dark', red, faces='xXYZ'); box(13.1, 14.5, y - .02, y + .006, z + .001, z + h + .006, 'Dark', np.array(red)*.8, faces='xXY')
+
+
+def behind(x1):
+    """The back, from the photograph from the hill: a pale wall, over it a strip of glass that leans in under the roll with pale posts, one recess with doors."""
+    x0 = -58.2; y, top = shape.BEHIND; a, b = shape.GAP; PALER = (.56, .50, .42)
+    for p, q in ((x0, a), (b, x1)): wall((p, y), (q, y), DEEP, top, 'Stone', PALER, 2.47, 1.08, .035)
+    wall((a, y + 1.2), (b, y + 1.2), DEEP, top, wide=2., tone=np.array(GREY)*1.2); [door((c, y + 1.2), (c + 2.2, y + 1.2), 1.95, 2) for c in (31.6, 35.2)]; wall((a, y), (a, y + 1.2), DEEP, top, 'Stone', PALER, 1.2); wall((b, y + 1.2), (b, y), DEEP, top, 'Stone', PALER, 1.2); lt.sheet([[(a, y, top), (b, y, top)], [(a, y + 1.25, top), (b, y + 1.25, top)]], (0, 0, -1.), 'Plate', np.array(GREY)*.8)
+    strip([(x0 - .03, y, top), (x1 + .03, y, top)], [(0, 1., 0)]*2, [(0, 0, 1.)]*2, ((-.06, .34), (-.02, .16)), mat='Stone', tone=np.array(PALER)*1.05)          # coping, the posts of the glass end in it
+    lo, hi = np.array([y + .12, top + .065]), np.array([y + 1.45, 3.46]); f = Face(lambda u, v: np.stack([u, lo[0] + (hi[0] - lo[0])*v, lo[1] + (hi[1] - lo[1])*v], -1), (0, -1., 1.)); X = np.linspace(-shape.LONG, shape.LONG, 3*shape.FIELDS + 1); X = np.concatenate([[x0 + .04], X, [x1 - .04]])
+    lt.panes(f, X, [0.], [1.], kind='room', tone=(.72, .90, .95), tilt=.0014, bow=.0028, even=.05); lt.uprights(f, X, [0.], [1.], .09, .11, .06, tone=np.minimum(np.array(PALE)*1.4, 1.)); lt.ledges(f, X, [.10], .07, .06, .06, tone=PALE); lt.sheet(np.stack([np.stack([np.linspace(x0 + .02, x1 - .02, 30), np.full(30, lo[0] + .06 + (hi[0] - lo[0])*t), np.full(30, lo[1] - .06 + (hi[1] - lo[1])*t)], 1) for t in (0, .5, 1.)]), (0, -1., 1.))
+    strip([(x0 + .03, *hi), (x1 - .03, *hi)], [(0, 1., 0)]*2, [(0, 0, 1.)]*2, ((-.12, .11), (-.06, .10)), tone=PALE)          # the rail over the glass, closes the posts
+    for x, o in ((x0, -1.), (x1, 1.)):          # the cheeks at both ends
+        q = [(y, DEEP), (-20.58, DEEP), (-20.58, 3.30), (hi[0], 3.48), (lo[0], top + .125), (y + .004, top + .125)]; P = np.array([(x + o*.006, *v) for v in q]); cw.plate(P[[0, 1, 2, 3, 4, 5]], (o, 0, 0), 'Stone', PALER); corner(x, y, DEEP, top, PALER, .04)
 
 
 def build(): entrance(); terrace(); pavilion(); lower()
@@ -121,8 +133,8 @@ def hull():
     A = shape.A; s = np.linspace(shape.M.lip, shape.M.tip, 34); y, z, _, _ = shape.M.at(s); prism(np.stack([y, z], 1), -shape.END, shape.END)
     for end, S in (('A', A), ('B', shape.B)): x0, x1 = shape.SIDE[end]; s = np.linspace(shape.BACK + 2., S.tip, 14); p = np.stack(S.at(s)[:2], 1); q = np.stack(S.at(s, shape.THICK)[:2], 1); prism(np.concatenate([p, q[::-1]]), x0, x1)
     block = lambda x0, x1, y0, y1, z0, z1: solid([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z0, z1)
-    block(-59., -39.07, 5., 12.2, DEEP, 3.3); block(-58.1, -25., -20.5, 9.0, DEEP, 4.0); block(-25.5, 5.3, -20.5, 4.5, DEEP, 4.1); block(-19.1, 5.2, 4., 9., DEEP, 4.); prism([(8., DEEP), (13., DEEP), (13., .67), (8., 1.7)], -19.6, -19.); block(-19.5, 5.3, 4., 9.65, 3.02, 4.1); block(4.88, 11.25, -9., 8.62, DEEP, 5.35); block(16.35, 50.45, -9., 3.6, 3.82, 7.74); block(5., 58., -20.5, 1., DEEP, 3.9); block(16.8, 50., .5, 2.6, DEEP, 3.9); block(39.4, 56.3, .5, 18., DEEP, .5); solid([(53.9 + 2.1*np.cos(t), -3.2 + 2.1*np.sin(t)) for t in np.linspace(0, 2*np.pi, 13)[:-1]], 3.2, 7.4)
-    prism([(1., DEEP), (18., DEEP), (18., .15), (9., 2.31), (1., 2.31)], 11.3, 16.3)
+    block(-59., -39.07, 5., 12.2, DEEP, 3.3); block(-58.1, -25., -20.5, 9.0, DEEP, 4.0); block(-25.5, 5.3, -20.5, 4.5, DEEP, 4.1); block(-19.1, 5.2, 4., 9., DEEP, 4.); prism([(8., DEEP), (13., DEEP), (13., .67), (8., 1.7)], -19.6, -19.); block(-19.5, 5.3, 4., 9.65, 3.02, 4.1); block(4.88, 11.25, -9., 8.62, DEEP, 5.35); block(16.35, 50.45, -9., 3.6, 3.82, 7.74); block(5., 58., -20.5, 1., DEEP, 3.9); block(16.8, 50., .5, 2.6, DEEP, 3.9); block(-58.2, 57.9, shape.BEHIND[0], -20., DEEP, shape.BEHIND[1]); block(39.4, 56.3, .5, 18., DEEP, .5); solid([(53.9 + 2.1*np.cos(t), -3.2 + 2.1*np.sin(t)) for t in np.linspace(0, 2*np.pi, 13)[:-1]], 3.2, 7.4)
+    prism([(1., DEEP), (24., DEEP), (24., -.40), (9., 2.31), (1., 2.31)], 11.3, 16.3)
 
 
 def push(V, Q): V, Q = np.asarray(V, float), np.asarray(Q); a, b, c = V[Q[:, 0]], V[Q[:, 1]], V[Q[:, 2]]; m = V.mean(0); Q = Q if (np.cross(a - m, b - m)*(c - m)).sum() > 0 else Q[:, ::-1]; mason.hull.append((V, Q))

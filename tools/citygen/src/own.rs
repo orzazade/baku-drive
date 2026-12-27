@@ -16,6 +16,10 @@ const OUT: f64 = 0.30;
 /// Up to here a house is one of the low ones: they lend to and borrow from each other only.
 pub const LOW: f64 = 8.0;
 
+/// Windows, doors and shops that were put in where no photo shows the ground floor.
+pub static FURNISHED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+pub static GONE_ON: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 struct Part { name: &'static str, of: String, frame: String, top: String, role: String, w: f64, h: f64, out: f64 }
 /// One reading: a stretch of wall. `x` on the ruler becomes metres along the wall by adding `shift`.
 /// A photographed wall: its middle, the way it looks, its size and the sheet that was read.
@@ -163,6 +167,14 @@ fn rgb(v: &Value, or: [f32; 3]) -> [f32; 3] {
     let c = |k: usize| u8::from_str_radix(&s[k..k + 2], 16).ok().map(|x| (x as f32 / 255.0).powf(2.2));
     match (c(0), c(2), c(4)) { (Some(r), Some(g), Some(b)) => [r, g, b], _ => or }
 }
+/// How strong the strongest paint of a front is, 0 grey to 1 pure. Brick, wood, glass and stone have the colour they have.
+fn loud(front: &Value) -> f64 {
+    list(&front["skin"]).filter(|k| matches!(text(&k[0]), "plaster" | "panel" | "metal" | "tile")).map(|k| {
+        let c = rgb(&k[1], [0.5; 3]).map(|v| f64::from(v).powf(1.0 / 2.2));
+        let (most, least) = (c[0].max(c[1]).max(c[2]), c[0].min(c[1]).min(c[2]));
+        if most > 0.3 { 1.0 - least / most } else { 0.0 }
+    }).fold(0.0, f64::max)
+}
 fn times(a: [f32; 3], k: f32) -> [f32; 3] { a.map(|c| (c * k).min(1.0)) }
 
 /// What is written over a shop that nobody photographed: trades, no names.
@@ -194,13 +206,42 @@ pub fn borrow<'a>(donors: &'a [Donor], house: i64, style: &str, at: P, high: f64
     Some(all[(luck * all.len() as f64) as usize % all.len()].1)
 }
 
+impl Strip {
+    /// How much of it is glass, in square metres. A glass front is all window, so nobody writes its windows down one by one.
+    fn glass(&self) -> f64 {
+        let over = |a: f64, b: f64, lo: f64, hi: f64| (b.min(hi) - a.max(lo)).max(0.0);
+        list(&self.doc["skin"]).filter(|s| text(&s[0]) == "glass").map(|s| over(num(&s[2], 0.0), num(&s[3], 0.0), self.ground, self.ground + self.high)
+            * over(num(&s[4], -1e4) + self.shift, num(&s[5], 1e4) + self.shift, self.x0, self.x1)).sum()
+    }
+    /// Hardly a window for its size: fewer than one for each 28 square metres that are not glass.
+    fn bare(&self) -> bool {
+        let n = list(&self.doc["open"]).map(|o| list(&o["x"]).count()).sum::<usize>() as f64;
+        let (all, glass) = ((self.x1 - self.x0) * self.high, self.glass());
+        // The bands of stone or metal between its rows of glass have no windows either.
+        if glass > all * 0.35 { return false }
+        if all - glass > 28.0 * n { return true }
+        // Or only one end of the upper floors was to be seen, past a tree: one or two columns say nothing about a long wall.
+        if text(&self.doc["see"]) == "good" || self.high < 6.5 { return false }
+        let mut xs: Vec<f64> = list(&self.doc["open"]).filter(|o| num(&o["z"], 0.0) >= self.ground + 3.0).flat_map(|o| list(&o["x"]).map(|x| num(x, 0.0))).collect();
+        xs.sort_by(f64::total_cmp);
+        xs.dedup_by(|q, p| *q - *p < 1.0);
+        let wide = list(&self.doc["open"]).any(|o| num(&o["w"], 1.2) > 5.0) || list(&self.doc["bay"]).next().is_some();
+        xs.len() < 3 && !wide && self.x1 - self.x0 > 12.0
+    }
+}
+
 impl Own {
     /// `folder`: mapdata/fronts with the readings and the list of sheets. `art`: the art folder.
     pub fn read(folder: &str, art: &str) -> Own {
         let lines = |p: &std::path::Path| std::fs::read_to_string(p).unwrap_or_default().lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).collect::<Vec<_>>();
         let folder = std::path::Path::new(folder);
         let point = |v: &Value| [num(&v[0], 0.0), num(&v[1], 0.0)];
-        let sheets: HashMap<String, Sheet> = lines(&folder.join("sheets.jsonl")).iter().chain(&lines(&folder.join("commons.jsonl"))).map(|s| (text(&s["sheet"]).to_string(), Sheet { house: s["house"].as_i64().unwrap_or(0), a: point(&s["a"]), b: point(&s["b"]), from: num(&s["from"], 0.0) })).collect();
+        let mut sheets: HashMap<String, Sheet> = HashMap::new();
+        for s in lines(&folder.join("sheets.jsonl")).iter().chain(&lines(&folder.join("commons.jsonl"))) {
+            let (name, new) = (text(&s["sheet"]).to_string(), Sheet { house: s["house"].as_i64().unwrap_or(0), a: point(&s["a"]), b: point(&s["b"]), from: num(&s["from"], 0.0) });
+            if let Some(old) = sheets.get(&name) { assert!(dist(old.a, new.a) < 0.1 && dist(old.b, new.b) < 0.1, "two walls are called {name}: the reading of one would lie on the other") }
+            sheets.insert(name, new);
+        }
         // An empty place on an old photo proves nothing: somebody may have built there since. The map is of 2026.
         let recent: std::collections::HashSet<String> = lines(&folder.join("sheets.jsonl")).iter().filter(|s| list(&s["photos"]).any(|p| p[2].as_i64().is_some_and(|year| year >= 2018))).map(|s| text(&s["sheet"]).to_string()).collect();
         let mut files: Vec<_> = std::fs::read_dir(folder.join("read")).into_iter().flatten().filter_map(|f| Some(f.ok()?.path())).filter(|p| p.extension().is_some_and(|e| e == "jsonl")).collect();
@@ -292,7 +333,8 @@ impl Own {
             let s = &self.sheets[text(&v["wall"])];
             let on = |p: P| { let r = [p[0] - a[0], p[1] - a[1]]; (r[0] * d[0] + r[1] * d[1], (r[0] * d[1] - r[1] * d[0]).abs()) };
             let ((u, off), (w, away)) = (on(s.a), on(s.b));
-            if off > 0.5 || away > 0.5 || w < u || u < -0.5 || w > long + 0.5 { return None }
+            // Where the sheet reaches past the wall, a neighbour or a cut stands there today: what is left of the wall keeps its part of the photo.
+            if off > 0.5 || away > 0.5 || w < u { return None }
             let shift = u - s.from;
             // What lies outside the sheet's own piece belongs to its neighbour, unless the house goes on there.
             let (x0, x1) = ((num(&v["left"], s.from) + shift).max(u).max(0.0), (num(&v["right"], s.from + w - u) + shift).min(w).min(long));
@@ -306,6 +348,12 @@ impl Own {
         for k in 1..all.len() { if all[k].x0 < all[k - 1].x1 { let m = (all[k].x0 + all[k - 1].x1) / 2.0; all[k - 1].x1 = m; all[k].x0 = m } }
         all.retain(|s| s.x1 - s.x0 > 1.2);
         all
+    }
+
+    /// Readings that lie on none of the walls this house has today, and their metres.
+    pub fn lost(&self, house: i64, walls: &[(P, P)], g: &Ground) -> (usize, f64) {
+        let on: Vec<Strip> = walls.iter().flat_map(|w| self.strips(house, *w, g)).collect();
+        self.read.get(&house).into_iter().flatten().filter(|v| !on.iter().any(|s| s.doc["wall"] == v["wall"])).fold((0, 0.0), |(n, m), v| (n + 1, m + (num(&v["right"], 0.0) - num(&v["left"], 0.0)).max(0.0)))
     }
 
     /// Every photographed house whose front is good enough to lend: wide, with whole rows of windows.
@@ -324,6 +372,8 @@ impl Own {
             let (x0, x1, ground) = (num(&v["left"], 0.0), num(&v["right"], 0.0), num(&v["ground"], 0.0));
             let high = num(&v["eave"], 0.0) - ground;
             let style = text(&v["style"]).to_string();
+            // One orange house is a house. Lent to a whole district it is a colour nobody ever saw there.
+            if loud(v) > if high < LOW { 0.70 } else { 0.55 } { return None }
             if high < LOW {
                 if high < 2.4 || x1 - x0 < 5.0 || !["yard", "new", "other", "oilboom", "soviet"].contains(&style.as_str()) || list(&v["post"]).any(|p| num(&p["w"], 0.5) > 2.5) { return None }
                 return Some(Donor { house: *house, at: mix(s.a, s.b, 0.5), high, long: x1 - x0, style, low: true, strip: Strip { doc: v.clone(), x0, x1, shift: 0.0, ground, high, foot: 0.0 } })
@@ -352,11 +402,21 @@ impl Own {
 
     /// Builds all street walls of a house. `top`: where its roof begins. Gives how many metres came from photos of that very wall, and how many were filled.
     #[allow(clippy::too_many_arguments)]
-    pub fn build(&self, out: &mut Vec<Piece>, t: &mut Tiles, g: &Ground, house: i64, seed: P, walls: &[(P, P)], shops: &[bool], top: f64, like: Option<&Donor>, (cuts, tips): (&mut Vec<Cut>, &mut Vec<Vec<P>>)) -> (f64, f64) {
+    pub fn build(&self, out: &mut Vec<Piece>, t: &mut Tiles, g: &Ground, house: i64, seed: P, walls: &[(P, P)], shops: &[bool], top: f64, like: Option<&Donor>, spare: Option<&Donor>, (cuts, tips): (&mut Vec<Cut>, &mut Vec<Vec<P>>)) -> (f64, f64) {
         let (mut real, mut filled) = (0.0, 0.0);
         let lent = like.is_some();
         let best = walls.iter().flat_map(|w| self.strips(house, *w, g)).max_by(|a, b| (a.x1 - a.x0).min(24.0).total_cmp(&(b.x1 - b.x0).min(24.0))).or_else(|| like.map(|d| d.strip.clone()));
         let Some(best) = best else { return (0.0, 0.0) };
+        // A photo from the pavement often shows only the shops, or only the blind end of the house. That says nothing about the rest of a long wall: it gets the
+        // windows of another wall of the house, or of a house like it, on its own stone.
+        let full = walls.iter().flat_map(|w| self.strips(house, *w, g)).filter(|s| !s.bare()).max_by(|a, b| (a.x1 - a.x0).min(24.0).total_cmp(&(b.x1 - b.x0).min(24.0))).or_else(|| {
+            let mut s = spare?.strip.clone();
+            // Windows of another house belong into a wall of stone: cut into glass, or into plaster of the glass's blue, they look like nothing on earth.
+            let tall = |b: &&Value| ((text(&b[0]) != "glass") as u8 as f64) * 1e3 + num(&b[3], 0.0) - num(&b[2], 0.0);
+            let skin = list(&best.doc["skin"]).max_by(|a, b| tall(a).total_cmp(&tall(b)))?;
+            s.doc["skin"] = serde_json::json!([[skin[0], skin[1], s.ground, s.ground + s.high]]);
+            Some(s)
+        });
         let mut turned: Vec<(P, String, f64)> = vec![];
         // What a reader said about the corner after wall `k`, on either side of it.
         let turn = |k: usize| -> Option<Turn> {
@@ -364,7 +424,9 @@ impl Own {
             let next = *walls.iter().find(|v| dist(v.0, w.1) < 0.3)?;
             let m = dist(next.0, next.1);
             if ((w.1[0] - w.0[0]) * (next.1[1] - next.0[1]) - (w.1[1] - w.0[1]) * (next.1[0] - next.0[0])) / (l * m) < 0.96 { return None }
-            let said = |s: &Strip, side: &str| list(&s.doc["corner"]).find(|c| text(&c["side"]) == side).map(|c| (text(&c["of"]) == "round", num(&c["w"], 1.5)));
+            // A wall that ends before its photo does has lost that corner.
+            let whole = |s: &Strip, side: &str| if side == "right" { num(&s.doc["right"], -1e3) + s.shift < s.x1 + 1.0 } else { num(&s.doc["left"], 1e3) + s.shift > s.x0 - 1.0 };
+            let said = |s: &Strip, side: &str| list(&s.doc["corner"]).find(|c| text(&c["side"]) == side && whole(s, side)).map(|c| (text(&c["of"]) == "round", num(&c["w"], 1.5)));
             let (a, b) = (self.strips(house, w, g), self.strips(house, next, g));
             let (round, w) = a.last().filter(|s| s.x1 > l - 4.0).and_then(|s| said(s, "right")).or_else(|| b.first().filter(|s| s.x0 < 4.0).and_then(|s| said(s, "left")))?;
             if l.min(m) < 3.5 { return None }
@@ -380,7 +442,13 @@ impl Own {
             let square = |p: P, q: P| p[0] * q[1] - p[1] * q[0] > 0.96;
             let before = walls.iter().find(|v| dist(v.1, w.0) < 0.3).map(along).filter(|v| square(*v, along(w)));
             let after = walls.iter().any(|v| dist(v.0, w.1) < 0.3 && square(along(w), along(v)));
-            let known = self.strips(house, *w, g);
+            let mut known = self.strips(house, *w, g);
+            if let Some(f) = &full { for s in &mut known { if s.bare() && s.x1 - s.x0 > 16.0 {
+                let mut e = self.echo(f, s.x0, s.x1, *shops, true, *w, g);
+                // What the photo does show stays: the shops, the signs, the foot of the house.
+                for key in ["sign", "awn", "more", "front", "roof", "corner"] { if !s.doc[key].is_null() { let mut v = s.doc[key].clone(); if key == "front" || key == "roof" || key == "corner" { e.doc[key] = v } else if s.shift == e.shift { e.doc[key] = v.take() } } }
+                *s = e;
+            } } }
             real += known.iter().map(|s| s.x1 - s.x0).sum::<f64>();
             let mut row: Vec<Strip> = vec![];
             let mut x = 0.0;
@@ -388,7 +456,8 @@ impl Own {
             for s in known.iter().cloned().map(Some).chain([None]) {
                 let next = s.as_ref().map_or(long, |s| s.x0);
                 if next - x > 0.9 {
-                    let like = if s.is_some() { s.as_ref() } else { row.last() }.unwrap_or(&best).clone();
+                    let like = if s.is_some() { s.as_ref() } else { row.last() }.unwrap_or(&best);
+                    let like = full.as_ref().filter(|_| like.bare() && (next - x > 8.0 || long > 16.0)).unwrap_or(like).clone();
                     row.push(self.echo(&like, x, next, *shops, lent, *w, g));
                     filled += next - x;
                 } else if next > x { if let Some(l) = row.last_mut() { l.x1 = next } }
@@ -397,6 +466,10 @@ impl Own {
             for s in &mut row {
                 // Readings of one house differ, its roof is one line. Only when they differ by a third is it really a lower or a higher part. A lent front always goes up to the roof.
                 if s.high > 3.0 { let k = (top - s.foot) / s.high; if lent || (0.75..1.34).contains(&k) { s.doc = stretch(&s.doc, s.ground, k); s.high = top - s.foot } }
+                GONE_ON.fetch_add(Self::go_on(s), std::sync::atomic::Ordering::Relaxed);
+                let (shift, foot) = (s.shift, s.foot);
+                let land = |x: f64| { let at = mix(w.0, w.1, ((x + shift) / long).clamp(0.0, 1.0)); g.at([at[0] + (w.1[1] - w.0[1]) / long * 0.6, at[1] - (w.1[0] - w.0[0]) / long * 0.6]) + KERB - foot };
+                FURNISHED.fetch_add(Self::furnish(s, *shops, seed, &land), std::sync::atomic::Ordering::Relaxed);
             }
             if let (Some(_), Some(s)) = (before, row.first_mut()) { s.x0 -= OUT }
             if let (true, Some(s)) = (after, row.last_mut()) { s.x1 += OUT }
@@ -444,6 +517,111 @@ impl Own {
             let (d, x) = ([(b[0] - a[0]) / l, (b[1] - a[1]) / l], (s.x0 + s.x1) / 2.0);
             Shown { mid: [a[0] + d[0] * x, a[1] + d[1] * x], out: [d[1], -d[0]], long: s.x1 - s.x0, high: s.high, sheet: text(&s.doc["wall"]).to_string() }
         })
+    }
+
+    /// Parked cars and trees hide the ground floor on half of the photos, and a reader writes only what is to be seen: 18 km of street wall had nothing below its first
+    /// upper floor. Where no reading was sure of it, the ground floor gets windows with bars under those above, a street door, and on a street with trade some shops.
+    /// `land`: how high the street is at a place along the wall, over or under the foot of the wall. Where it climbs, a door made for flat ground would reach into
+    /// the windows above and a sign would hang before the shop: there only windows go in, and nothing where the street is almost at the upper floor.
+    fn furnish(s: &mut Strip, shops: bool, seed: P, land: &dyn Fn(f64) -> f64) -> usize {
+        let note = text(&s.doc["note"]).to_lowercase();
+        if text(&s.doc["see"]) == "good" || s.high < 5.5 || ["blank", "windowless", "no window", "retaining"].iter().any(|w| note.contains(w)) { return 0 }
+        let (a, b) = (s.x0 - s.shift, s.x1 - s.shift);
+        let (mut low, mut above, mut kind) = (vec![], vec![], None);
+        for o in list(&s.doc["open"]) {
+            let (z, w) = (num(&o["z"], 0.0), num(&o["w"], 1.2));
+            for x in list(&o["x"]).map(|x| num(x, 0.0)).filter(|x| *x > a && *x < b) {
+                if z < s.ground + 3.0 { low.push((x - w / 2.0, x + w / 2.0)) }
+                else if z < s.ground + 8.0 { above.push((x, z)); if kind.is_none() { kind = Some((w, text(&o["frame"]).to_string())) } }
+            }
+        }
+        let Some((wide, frame)) = kind else { return 0 };
+        low.push((b, b));
+        low.sort_by(|p, q| p.0.total_cmp(&q.0));
+        above.sort_by(|p, q| p.0.total_cmp(&q.0));
+        let under = above.iter().map(|p| p.1).fold(f64::MAX, f64::min) - s.ground;
+        let (mut at, mut gaps) = (a, vec![]);
+        for (p, q) in low { if p - at > 8.0 { gaps.push((at, p)) } at = at.max(q) }
+        let (mut windows, mut doors, mut fronts, mut ways, mut signs) = (vec![], vec![], vec![], vec![], vec![]);
+        for (p, q) in gaps {
+            let mut xs: Vec<f64> = vec![];
+            for (x, _) in &above { if *x > p + 1.0 && *x < q - 1.0 && xs.last().is_none_or(|l| x - l > 2.1) { xs.push(*x) } }
+            if (xs.len() as f64) < (q - p) / 7.0 { let n = ((q - p - 1.0) / 3.3).floor(); xs = (0..n as usize).map(|k| p + 0.5 + (k as f64 + 0.5) * (q - p - 1.0) / n).collect() }
+            let luck = |x: f64, k: u64| chance([seed[0] + x * 1.7, seed[1] - x], k);
+            let trade = shops && under > 3.6 && luck(p, 95) < 0.55;
+            // One street door for every fifteen metres or so, not at the very end.
+            let door = xs.len() / 2;
+            for (k, x) in xs.iter().copied().enumerate() {
+                let rise = land(x);
+                if rise > under - 2.4 { continue }
+                if rise.abs() > 0.6 { windows.push(x) }
+                else if q - p > 11.0 && (k + 5 - door % 5) % 5 == 0 && (k > 0 || xs.len() < 3) { doors.push(x) }
+                else if trade && (k / 2) % 3 != 2 {
+                    if k % 2 == 0 { fronts.push(x); signs.push((x, luck(x, 96))) } else { ways.push(x) }
+                }
+                else { windows.push(x) }
+            }
+        }
+        let made = windows.len() + doors.len() + fronts.len() + ways.len();
+        if made == 0 { return 0 }
+        let g = s.ground;
+        let tall = (under - 1.0).clamp(1.2, 2.9);
+        let bars = (chance(seed, 97) < 0.7) as u8;
+        let mut more = vec![];
+        if !windows.is_empty() { more.push(serde_json::json!({"of": "win2", "x": windows, "z": g + (tall - 1.5).clamp(0.5, 1.3), "w": wide.clamp(0.9, 1.5), "h": 1.5f64.min(tall - 0.4), "frame": frame, "bars": bars, "down": true})) }
+        if !doors.is_empty() { more.push(serde_json::json!({"of": if chance(seed, 98) < 0.5 { "door" } else { "doorsteel" }, "x": doors, "z": g + 0.12, "w": 1.25, "h": 2.2f64.min(tall), "frame": "brown", "down": true})) }
+        if !fronts.is_empty() { more.push(serde_json::json!({"of": "shop", "x": fronts, "z": g + 0.45, "w": 1.9, "h": (tall - 0.65).min(2.2), "frame": "dark", "down": true})) }
+        if !ways.is_empty() { more.push(serde_json::json!({"of": "shopdoor", "x": ways, "z": g + 0.12, "w": 1.3, "h": (tall - 0.3).min(2.4), "frame": "dark", "down": true})) }
+        match s.doc["open"].as_array_mut() { Some(all) => all.extend(more), None => s.doc["open"] = more.into() }
+        const TRADES: [(&str, &str, &str); 14] = [("MARKET", "#b3243b", "#ffffff"), ("APTEK", "#ffffff", "#0a8f3c"), ("ÇAY EVİ", "#5a3a22", "#f2dfb0"), ("ÇÖRƏK", "#d79a2b", "#3a2412"), ("BƏRBƏR", "#1f2c4c", "#ffffff"), ("TƏMİR", "#e0b020", "#1a1a1a"),
+            ("GÜLLƏR", "#2f6b45", "#ffffff"), ("DƏRZİ", "#6b2f4d", "#ffffff"), ("KAFE", "#2b2b2b", "#e9d8a6"), ("OPTİKA", "#1f4e8c", "#ffffff"), ("MEBEL", "#7a4a2a", "#ffffff"), ("PARÇA", "#a23a5a", "#ffffff"), ("TELEFON", "#0f6e9a", "#ffffff"), ("NOTARİUS", "#24406e", "#e8c860")];
+        let boards: Vec<Value> = signs.iter().filter(|x| x.1 < 0.8).map(|(x, luck)| { let (text, back, ink) = TRADES[(luck / 0.8 * 14.0) as usize % 14]; serde_json::json!({"text": text, "x": x + 0.8, "z": g + tall - 0.05, "w": 2.6, "h": 0.55, "back": back, "ink": ink}) }).collect();
+        if !boards.is_empty() { match s.doc["sign"].as_array_mut() { Some(all) => all.extend(boards), None => s.doc["sign"] = boards.into() } }
+        made
+    }
+
+    /// A tree or a bus before the house hides some of its upper windows too, and the wall came out smooth there on all floors. Where the reader was not sure of the wall
+    /// and named no blind part, the rhythm goes on: each new column is a copy of one that was seen, the nearest first.
+    fn go_on(s: &mut Strip) -> usize {
+        let note = text(&s.doc["note"]).to_lowercase();
+        if text(&s.doc["see"]) == "good" || s.high < 6.5 || ["blank", "blind", "windowless", "no window", "retaining"].iter().any(|w| note.contains(w)) { return 0 }
+        let (a, b, up) = (s.x0 - s.shift, s.x1 - s.shift, s.ground + 3.0);
+        let mut seen: Vec<(f64, f64)> = vec![];
+        for key in ["open", "bay"] { for o in list(&s.doc[key]) {
+            let (z, w, h) = (num(&o["z"], 0.0), num(&o["w"], 1.2), num(&o["h"], 1.5));
+            if if key == "bay" { z + h < up + 1.0 } else { z < up } { continue }
+            seen.extend(list(&o["x"]).map(|x| num(x, -1e4)).filter(|x| *x > a && *x < b).map(|x| (x, w)));
+        } }
+        seen.sort_by(|p, q| p.0.total_cmp(&q.0));
+        // Windows one above the other are one column.
+        let mut cols: Vec<(f64, f64)> = vec![];
+        for (x, w) in seen { match cols.last_mut() { Some(c) if x - c.0 < 1.0 => c.1 = c.1.max(w), _ => cols.push((x, w)) } }
+        if cols.len() < 3 { return 0 }
+        let mut steps: Vec<f64> = cols.windows(2).map(|c| c[1].0 - c[0].0).collect();
+        steps.sort_by(f64::total_cmp);
+        let step = steps[steps.len() / 2].clamp(2.2, 6.0);
+        let lim = (2.2 * step).max(7.0);
+        // Where a new column goes, and which one it copies.
+        let mut new: Vec<(f64, f64)> = vec![];
+        let n = cols.len();
+        let (first, last) = (cols[0], cols[n - 1]);
+        if first.0 - first.1 / 2.0 - a > lim { let mut k = 1; while first.0 - k as f64 * step > a + 1.2 { new.push((first.0 - k as f64 * step, cols[(k - 1) % n].0)); k += 1 } }
+        if b - last.0 - last.1 / 2.0 > lim { let mut k = 1; while last.0 + k as f64 * step < b - 1.2 { new.push((last.0 + k as f64 * step, cols[n - 1 - (k - 1) % n].0)); k += 1 } }
+        for (k, c) in cols.windows(2).enumerate() {
+            let (p, q) = (c[0], c[1]);
+            if q.0 - q.1 / 2.0 - p.0 - p.1 / 2.0 <= lim { continue }
+            let many = ((q.0 - p.0) / step).round().max(2.0);
+            for i in 1..many as usize { new.push((p.0 + (q.0 - p.0) * i as f64 / many, if 2 * i <= many as usize { cols[k - (i - 1) % (k + 1)].0 } else { cols[k + 1 + (many as usize - i - 1) % (n - k - 1)].0 })) }
+        }
+        let mut made = 0;
+        for key in ["open", "bal"] { for o in s.doc[key].as_array_mut().into_iter().flatten() {
+            if num(&o["z"], 0.0) < up - if key == "bal" { 0.6 } else { 0.0 } || num(&o["w"], 1.2) > step * 1.05 { continue }
+            let xs: Vec<f64> = list(&o["x"]).map(|x| num(x, -1e4)).collect();
+            let more: Vec<f64> = new.iter().flat_map(|(to, from)| xs.iter().filter(move |x| (*x - from).abs() < 1.0).map(move |x| to + x - from)).collect();
+            made += more.len();
+            if let Some(all) = o["x"].as_array_mut() { all.extend(more.into_iter().map(Value::from)) }
+        } }
+        made
     }
 
     /// The same windows, bands and roof edge on another stretch.
@@ -939,4 +1117,76 @@ fn stretch(v: &Value, ground: f64, k: f64) -> Value {
     for o in v["post"].as_array_mut().into_iter().flatten() { z(&mut o["from"]); z(&mut o["to"]) }
     for o in v["more"].as_array_mut().into_iter().flatten() { z(&mut o[2]) }
     v
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_loud_paint_is_not_lent() {
+        let front = |kind: &str, colour: &str| serde_json::json!({ "skin": [[kind, colour, 99]] });
+        assert!(super::loud(&front("plaster", "ef741b")) > 0.85);
+        assert!(super::loud(&front("plaster", "d9c49a")) < 0.35);
+        assert!(super::loud(&front("brick", "b4532b")) == 0.0);
+    }
+    #[test]
+    fn a_glass_front_is_not_a_bare_wall() {
+        // The glass tower on a stone foot at 40.3763 49.8586: twenty windows below, forty metres of glass above.
+        let tower = |upper: &str| super::Strip { doc: serde_json::json!({ "see": "part", "skin": [["stone", "#c5bba7", 0.9, 16.5], [upper, "#638093", 16.5, 59.7]],
+            "open": [{ "of": "win2", "x": [1, 4.4, 7.8, 14.8, 18.2, 21.6], "z": 7.1, "w": 1.6, "h": 2.3 }, { "of": "win2", "x": [1, 4.4, 7.8, 14.8, 18.2, 21.6], "z": 11.7, "w": 1.6, "h": 2.3 }, { "of": "wide", "x": [11.2], "z": 6.2, "w": 2.8, "h": 8.3 }] }),
+            x0: 0.0, x1: 23.0, shift: 0.0, ground: 0.9, high: 58.8, foot: 0.0 };
+        assert!(!tower("glass").bare(), "its windows are the glass");
+        assert!(tower("plaster").bare(), "the same wall of plaster has far too few");
+        // The shops in a glass drum at 40.3854 49.8231, and the blue office with white bands between its floors of glass.
+        let banded = |skin: serde_json::Value, long: f64, high: f64| super::Strip { doc: serde_json::json!({ "see": "good", "skin": skin, "open": [{ "of": "shop", "x": [2.6], "z": 0.9, "w": 2.2, "h": 2.3 }] }), x0: 0.0, x1: long, shift: 0.0, ground: 0.0, high, foot: 0.0 };
+        assert!(!banded(serde_json::json!([["stone", "#cbb29e", 0, 4.2], ["glass", "#6f8792", 4.2, 12.2], ["stone", "#cbb29e", 12.2, 13.6]]), 8.0, 13.6).bare(), "a drum of glass");
+        assert!(!banded(serde_json::json!([["glass", "#2f6fa8", 0, 5.2], ["metal", "#d9dcda", 5.2, 6.4], ["glass", "#2f6fa8", 6.4, 9.6], ["metal", "#d9dcda", 9.6, 22.0]]), 44.0, 22.0).bare(), "bands of glass");
+    }
+    #[test]
+    fn a_wall_that_became_shorter_keeps_its_part_of_the_photo() {
+        // The nine floors of house 9000000905: read over 54.6 m, of which 30.9 m still stand today.
+        let g = crate::ground::Ground { nx: 126, ny: 126, x0: 0.0, y0: 0.0, z: vec![5.0; 126 * 126], sea: vec![false; 126 * 126], sea_level: -29.0, region: crate::ground::Region::new(0.0, 0.0, 1, 1, &[]) };
+        let own = super::Own { parts: vec![], font: vec![], gone: vec![], stands: Default::default(),
+            sheets: [("c7_2".to_string(), super::Sheet { house: 7, a: [50.0, 50.0], b: [104.6, 50.0], from: 0.0 })].into(),
+            read: [(7, vec![serde_json::json!({ "wall": "c7_2", "see": "good", "left": 0, "right": 54.6, "ground": 0, "eave": 27.0, "corner": [{ "side": "right", "of": "round" }] })])].into() };
+        let on = |a: f64, b: f64, y: f64| own.strips(7, ([a, y], [b, y]), &g).iter().map(|s| ((s.x0 * 10.0).round() / 10.0, (s.x1 * 10.0).round() / 10.0, (s.shift * 10.0).round() / 10.0)).collect::<Vec<_>>();
+        assert_eq!(on(50.0, 104.6, 50.0), [(0.0, 54.6, 0.0)]);
+        assert_eq!(on(50.0, 80.9, 50.0), [(0.0, 30.9, 0.0)], "its first part");
+        assert_eq!(on(73.7, 104.6, 50.0), [(0.0, 30.9, -23.7)], "its last part, and the ruler begins before the wall");
+        assert!(on(120.0, 150.0, 50.0).is_empty(), "another wall in the same line");
+        assert!(on(50.0, 80.9, 52.0).is_empty(), "a wall two metres behind it");
+        assert_eq!(own.lost(7, &[([120.0, 50.0], [150.0, 50.0])], &g), (1, 54.6));
+        assert_eq!(own.lost(7, &[([50.0, 50.0], [80.9, 50.0])], &g).0, 0);
+    }
+    #[test]
+    fn hidden_upper_windows_go_on_in_the_rhythm_that_was_seen() {
+        let strip = |see: &str, note: &str, xs: &[f64]| super::Strip { doc: serde_json::json!({ "see": see, "note": note, "open": [{ "of": "win2", "x": xs, "z": 4.6, "w": 1.3, "h": 1.7 }, { "of": "win1", "x": xs, "z": 7.9, "w": 1.0, "h": 1.7 }], "bal": [{ "of": "solid", "x": [xs[0]], "z": 7.6, "w": 2.6 }] }), x0: 0.0, x1: 30.0, shift: 0.0, ground: 0.0, high: 11.0, foot: 0.0 };
+        let columns = |s: &super::Strip| { let mut x: Vec<f64> = super::list(&s.doc["open"][0]["x"]).map(|x| super::num(x, 0.0)).collect(); x.sort_by(f64::total_cmp); x };
+        // The left half was hidden, then the middle.
+        for xs in [vec![17.0, 20.0, 23.0, 26.0], vec![2.0, 5.0, 8.0, 23.0, 26.0]] {
+            let mut s = strip("part", "", &xs);
+            assert!(super::Own::go_on(&mut s) > 0);
+            let x = columns(&s);
+            assert!(x[0] < 3.0 && x.windows(2).all(|p| p[1] - p[0] > 2.4 && p[1] - p[0] < 3.6), "{x:?}");
+            assert_eq!(super::list(&s.doc["open"][1]["x"]).count(), x.len(), "every floor gets them");
+            assert_eq!(super::Own::go_on(&mut s), 0, "a second time there is nothing left to do");
+        }
+        for mut s in [strip("good", "", &[17.0, 20.0, 23.0, 26.0]), strip("part", "blind wall on the left", &[17.0, 20.0, 23.0, 26.0])] { assert_eq!(super::Own::go_on(&mut s), 0) }
+    }
+    #[test]
+    fn a_hidden_ground_floor_gets_its_windows_but_a_seen_one_stays() {
+        let strip = |see: &str, note: &str| super::Strip { doc: serde_json::json!({ "see": see, "note": note, "open": [{ "of": "win2", "x": [2.0, 5.0, 8.0, 11.0, 14.0, 17.0], "z": 4.6, "w": 1.3, "h": 1.7, "frame": "white" }] }), x0: 0.0, x1: 20.0, shift: 0.0, ground: 0.0, high: 9.0, foot: 0.0 };
+        let below = |s: &super::Strip| super::list(&s.doc["open"]).filter(|o| super::num(&o["z"], 9.0) < 3.0).map(|o| super::list(&o["x"]).count()).sum::<usize>();
+        let mut hidden = strip("part", "");
+        assert_eq!(super::Own::furnish(&mut hidden, true, [3.0, 4.0], &|_| 0.0), 6);
+        assert_eq!(below(&hidden), 6);
+        assert_eq!(super::Own::furnish(&mut hidden, true, [3.0, 4.0], &|_| 0.0), 0, "a second time there is nothing left to do");
+        // The street climbs along the wall: no door and no shop where it is far above or below the foot, and nothing where it reaches the floor above.
+        let mut hill = strip("part", "");
+        assert!(super::Own::furnish(&mut hill, true, [3.0, 4.0], &|x| x / 5.0 - 1.0) < 6);
+        for o in super::list(&hill.doc["open"]).filter(|o| super::num(&o["z"], 9.0) < 3.0) { for x in super::list(&o["x"]) {
+            let rise: f64 = super::num(x, 0.0) / 5.0 - 1.0;
+            assert!(rise <= 2.2 && (super::text(&o["of"]) == "win2" || rise.abs() <= 0.6), "{o}");
+        } }
+        for mut s in [strip("good", ""), strip("part", "Blank stone end wall")] { assert_eq!(super::Own::furnish(&mut s, true, [3.0, 4.0], &|_| 0.0), 0) }
+    }
 }

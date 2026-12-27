@@ -22,7 +22,7 @@ def material(name):
     mat.use_backface_culling=True
     nt=mat.node_tree
     bs=nt.nodes.get('Principled BSDF')
-    bs.inputs['Roughness'].default_value={'Steel':.38,'Lens':.16,'Paint':.49,'Stone':.82}.get(name,.28)
+    bs.inputs['Roughness'].default_value={'Steel':.38,'Lens':.16,'Paint':.49,'Stone':.82,'Print':.62}.get(name,.28)
     bs.inputs['Metallic'].default_value=.61 if name=='Steel' else 0
     if name.startswith('Glow'):
         c={'GlowGreen':'00e6a0','GlowAmber':'ffa318','GlowRed':'ff3228','GlowLamp':'ffe3af'}[name]
@@ -30,7 +30,7 @@ def material(name):
         bs.inputs['Emission Strength'].default_value=2.3 if name!='GlowLamp' else .5
     else:
         tex=nt.nodes.new('ShaderNodeTexImage')
-        image={'Print':'Lettering','Globe':'Globe','Sea':'Sea'}.get(name,'Patina')
+        image={'Print':'Lettering','Globe':'Globe','Sea':'Sea','Ads':'Ads'}.get(name,'Patina')
         tex.image=bpy.data.images.load(str(root/'target'/f'{image}.png'),check_existing=True)
         nt.links.new(tex.outputs[0],bs.inputs['Base Color'])
         if name=='Globe':
@@ -77,10 +77,21 @@ class Piece:
 
     def shell(self,c,rings,mat='Steel',print_name=None):
         self.face(rings[0][::-1],c,mat)
+        advert=print_name in ('Ads','AdsBack')
         for a,b in zip(rings,rings[1:]):
             for i in range(len(a)):
                 self.face([a[i-1],a[i],b[i],b[i-1]],c,mat)
-        if print_name:
+        if advert:
+            # One of the 16 cells of Ads.png, two beside each other in eight rows; the game moves the board on to a cell of its own. A narrower board shows its middle.
+            pts,back=rings[-1],print_name=='AdsBack'
+            lo,_,base=map(min,zip(*pts)); hi,_,top=map(max,zip(*pts))
+            part=min(1,(hi-lo)/(top-base)/2)
+            uv=[]
+            for a,_,z in pts:
+                u=(hi-a if back else a-lo)/(hi-lo)
+                uv.append(((.5+(u-.5)*part+back)/2,1-((top-z)/(top-base)+2*back)/8))
+            self.face(pts,'ffffff','Ads',uv)
+        elif print_name:
             x,y,w,h=(0,0,2048,2048) if print_name=='Sea' else regions[print_name]
             pts=rings[-1]
             if print_name=='Tread':pts=[(a,0,b) for a,b,_ in pts]

@@ -34,20 +34,21 @@ def star_dome(c, z):
     x, y = c; r, n = 3.36, 8; st = radians(101.3 - 22.5); drum, H = 1.16, 3.30
     ring(poly(x, y, r, n, st), z - .3, z + drum, {k: [slit(1.29, z + .32, .62, .26)] for k in (1, 3, 5, 7)}, 'tomb', 5, .28, .42, (.5, 1.0), .008, .009, drips=False)
     lid(poly(x, y, r - .007, n, st), z + drum - .001, GOLD*.6); R_ = finestone.smooth([(0, .985), (.16, .955), (.30, .895), (.51, .755), (.73, .515), (.88, .265), (1, .012)]); prof = lambda t: (r*R_(t), z + drum + H*t); rng = np.random.default_rng(6)
-    pale, gold = PALE*1.05, SAND*1.02; Y = [([(.92, .01), (1, 0), (1, .35), (.45, .40)], gold, -.004), ([(.92, .01), (.45, .40), (.13, .385), (0, .34)], gold, -.004), ([(.13, .385), (.45, .40), (.13, .45)], SAND, .004), ([(0, .475), (.13, .45), (.45, .40), (.65, .485)], pale, .010),
-         ([(.45, .40), (1, .35), (.65, .485)], pale, .010), ([(1, .35), (1, .63), (.85, .61), (.65, .485)], pale, .010), ([(0, .475), (.65, .485), (.85, .61), (.13, .62)], gold, -.004), ([(.13, .62), (.85, .61), (1, .63), (.25, .68)], pale, .010), ([(.25, .68), (1, .63), (1, .86), (.12, .86), (0, .76)], gold, -.004)]
-    mid = [([(0, .34), (.13, .385), (.13, .45), (0, .475), (-.13, .45), (-.13, .385)], GREY*1.1, .006), ([(0, .475), (.13, .62), (-.13, .62)], GREY*1.15, .006), ([(-.13, .62), (.13, .62), (.25, .68), (0, .76), (-.25, .68)], pale, .010), ([(0, .76), (.12, .86), (-.12, .86)], pale, .010), ([(-1, .86), (1, .86), (1, .93), (-1, .93)], pale, .004), ([(-1, .93), (1, .93), (1, 1.), (-1, 1.)], pale, .004)]
+    light = PALE*[1.16, 1.165, 1.27]; pale, gold, dim = light, light*.66 + SAND*.09, light*.80          # one stone in two close shades: the stars show by their cut lines, not by paint
+    Y = [([(.92, .01), (1, 0), (1, .35), (.45, .40)], gold, -.001), ([(.92, .01), (.45, .40), (.13, .385), (0, .34)], gold, -.001), ([(.13, .385), (.45, .40), (.13, .45)], dim, .0015), ([(0, .475), (.13, .45), (.45, .40), (.65, .485)], pale, .003),
+         ([(.45, .40), (1, .35), (.65, .485)], pale, .003), ([(1, .35), (1, .63), (.85, .61), (.65, .485)], pale, .003), ([(0, .475), (.65, .485), (.85, .61), (.13, .62)], gold, -.001), ([(.13, .62), (.85, .61), (1, .63), (.25, .68)], pale, .003), ([(.25, .68), (1, .63), (1, .86), (.12, .86), (0, .76)], gold, -.001)]
+    mid = [([(0, .34), (.13, .385), (.13, .45), (0, .475), (-.13, .45), (-.13, .385)], dim*.94, .0025), ([(0, .475), (.13, .62), (-.13, .62)], dim*.94, .0025), ([(-.13, .62), (.13, .62), (.25, .68), (0, .76), (-.25, .68)], pale, .003), ([(0, .76), (.12, .86), (-.12, .86)], pale, .003), ([(-1, .86), (1, .86), (1, .93), (-1, .93)], pale, .002), ([(-1, .93), (1, .93), (1, 1.), (-1, 1.)], pale, .002)]
     for i in range(n):
         with facet(x, y, st, n, i, prof, H) as half:
             put = lambda q, s=1: [(a*half*s, b*H) for a, b in q]; al = [(put(q, s), t, o) for q, t, o in Y for s in (1, -1)] + [(put(q), t, o) for q, t, o in mid]
             # the two halves of the plate beside the pointed field are one stone
-            inlay([a[0] for a in al], [a[1]*(1 + rng.normal(0, .045)) for a in al], [a[2] for a in al], H*.05, 60 + i, .012, .016, soft=[put([(.92, .01), (.45, .40)], s) for s in (1, -1)])
+            inlay([a[0] for a in al], [a[1]*(1 + rng.normal(0, .045)) for a in al], [a[2] for a in al], H*.05, 60 + i, .006, .008, soft=[put([(.92, .01), (.45, .40)], s) for s in (1, -1)])
             tri = put([(-.92, .01), (.92, .01), (0, .34)]); finestone.wall(-half, half, 0, H*.34, 0., outline=tri, look=look('tomb', 70 + i), seed=70 + i, low=.26, high=.36, length=(.4, .8)); q = put([(-1, 0), (1, 0), (.92, .01), (-.92, .01)]); inlay([q], [pale], [0.], .5, 80 + i)
     finestone.body(x, -y, [(R - .05, h - .02) for R, h in (prof(t) for t in np.linspace(0, .97, 12))], n, -st)
     for i in range(n):          # the ribs
         a = st + tau*i/n; e = np.array([cos(a), sin(a)]); s = np.array([-e[1], e[0]]); T = np.concatenate([[-1.], np.linspace(0, .97, 15)]); V, N = [], []
-        for t in T: R, h = prof(max(t, 0)); h = z - .2 if t < 0 else h; w = .10*(1 - .55*max(t, 0)); o = R + .035; V += [(*(np.array(c) + e*(R - .08) + s*w*1.3), h), (*(np.array(c) + e*o + s*w*.8), h + .02*(t > 0)), (*(np.array(c) + e*o - s*w*.8), h + .02*(t > 0)), (*(np.array(c) + e*(R - .08) - s*w*1.3), h)]
-        V = np.array(V); F = m.grid_faces(4, len(T)); n_ = V[:, :2] - c; relief_put(V, F, np.concatenate([n_*1., .35*np.ones((len(V), 1))], 1), PALE*.97)
+        for t in T: R, h = prof(max(t, 0)); h = z - .2 if t < 0 else h; w = .075*(1 - .55*max(t, 0)); o = R + .014; V += [(*(np.array(c) + e*(R - .08) + s*w*1.3), h), (*(np.array(c) + e*o + s*w*.8), h + .02*(t > 0)), (*(np.array(c) + e*o - s*w*.8), h + .02*(t > 0)), (*(np.array(c) + e*(R - .08) - s*w*1.3), h)]
+        V = np.array(V); F = m.grid_faces(4, len(T)); n_ = V[:, :2] - c; relief_put(V, F, np.concatenate([n_*1., .35*np.ones((len(V), 1))], 1), light*1.04)
     spun(x, -y, [(.42, prof(.93)[1]), (.30, z + drum + H*.985), (.12, z + drum + H + .06), (.02, z + drum + H + .10)], 0, look('pale'), 7)
 
 
@@ -125,10 +126,10 @@ def low_walls():
     """The wall round the lower court: north to the lane, west over the baths, south beside the houses; the toothed wall in the east with the inner gate."""
     L = LOW; e = np.array([-33.2, -5.4]); e /= np.linalg.norm(e); g0, g1 = NG - e*1.75, NG + e*1.75; z = lambda x: L + 4.9 + (x + 23.6)/(-46 + 23.6)*(-1.7); ft = lambda x: L + 1.2 - (-23.6 - x)*.095 - 3.5
     fence([tuple(g1), (-43.3, 7.8), (-46.0, 8.6)], .75, [ft(-23.6), ft(-43), ft(-46)], [z(-23.6), z(-43.3), z(-46)], 'rough', 301, slits=(2.1, 1.25), inner=L - 3.)
-    d = through(19.6, L + .12, 1.45, 2.35, .85); fence([(-46.0, 8.6), (-41.4, -16.8), (-39.5, -15.7), (-35.9, -21.9), (-22.4, -22.2), (-21.35, -22.15)], .85, [BATH - 3.1]*2 + [L - 4.1]*4, [L + 3.2]*6, 'rough', 311, slits=(2.75, 1.05), holes={0: [d]}, inner=L - 3.)
+    d = through(19.6, L + .12, 1.45, 2.35, .85); fence([(-46.0, 8.6), (-41.4, -16.8), (-39.5, -15.7), (-35.9, -21.9), (-22.4, -22.2), (-21.35, -22.15)], .85, [BATH - 3.1]*2 + [L - 4.1]*4, [L + 3.2]*6, 'rough', 311, low=.23, high=.40, length=(.40, 1.0), slits=(2.75, 1.05), holes={0: [d]}, inner=L - 3.)
     fence([(-15.1, 12.35), tuple(g0)], .7, L - 1.8, [L + 5.0, L + 5.0], 'rough', 321, inner=L - 3.); north_gate()
     # the toothed wall, outer face to the path in the east (going north)
-    P = TEETH[::-1]; q = {2: [], 1: [through(2.42, L + .9, 1.25, 2.3, .5)]}; tops = [L + 3.75, L + 3.75, L + 3.9, L + 4.2]; fence(P, .5, L - 3., tops, 'rough', 331, inner=L - 3., cope=False, holes=q); gate = (L + 3.75, L + 3.9)
+    P = TEETH[::-1]; q = {2: [], 1: [through(2.42, L + .9, 1.25, 2.3, .5)]}; tops = [L + 3.75, L + 3.75, L + 3.9, L + 4.2]; fence(P, .5, L - 3., tops, 'rough', 331, low=.22, high=.36, length=(.35, .8), inner=L - 3., cope=False, holes=q); gate = (L + 3.75, L + 3.9)
     T = [tuple(np.array(p) - k*.012) for p, k in zip(P, mitres(P))]          # a hair behind the faces of the wall
     for i in (0, 2): teeth(T[i], T[i + 1], tops[i], tops[i + 1], .476, seed=340 + i)
     on_top(P, .5, tops, SAND*.8)

@@ -2,13 +2,13 @@
 import numpy as np
 from math import cos, sin, pi, tau
 import mason as m, carve, finestone as fs, shape as sh, parts as p, body
-from parts import LIME, WOOD, box, around, bow, flat, plain, trim, shaped, face
+from parts import LIME, MAHOGANY, box, around, bow, flat, plain, trim, shaped, face
 A, B = sh.PIER; R = sh.RECESS; SPRING, DOOR, SILL = 4.64, .82, 1.6; TOP = sh.PTOP
 ROWS = body.ROWS[body.ROWS < 6.2]; ZS = np.concatenate([ROWS, [6.58, 6.95, 7.24]])
 CORNICE = [(-.16, 7.84), (.06, 7.84), (.06, 7.91), (.12, 7.96), (.12, 8.03), (.22, 8.10), (.27, 8.12), (.32, 8.17), (.32, TOP), (-.30, TOP + .03)]
 
 
-def stones(u0, u1, z0, z1, d, seed, **k): fs.wall(u0, u1, z0, z1, d=d, zs=ZS, look=p.look, length=(.60, .90), bevel=.019, sink=.022, seed=seed, **k)
+def stones(u0, u1, z0, z1, d, seed, **k): fs.wall(u0, u1, z0, z1, d=d, zs=ZS, look=p.look, length=(.60, .90), bevel=.008, sink=.014, seed=seed, **k)
 
 
 def bracket(u, d, tone):
@@ -65,13 +65,13 @@ def ribs(r0, r1, d0, d1, n, tone):
 
 
 def door(kind):
-    D = -.50; w = DOOR; z1 = 4.30; bar = lambda u0, u1, a, b, o=0., t=WOOD, q='udDzZ': box(u0, u1, D - .10, D + o, a, b, t, 'HeroWood', q); f = p.arched(0, w, SILL, SPRING, 18); PT = WOOD*1.15
-    carve.edge(f, [(-.09, -.05), (-.09, .02), (-.05, .05), (.0, .05)], D, 'HeroWood', WOOD); p.slices('HeroWood', 0, w - .01, SILL, lambda u: SPRING + np.sqrt(max((w - .01)**2 - u*u, 0)), D - .02, WOOD*.8, lambda u, z: np.stack([u, z], -1), 16)
+    D = -.50; w = DOOR; z1 = 4.30; bar = lambda u0, u1, a, b, o=0., t=MAHOGANY, q='udDzZ': box(u0, u1, D - .10, D + o, a, b, t, 'HeroWood', q); f = p.arched(0, w, SILL, SPRING, 18); PT = MAHOGANY*1.15
+    carve.edge(f, [(-.09, -.05), (-.09, .02), (-.05, .05), (.0, .05)], D, 'HeroWood', MAHOGANY); p.slices('HeroWood', 0, w - .01, SILL, lambda u: SPRING + np.sqrt(max((w - .01)**2 - u*u, 0)), D - .02, MAHOGANY*.8, lambda u, z: np.stack([u, z], -1), 16)
     bar(-w + .02, w - .02, z1 - .07, z1 + .09, .07); bar(-.06, .06, SILL, SPRING + w - .06, .06); bar(-.035, .035, 3.9, z1 - .05, .10)
     for s in (-1, 1):
         a, b = sorted((s*.12, s*.66)); c = (a + b)/2; mould = [(-.03, .0), (-.02, .02), (.01, .025), (.02, .0)]
         for za, zb, name in ((2.52, 4.12, 'leaf'), (1.74, 2.30, 'square')):
-            P = [[a + .03, D + .0, za + .03], [b - .03, D + .0, za + .03], [b - .03, D + .0, zb - .03], [a + .03, D + .0, zb - .03]]; p.panel(name, P, PT, flip=s < 0, turn=name == 'leaf'); carve.edge([[a, za], [b, za], [b, zb], [a, zb]], mould, D - .004, 'HeroWood', WOOD*1.1)
+            P = [[a + .03, D + .0, za + .03], [b - .03, D + .0, za + .03], [b - .03, D + .0, zb - .03], [a + .03, D + .0, zb - .03]]; p.panel(name, P, PT, flip=s < 0, turn=name == 'leaf'); carve.edge([[a, za], [b, za], [b, zb], [a, zb]], mould, D - .004, 'HeroWood', MAHOGANY*1.1)
         q = .66; P = np.array([[s*.10, D + .004, z1 + .12], [s*.10 + s*q, D + .004, z1 + .12], [s*.10 + s*q, D + .004, z1 + .12 + q], [s*.10, D + .004, z1 + .12 + q]]); t = np.linspace(0, pi/2, 9); O = np.array([s*.10, z1 + .12]); x0, y0, x1, y1 = p.cv.PANELS['fan']; Q = [[[O[0], D + .004, O[1]], [O[0] + s*q*cos(g)*.93, D + .004, O[1] + q*sin(g)*1.15], [O[0] + s*q*cos((g + h)/2)*.93, D + .004, O[1] + q*sin((g + h)/2)*1.15], [O[0] + s*q*cos(h)*.93, D + .004, O[1] + q*sin(h)*1.15]] for g, h in zip(t[:-1], t[1:])]
         k = x1 - x0; face('HeroPanel', Q, np.array([[[x0, y0], [x0 + k*cos(g), y0 + k*sin(g)], [x0 + k*cos((g + h)/2), y0 + k*sin((g + h)/2)], [x0 + k*cos(h), y0 + k*sin(h)]] for g, h in zip(t[:-1], t[1:])])/p.cv.SIDE, PT, (0, 1., 0))
         box(s*.16 - .012, s*.16 + .012, D + .02, D + .05, 2.62, 2.92, np.array([.45, .42, .35]), 'HeroIron', p.ALL)
@@ -86,7 +86,7 @@ def door(kind):
 def portal(kind):
     """The carved wall between the piers. kind 0: the front with its line of writing; 1: the back, with a square of writing between flowers."""
     Z = 7.22; s0 = 300 + 30*kind; T = LIME*1.03; O = p.arched(0, DOOR, SILL, SPRING, 26); H = p.arched(0, 1.12, SILL - .5, SPRING, 26)
-    fs.wall(-A, A, body.LOWZ, 7.86, zs=np.r_[ZS, 7.52], holes=[H], look=p.look, length=(.55, .9), bevel=.019, sink=.022, seed=s0)
+    fs.wall(-A, A, body.LOWZ, 7.86, zs=np.r_[ZS, 7.52], holes=[H], look=p.look, length=(.55, .9), bevel=.008, sink=.014, seed=s0)
     for s in (-1, 1):                                        # frame of six-sided rings
         a, b = sorted((s*1.86, s*2.08)); flat('fret', a, b, 2.34, 6.82, .026, T, True); box(a - .012, a, -.02, .034, 2.32, 6.84, T, sides='uD'); box(b, b + .012, -.02, .034, 2.32, 7.05, T, sides='uD'); box(a, b, -.02, .0255, 2.32, 6.82, T*.9, sides='z')
         column(s*1.60, kind); a, b = sorted((s*1.30, s*1.42)); flat('vine', a, b, 5.36, 6.72, .032, T, True); box(a - .012, a, -.02, .04, 5.3, 6.74, T, sides='uDz'); box(b, b + .012, -.02, .04, 5.3, 6.74, T, sides='uDz')

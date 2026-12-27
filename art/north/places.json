@@ -214,5 +214,172 @@
     "turn": 271.0,
     "replaces": [],
     "clear_m": 0
+  },
+  {
+    "name": "ADNSU",
+    "lat": 40.3786562,
+    "lon": 49.8487168,
+    "turn": 248.88,
+    "replaces": [
+      3983666
+    ],
+    "clear_m": 0,
+    "z": -15.6
+  },
+  {
+    "name": "VillageCorner1",
+    "lat": 40.42171352,
+    "lon": 49.91476045,
+    "turn": 330.7,
+    "replaces": [
+      356876931
+    ],
+    "clear_m": 0,
+    "model": "VillageCorner",
+    "z": 27.3
+  },
+  {
+    "name": "VillageCorner2",
+    "lat": 40.4189786,
+    "lon": 49.9113378,
+    "turn": 149.22,
+    "replaces": [
+      356876926
+    ],
+    "clear_m": 0,
+    "model": "VillageCorner",
+    "z": 27.3
+  },
+  {
+    "name": "VillageCorner3",
+    "lat": 40.42084889,
+    "lon": 49.91545183,
+    "turn": 150.31,
+    "replaces": [
+      356876929
+    ],
+    "clear_m": 0,
+    "model": "VillageCorner",
+    "z": 27.3
+  },
+  {
+    "name": "VillageCorner4",
+    "lat": 40.4198507,
+    "lon": 49.91063393,
+    "turn": 330.69,
+    "replaces": [
+      356876934
+    ],
+    "clear_m": 0,
+    "model": "VillageCorner",
+    "z": 27.3
+  },
+  {
+    "name": "VillageCourt1",
+    "lat": 40.42136239,
+    "lon": 49.91112433,
+    "turn": 330.9,
+    "replaces": [
+      356876949
+    ],
+    "clear_m": 0,
+    "model": "VillageCourt",
+    "z": 27.3
+  },
+  {
+    "name": "VillageCourt2",
+    "lat": 40.4222607,
+    "lon": 49.91310522,
+    "turn": 330.9,
+    "replaces": [
+      356876951
+    ],
+    "clear_m": 0,
+    "model": "VillageCourt",
+    "z": 27.3
+  },
+  {
+    "name": "VillageCourt3",
+    "lat": 40.41964213,
+    "lon": 49.91260588,
+    "turn": 148.94,
+    "replaces": [
+      356876954
+    ],
+    "clear_m": 0,
+    "model": "VillageCourt",
+    "z": 27.3
+  },
+  {
+    "name": "VillageCourt4",
+    "lat": 40.42072479,
+    "lon": 49.91271314,
+    "turn": 148.95,
+    "replaces": [
+      356876956
+    ],
+    "clear_m": 0,
+    "model": "VillageCourt",
+    "z": 27.3
+  },
+  {
+    "name": "VillageCourt5",
+    "lat": 40.42032431,
+    "lon": 49.91404869,
+    "turn": 148.95,
+    "replaces": [
+      356876959
+    ],
+    "clear_m": 0,
+    "model": "VillageCourt",
+    "z": 27.3
+  },
+  {
+    "name": "VillageTower1",
+    "lat": 40.42252664,
+    "lon": 49.91438285,
+    "turn": 330.21,
+    "replaces": [
+      356876940
+    ],
+    "clear_m": 0,
+    "model": "VillageTower",
+    "z": 27.3
+  },
+  {
+    "name": "VillageTower2",
+    "lat": 40.42032854,
+    "lon": 49.91172529,
+    "turn": 150.22,
+    "replaces": [
+      356876942
+    ],
+    "clear_m": 0,
+    "model": "VillageTower",
+    "z": 27.3
+  },
+  {
+    "name": "VillageTower3",
+    "lat": 40.42125972,
+    "lon": 49.91372938,
+    "turn": 150.22,
+    "replaces": [
+      356876944
+    ],
+    "clear_m": 0,
+    "model": "VillageTower",
+    "z": 27.3
+  },
+  {
+    "name": "VillageTower4",
+    "lat": 40.42180015,
+    "lon": 49.9121501,
+    "turn": 330.22,
+    "replaces": [
+      356876947
+    ],
+    "clear_m": 0,
+    "model": "VillageTower",
+    "z": 27.3
   }
 ]

@@ -51,10 +51,13 @@ def advert(big):
     m.box(iron,0,0,base-.155,w*.633,.348,.158)
     d=.5 if big else .299
     m.plate(iron if big else steel,0,0,base+h/2,w,h,d-.054,r=.07)
-    m.plate('43515a',0,-d/2+.013,base+h/2,w-.098,h-.098,.034,r=.035,art='Sea' if big else 'Orchard')
+    m.plate('43515a',0,-d/2+.013,base+h/2,w-.098,h-.098,.034,r=.035,art='Ads')
     for i in range(6):
         m.box('828589',w*((i+.5)/6-.5),d/2-.015,base+.05,w/6-.022,.027,h-.1)
     for z in [base+.103,top-.143]:m.box('555857',0,d/2-.003,z,w-.133,.017,.048)
+    # The other side carries a picture too, the right way round for who comes from there.
+    outline=rounded(w-.098,h-.098,.035)
+    m.shell('43515a',[[(-a,y,base+h/2+b) for a,b in outline] for y in [d/2-.004,d/2+.03]],print_name='AdsBack')
     if not big:
         for s in [-1,1]:
             m.box('ffffff',s*(w/2-.033),-d/2,base+.058,.017,.012,h-.116,'GlowLamp')

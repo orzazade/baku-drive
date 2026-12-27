@@ -3,12 +3,13 @@ World: x to the right along the front, y to the back, z up from the street; metr
 Most parts are written from there: `at(AX, Y0)`, u to the right of the axis, d out towards the street."""
 import numpy as np
 from math import sin, cos, pi, tau, hypot
-import mason as m, carve, plaster, baroque as b
+import mason as m, carve, plaster, garden, baroque as b
 from mason import at, rect, arch, disc, moulding, box, boxes, turned, window, tube, lin
 from plaster import sheet, quad, pier
 
 STONE = np.array((.735, .625, .465)); PALE, DARKER, ROUGH = STONE*1.03, STONE*.90, STONE*np.array((.66, .68, .71))
-BRICK, ZINC, GUTTER = np.array((1., 1, 1)), np.array((.735, .735, .73)), np.array((.60, .56, .47))
+BRICK, ZINC, GUTTER = np.array((1., 1, 1)), np.array((.575, .632, .705)), np.array((.60, .56, .47))
+SEAM = ZINC*np.array((.78, .87, .86))                       # the low roofs over the side wings: greener sheets
 BROWN, WOOD, IRON, WHITE = lin('43201c'), lin('5a2a14'), lin('1e1f20'), np.array((.72, .72, .69))
 m.TRIM = STONE; m.TONES = np.array([STONE*f for f in (1., .97, 1.03, .985, .93)]); m.MORTAR = STONE*.5
 AX, Y0 = .90, -28.40
@@ -482,21 +483,12 @@ def lantern():
         w = pi/4 + q*pi/2; m.here.append((np.array([AX, YT, 0.]), np.array([cos(w), sin(w), 0]), np.array([sin(w), -cos(w), 0])))
         try: bell_side()
         finally: m.here.pop()
-    flag()
+    # the flag on the pole is FlagSmall.glb, which the game moves (flag-pole/places.json)
 
 def bell_side():
     r = 1.50; h = r*np.tan(pi/8); o = arch(0, .36, 28.62, 30.25, 14); sheet(rect(0, 2*h, 28.08, 31.30), [o], r, STONE, .9); q = r - .34; hq = q*np.tan(pi/8); sheet(rect(0, 2*hq, 28.08, 31.30), [o], q, STONE*.7, .9, back=True); reveal(o, r, .34, STONE*.8); carve.edge(o[2:], [(0, -.002), (0, .04), (.04, .05), (.12, .05), (.14, 0)], r, tone=PALE, shut=False, ends=True)
     for e in (-1, 1): box(*sorted((e*.34, e*.54)), r - .30, r + .05, 30.10, 30.26, tone=PALE)
     box(-.09, .09, r - .05, r + .10, 30.60, 30.90, tone=PALE)
-
-def flag():
-    """The flag of the state, waving to the right."""
-    n, k = 28, 10; w, h = 2.3, 1.15; s, t = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, k)); y = .16*np.sin(s*7.5 + t*.8)*s**.6; V = np.stack([.05 + s*w, y, 42.45 - h*t - .22*s*s], -1); g = np.cross(np.gradient(V, axis=1), np.gradient(V, axis=0)); g /= np.linalg.norm(g, axis=-1, keepdims=True); col = [lin('0092bc'), lin('d8202c'), lin('3a8f3c')]
-    with at(AX, YT):
-        for side in (1, -1):
-            for b_ in range(3):
-                T = np.linspace(b_/3, (b_ + 1)/3, 5); Y = np.stack([np.stack([.05 + s[0]*w, .16*np.sin(s[0]*7.5 + q*.8)*s[0]**.6 + side*.006, 42.45 - h*q - .22*s[0]**2], -1) for q in T]); G = np.cross(np.gradient(Y, axis=1), np.gradient(Y, axis=0)); G = G/np.linalg.norm(G, axis=-1, keepdims=True); G = G*np.sign(G[..., 1:2])*side; m.put('HeroPaint', Y.reshape(-1, 3), G.reshape(-1, 3), m.grid_faces(n, 5), np.zeros((n*5, 2)), col[b_])
-
 
 # --- roofs ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def slope(P, n, t=ZINC, mat='HeroRoof'): quad(P, n, t*(1 + dice.normal(0, .02)), mat, 1.6)
@@ -547,7 +539,7 @@ def roofs():
 
 def hip_roof(x0, x1, d0, d1, z0, z1):
     c = (x0 + x1)/2; h = (x1 - x0)/2; A = [(x0, d1, z0), (x1, d1, z0), (x1, d0, z0), (x0, d0, z0)]; E1, E0 = (c, d1 - h*.8, z1), (c, d0 + h*.8, z1)
-    for P, n in (([A[0], A[1], E1, E1], (0, 1, 2)), ([A[1], A[2], E0, E1], (1, 0, 2)), ([A[2], A[3], E0, E0], (0, -1, 2)), ([A[3], A[0], E1, E0], (-1, 0, 2))): quad(P, n, ZINC*.85*(1 + dice.normal(0, .02)), 'HeroZinc', 2.5)
+    for P, n in (([A[0], A[1], E1, E1], (0, 1, 2)), ([A[1], A[2], E0, E1], (1, 0, 2)), ([A[2], A[3], E0, E0], (0, -1, 2)), ([A[3], A[0], E1, E0], (-1, 0, 2))): quad(P, n, SEAM*(1 + dice.normal(0, .02)), 'HeroZinc', 2.5)
     zu = z0 - .20; B = [(x, d, zu) for x, d, _ in A]; quad(B, (0, 0, -1), GUTTER*.8, 'HeroZinc')                                      # the edge and what one sees from below
     for i, n in enumerate(((0, 1, 0), (1, 0, 0), (0, -1, 0), (-1, 0, 0))): quad([B[i], B[(i + 1) % 4], A[(i + 1) % 4], A[i]], n, GUTTER, 'HeroZinc')
 
@@ -630,7 +622,7 @@ def front():
         for e in (-1, 1): wing(e); pavilion(e); middle(e); flank_of_middle(e)
 
 def build(parts=None):
-    todo = dict(front=front, porch=porch, tower=tower, sides=lambda: with_axis(lambda: [side(1), side(-1)]), back=back_and_court, lines=long_lines, roofs=roofs)
+    todo = dict(front=front, porch=porch, tower=tower, sides=lambda: with_axis(lambda: [side(1), side(-1)]), back=back_and_court, lines=long_lines, roofs=roofs, garden=garden.build)
     for k in parts or todo: todo[k]()
 
 def with_axis(f):
@@ -646,3 +638,4 @@ def hull():
     hb(X(-PO - .9), X(PO + .9), Y(DP + .9), Y(DM), 4.6, 20.6); hb(X(-2.9), X(2.9), -38.2, -32.4, 20.6, 27.); hb(X(-1.7), X(1.7), YT - 1.7, YT + 1.7, 27., 37.5)
     # cornices and balconies, out of reach of cars, so that the outer lines are those of the house
     hb(-40.46, 40.46, Y(.9), Y(-7.), 17.8, 18.5); hb(-40.46, X(-20.4), Y(-7.), 31.35, 17.8, 18.5); hb(X(16.8), 40.46, Y(-7.), 25.55, 17.8, 18.5); hb(X(-2.1), X(2.1), -40.18, -38., 6.1, 8.5); hb(X(-5.3), X(5.3), -37.5, -33.4, 6.1, 8.5)
+    garden.hull()

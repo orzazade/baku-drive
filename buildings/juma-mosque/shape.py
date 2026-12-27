@@ -1,4 +1,4 @@
-"""Sizes of the Juma Mosque, read off photographs with solved cameras (SOURCES.md). x to the right of the front, y to the back, z up from the street before the gate."""
+"""Sizes of the Juma Mosque, read off photographs with solved cameras (SOURCES.md). x to the right of the front, y to the back, z up: 1.2 is the terrace; the street before the gate lies at about -.8."""
 import numpy as np
 FLOOR = 1.2                                  # the terrace
 X, Y0, Y1, CUT = 10.85, -10.6, 9.8, 1.15     # the body and its cut corners
@@ -10,17 +10,19 @@ PORCH, RECESS = 3.35, .42                    # its depth before the body; the ca
 PTOP, RTOP = 8.28, 8.10
 WINDOWS = (5.73, 7.495); W2, SILL, SPRING = .57, 3.14, 4.86
 BLOCK = (14.7, -2.6, 1.8, 7.35)              # x, from y to y, top of the low block towards the minaret
-GATE = dict(y=-22.5, half=2., deep=1.22, top=5.3, opening=1.23, apex=3.66)
+GATE = dict(y=-22.5, half=2.07, deep=1.22, top=5.3, opening=1.30, apex=3.57)      # heights over the street before it
+DROP = -.7                                   # the street before the gate lies this much under the zero of the model (the land of the game)
+STAIR, RISERS = -18.4, 8                     # behind the gate so many steps lead up to the terrace; there they end
+COPE_L = [2.43, 2.43, 2.42, 2.45, 2.50, 2.60, 2.75, 2.90]; COPE_R = [2.43, 2.43, 2.50, 2.70, 2.90]      # tops of the terrace wall, from the gate to the back
 MINARET = 16.85, 2.0
 LEFT = [(-3.12, -19.56), (-6.36, -15.85), (-9.30, -12.40), (-12.3, -8.9), (-13.4, -3.2), (-13.6, 3.0), (-12.9, 9.2), (-10.6, 14.6)]
 RIGHT = [(3.97, -19.64), (7.26, -15.16), (10.15, -11.36), (13.1, -7.5)]
 BACK = [(-10.6, 14.6), (-5.4, 15.5), (0., 15.7), (5.2, 15.5), (9.6, 12.4), (11.6, 9.2)]
-# the street and the lanes round the mosque: x, y, height. The front is read off the photographs, the back is an estimate.
-SPOTS = np.array([(0, -24, 0.), (-6, -19, 0.), (-12, -13, .05), (-20, -8, .1), (4.5, -20.4, .45), (8, -16, .85), (11, -12, 1.2), (14, -8, 1.5), (17, -3, 1.75), (20, 3, 1.95), (0, -40, -.2), (-30, -20, 0.), (25, -20, 1.0), (-16, 0, .5), (-16, 8, 1.), (-12, 16, 1.35), (0, 18, 1.6), (10, 15, 1.75), (16, 9, 1.9), (0, 40, 1.8), (-40, 10, .8), (45, 0, 2.2)])
+# the land of the game: it falls towards the street. y -20: -.9, -14: -.6, -11: -.3, -8: 0, and at x 6, y 0: 1.0; the rest is an estimate.
+LAND = np.array([(-70, -1.7), (-40, -1.25), (-23, -1.0), (-20, -.9), (-14, -.6), (-11, -.3), (-8, 0.), (0, .82), (6, 1.05), (16, 1.12), (45, 1.6)])
 
 
-def land(x, y):
-    x, y = np.asarray(x, float), np.asarray(y, float); d = (x[..., None] - SPOTS[:, 0])**2 + (y[..., None] - SPOTS[:, 1])**2 + .3; w = d**-2.2; return (w*SPOTS[:, 2]).sum(-1)/w.sum(-1)
+def land(x, y): return np.interp(np.asarray(y, float), LAND[:, 0], LAND[:, 1]) + .03*np.clip(np.asarray(x, float), -12, 20)*np.clip((np.asarray(y, float) + 23)/15, 0, 1)
 
 
 def ground():

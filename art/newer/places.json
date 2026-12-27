@@ -1,0 +1,991 @@
+[
+ {
+  "name": "FillingStation1",
+  "model": "FillingStation1",
+  "lat": 40.39943397,
+  "lon": 49.84836828,
+  "turn": 83.7,
+  "replaces": [
+   455981953
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "FillingStation2",
+  "model": "FillingStation2",
+  "lat": 40.41126376,
+  "lon": 49.83433222,
+  "turn": 170.0,
+  "replaces": [
+   439567238
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "FillingStation3",
+  "model": "FillingStation3",
+  "lat": 40.41657077,
+  "lon": 49.83557793,
+  "turn": 188.6,
+  "replaces": [
+   307497243
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "FillingStation4",
+  "model": "FillingStation4",
+  "lat": 40.41593137,
+  "lon": 49.83663172,
+  "turn": 278.8,
+  "replaces": [
+   307500239
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "FillingStation5",
+  "model": "FillingStation5",
+  "lat": 40.39535082,
+  "lon": 49.81631765,
+  "turn": 124.0,
+  "replaces": [
+   219869539
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "FillingStation6",
+  "model": "FillingStation6",
+  "lat": 40.41761812,
+  "lon": 49.84552009,
+  "turn": 165.6,
+  "replaces": [
+   439375305
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "FillingStation7",
+  "model": "FillingStation7",
+  "lat": 40.37762056,
+  "lon": 49.8717672,
+  "turn": 171.2,
+  "replaces": [
+   423715664
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "FillingStation8",
+  "model": "FillingStation8",
+  "lat": 40.37894798,
+  "lon": 49.8827137,
+  "turn": 352.3,
+  "replaces": [
+   201865712
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "FillingStation9",
+  "model": "FillingStation9",
+  "lat": 40.41766675,
+  "lon": 49.863298,
+  "turn": 339.2,
+  "replaces": [
+   -117440
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "RailwaysOffice",
+  "model": "RailwaysOffice",
+  "lat": 40.37937035,
+  "lon": 49.85533273,
+  "turn": 250.3,
+  "replaces": [
+   2585316
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GreenBazaar",
+  "model": "GreenBazaar",
+  "lat": 40.38557972,
+  "lon": 49.85390334,
+  "turn": 134.6,
+  "replaces": [
+   384863336
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "AjdarbeyMosque",
+  "model": "AjdarbeyMosque",
+  "lat": 40.38596697,
+  "lon": 49.83791865,
+  "turn": 275.1,
+  "replaces": [
+   382238776,
+   382238762
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "PressHouse",
+  "model": "PressHouse",
+  "lat": 40.37484863,
+  "lon": 49.84381283,
+  "turn": 249.7,
+  "replaces": [
+   206221698,
+   206221701
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GrandHayat1",
+  "model": "GrandHayat1",
+  "lat": 40.39590107,
+  "lon": 49.81535098,
+  "turn": 34.7,
+  "replaces": [
+   377578060
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GrandHayat2",
+  "model": "GrandHayat2",
+  "lat": 40.39537244,
+  "lon": 49.81555468,
+  "turn": 34.7,
+  "replaces": [
+   377578064
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GrandHayat3",
+  "model": "GrandHayat3",
+  "lat": 40.39471773,
+  "lon": 49.81595971,
+  "turn": 34.7,
+  "replaces": [
+   587868517
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GrandHayat4",
+  "model": "GrandHayat4",
+  "lat": 40.39490144,
+  "lon": 49.815298,
+  "turn": 34.7,
+  "replaces": [
+   1066219493
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GrandHayat5",
+  "model": "GrandHayat5",
+  "lat": 40.39487623,
+  "lon": 49.81410409,
+  "turn": 34.7,
+  "replaces": [
+   587868546
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GrandHayat6",
+  "model": "GrandHayat6",
+  "lat": 40.39443135,
+  "lon": 49.81371907,
+  "turn": 34.7,
+  "replaces": [
+   377578063
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GrandHayat7",
+  "model": "GrandHayat7",
+  "lat": 40.3948402,
+  "lon": 49.81321396,
+  "turn": 34.7,
+  "replaces": [
+   377578062
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GrandHayat8",
+  "model": "GrandHayat8",
+  "lat": 40.39550032,
+  "lon": 49.81350007,
+  "turn": 34.7,
+  "replaces": [
+   888561767
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GrandHayat9",
+  "model": "GrandHayat9",
+  "lat": 40.39556155,
+  "lon": 49.81413353,
+  "turn": 34.7,
+  "replaces": [
+   888561768
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GrandHayat10",
+  "model": "GrandHayat10",
+  "lat": 40.39536973,
+  "lon": 49.81484116,
+  "turn": 34.7,
+  "replaces": [
+   377578061
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "ReliefWall1",
+  "model": "ReliefWall1",
+  "lat": 40.38637132,
+  "lon": 49.84048072,
+  "turn": 73.9,
+  "replaces": [],
+  "clear_m": 0
+ },
+ {
+  "name": "ReliefWall2",
+  "model": "ReliefWall2",
+  "lat": 40.3866622,
+  "lon": 49.84037122,
+  "turn": 73.9,
+  "replaces": [],
+  "clear_m": 0
+ },
+ {
+  "name": "ReliefWall3",
+  "model": "ReliefWall3",
+  "lat": 40.38695308,
+  "lon": 49.84026172,
+  "turn": 73.9,
+  "replaces": [],
+  "clear_m": 0
+ },
+ {
+  "name": "ReliefWall4",
+  "model": "ReliefWall4",
+  "lat": 40.38724396,
+  "lon": 49.84015104,
+  "turn": 73.9,
+  "replaces": [],
+  "clear_m": 0
+ },
+ {
+  "name": "ReliefWall5",
+  "model": "ReliefWall5",
+  "lat": 40.38753484,
+  "lon": 49.84004154,
+  "turn": 73.9,
+  "replaces": [],
+  "clear_m": 0
+ },
+ {
+  "name": "ReliefWall6",
+  "model": "ReliefWall6",
+  "lat": 40.3877888,
+  "lon": 49.83994499,
+  "turn": 73.9,
+  "replaces": [],
+  "clear_m": 0
+ },
+ {
+  "name": "ReliefWall7",
+  "model": "ReliefWall7",
+  "lat": 40.38804186,
+  "lon": 49.83984373,
+  "turn": 72.0,
+  "replaces": [],
+  "clear_m": 0
+ },
+ {
+  "name": "ReliefWall8",
+  "model": "ReliefWall8",
+  "lat": 40.38832914,
+  "lon": 49.83972128,
+  "turn": 72.0,
+  "replaces": [],
+  "clear_m": 0
+ },
+ {
+  "name": "ReliefWall9",
+  "model": "ReliefWall9",
+  "lat": 40.3885813,
+  "lon": 49.83961414,
+  "turn": 72.0,
+  "replaces": [],
+  "clear_m": 0
+ },
+ {
+  "name": "FinanceMinistry",
+  "model": "FinanceMinistry",
+  "lat": 40.38740606,
+  "lon": 49.83592527,
+  "turn": 73.9,
+  "replaces": [
+   5686332
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "JusticeMinistry",
+  "model": "JusticeMinistry",
+  "lat": 40.37482881,
+  "lon": 49.81819681,
+  "turn": 174.5,
+  "replaces": [
+   202512835
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "TriumfPalace",
+  "model": "TriumfPalace",
+  "lat": 40.38576704,
+  "lon": 49.85165093,
+  "turn": 310.5,
+  "replaces": [
+   1211928757
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "KhataiMall",
+  "model": "KhataiMall",
+  "lat": 40.39014647,
+  "lon": 49.86095728,
+  "turn": 312.8,
+  "replaces": [
+   392507971,
+   392508008,
+   392508009,
+   392507966,
+   392507970,
+   392507975,
+   392507982,
+   392507959,
+   392507963,
+   392507968,
+   392507973
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "DomeHouse",
+  "model": "DomeHouse",
+  "lat": 40.41380154,
+  "lon": 49.90252149,
+  "turn": 327.5,
+  "replaces": [
+   366730305
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "MayHouse",
+  "model": "MayHouse",
+  "lat": 40.37547812,
+  "lon": 49.84541059,
+  "turn": 334.0,
+  "replaces": [
+   206867496
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "FillingStation10",
+  "model": "FillingStation10",
+  "lat": 40.41385827,
+  "lon": 49.95178957,
+  "turn": 210.2,
+  "replaces": [
+   1185592990
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GlassbaseTower",
+  "model": "GlassbaseTower",
+  "lat": 40.38517357,
+  "lon": 49.85047822,
+  "turn": 120.3,
+  "replaces": [
+   384858671
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GoldenTower",
+  "model": "GoldenTower",
+  "lat": 40.38369305,
+  "lon": 49.82411572,
+  "turn": 253.8,
+  "replaces": [
+   203436923
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "PoliceHQ",
+  "model": "PoliceHQ",
+  "lat": 40.38693327,
+  "lon": 49.8624479,
+  "turn": 80.4,
+  "replaces": [
+   373756005
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "HotelFlats",
+  "model": "HotelFlats",
+  "lat": 40.38638303,
+  "lon": 49.84755468,
+  "turn": 72.5,
+  "replaces": [
+   135542559
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "BankTower",
+  "model": "BankTower",
+  "lat": 40.37943789,
+  "lon": 49.85196766,
+  "turn": 229.7,
+  "replaces": [
+   385592318
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "BowedTower",
+  "model": "BowedTower",
+  "lat": 40.38531676,
+  "lon": 49.85130359,
+  "turn": 224.0,
+  "replaces": [
+   384858662
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "ArcadeTower",
+  "model": "ArcadeTower",
+  "lat": 40.37687669,
+  "lon": 49.85931007,
+  "turn": 162.3,
+  "replaces": [
+   299634255
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WhitePalace",
+  "model": "WhitePalace",
+  "lat": 40.38739166,
+  "lon": 49.82324207,
+  "turn": 77.2,
+  "replaces": [
+   1068315063
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "HollowCorner",
+  "model": "HollowCorner",
+  "lat": 40.38421627,
+  "lon": 49.8239968,
+  "turn": 162.8,
+  "replaces": [
+   203436906
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "RoundendTower",
+  "model": "RoundendTower",
+  "lat": 40.37348337,
+  "lon": 49.84041949,
+  "turn": 341.5,
+  "replaces": [
+   387087653
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "TealTower",
+  "model": "TealTower",
+  "lat": 40.37205688,
+  "lon": 49.83619843,
+  "turn": 160.9,
+  "replaces": [
+   384668009
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "BrickPair",
+  "model": "BrickPair",
+  "lat": 40.38670363,
+  "lon": 49.83756189,
+  "turn": 253.6,
+  "replaces": [
+   382238774,
+   382238773
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "BlueOffice",
+  "model": "BlueOffice",
+  "lat": 40.38414423,
+  "lon": 49.82290533,
+  "turn": 174.6,
+  "replaces": [
+   211266568
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "LoggiaHouse",
+  "model": "LoggiaHouse",
+  "lat": 40.38513845,
+  "lon": 49.82356704,
+  "turn": 110.0,
+  "replaces": [
+   148789256
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "TurretHouse",
+  "model": "TurretHouse",
+  "lat": 40.36880315,
+  "lon": 49.84083983,
+  "turn": 143.9,
+  "replaces": [
+   467246409
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "BlueBay",
+  "model": "BlueBay",
+  "lat": 40.38701882,
+  "lon": 49.82969435,
+  "turn": 343.8,
+  "replaces": [
+   282647521
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "DomeTower",
+  "model": "DomeTower",
+  "lat": 40.37195512,
+  "lon": 49.83566741,
+  "turn": 161.3,
+  "replaces": [
+   153876681
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "ShellHouse",
+  "model": "ShellHouse",
+  "lat": 40.37050522,
+  "lon": 49.83442877,
+  "turn": 250.9,
+  "replaces": [
+   222090623
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "CypressHouse",
+  "model": "CypressHouse",
+  "lat": 40.38740787,
+  "lon": 49.83530712,
+  "turn": 253.9,
+  "replaces": [
+   382238763
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "AvenueArcades",
+  "model": "AvenueArcades",
+  "lat": 40.384597,
+  "lon": 49.823909,
+  "turn": 290.3,
+  "replaces": [
+   203436913
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "SisterArcades",
+  "model": "SisterArcades",
+  "lat": 40.386272,
+  "lon": 49.825263,
+  "turn": 344.6,
+  "replaces": [
+   203548022
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "TerraceHouse",
+  "model": "TerraceHouse",
+  "lat": 40.386436,
+  "lon": 49.826184,
+  "turn": 345.0,
+  "replaces": [
+   203548018
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "LoggiaCorner",
+  "model": "LoggiaCorner",
+  "lat": 40.364641,
+  "lon": 49.835869,
+  "turn": 136.1,
+  "replaces": [
+   152191287
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GatePalace",
+  "model": "GatePalace",
+  "lat": 40.398565,
+  "lon": 49.875619,
+  "turn": 321.9,
+  "replaces": [
+   1063722180
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "SootyHouse",
+  "model": "SootyHouse",
+  "lat": 40.384825,
+  "lon": 49.85339,
+  "turn": 133.3,
+  "replaces": [
+   384863338
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "TwinGates",
+  "model": "TwinGates",
+  "lat": 40.374029,
+  "lon": 49.832191,
+  "turn": 71.7,
+  "replaces": [
+   222090628
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GlassDrum",
+  "model": "GlassDrum",
+  "lat": 40.385677,
+  "lon": 49.82368,
+  "turn": 110.3,
+  "replaces": [
+   377853525,
+   377853530,
+   377853531
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "CreamWings",
+  "model": "CreamWings",
+  "lat": 40.403138,
+  "lon": 49.806333,
+  "turn": 118.8,
+  "replaces": [
+   252283693
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "MirrorShop",
+  "model": "MirrorShop",
+  "lat": 40.394616,
+  "lon": 49.801792,
+  "turn": 82.7,
+  "replaces": [
+   378647271
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "HospitalTower",
+  "model": "HospitalTower",
+  "lat": 40.399016,
+  "lon": 49.83546,
+  "turn": 343.9,
+  "replaces": [
+   304127235
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "ShieldInstitute",
+  "model": "ShieldInstitute",
+  "lat": 40.402745,
+  "lon": 49.807584,
+  "turn": 173.0,
+  "replaces": [
+   278969022
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WeddingPalace",
+  "model": "WeddingPalace",
+  "lat": 40.405235,
+  "lon": 49.806258,
+  "turn": 65.4,
+  "replaces": [
+   170078074
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GranitePalace",
+  "model": "GranitePalace",
+  "lat": 40.37085,
+  "lon": 49.833357,
+  "turn": 71.0,
+  "replaces": [
+   5666982
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "IbrahimMosque",
+  "model": "IbrahimMosque",
+  "lat": 40.364652,
+  "lon": 49.834698,
+  "turn": 174.3,
+  "replaces": [
+   -600244
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "FanHall",
+  "model": "FanHall",
+  "lat": 40.406055,
+  "lon": 49.860518,
+  "turn": 180,
+  "replaces": [
+   306880757
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "SeaPalace",
+  "model": "SeaPalace",
+  "lat": 40.342449,
+  "lon": 49.840929,
+  "turn": 159.6,
+  "replaces": [
+   370816533
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GreenCurtain",
+  "model": "GreenCurtain",
+  "lat": 40.407521,
+  "lon": 49.84735,
+  "turn": 162.8,
+  "replaces": [
+   407723342
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "BlueDrum",
+  "model": "BlueDrum",
+  "lat": 40.416677,
+  "lon": 49.8792,
+  "turn": 270,
+  "replaces": [
+   306451030
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "MintHall",
+  "model": "MintHall",
+  "lat": 40.409444,
+  "lon": 49.86418,
+  "turn": 237.9,
+  "replaces": [
+   447093322
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "RingCorner",
+  "model": "RingCorner",
+  "lat": 40.38969,
+  "lon": 49.78659,
+  "turn": 87.7,
+  "replaces": [
+   375701332
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "SquareRow",
+  "model": "SquareRow",
+  "lat": 40.381073,
+  "lon": 49.847303,
+  "turn": 162.0,
+  "replaces": [
+   419643267
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "ArchRow",
+  "model": "ArchRow",
+  "lat": 40.37532,
+  "lon": 49.847337,
+  "turn": 155.7,
+  "replaces": [
+   176916821
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "RoundCourt",
+  "model": "RoundCourt",
+  "lat": 40.416785,
+  "lon": 49.845417,
+  "turn": 91.3,
+  "replaces": [
+   300203715
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "SailHospital",
+  "model": "SailHospital",
+  "lat": 40.411656,
+  "lon": 49.899074,
+  "turn": 322.7,
+  "replaces": [
+   1063021330,
+   1063021331,
+   1063021332
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WhiteTowers",
+  "model": "WhiteTowers",
+  "lat": 40.388561,
+  "lon": 49.872301,
+  "turn": 358.6,
+  "replaces": [
+   299020456
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "GreenFins",
+  "model": "GreenFins",
+  "lat": 40.398835,
+  "lon": 49.834925,
+  "turn": 343.6,
+  "replaces": [
+   1203545660
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "ArcadeBlock",
+  "model": "ArcadeBlock",
+  "lat": 40.386516,
+  "lon": 49.846546,
+  "turn": 162.5,
+  "replaces": [
+   384855590
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "SalmonRow",
+  "model": "SalmonRow",
+  "lat": 40.39252,
+  "lon": 49.858822,
+  "turn": 132.4,
+  "replaces": [
+   392507986
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WhiteRibs",
+  "model": "WhiteRibs",
+  "lat": 40.395777,
+  "lon": 49.860678,
+  "turn": 223.3,
+  "replaces": [
+   403218598
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "HoneyRow",
+  "model": "HoneyRow",
+  "lat": 40.399946,
+  "lon": 49.874908,
+  "turn": 50.6,
+  "replaces": [
+   404630932
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "BlueBays",
+  "model": "BlueBays",
+  "lat": 40.427397,
+  "lon": 49.887021,
+  "turn": 0.3,
+  "replaces": [
+   686051613
+  ],
+  "clear_m": 0
+ }
+]

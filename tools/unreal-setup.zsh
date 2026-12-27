@@ -8,6 +8,9 @@ cp -R $ue/Templates/TP_VehicleAdv/Content/VehicleTemplate $to/
 rm -rf $to/VehicleTemplate/Blueprints/OffroadCar
 cp -R $ue/Templates/TemplateResources/Standard/Vehicles/Content/. $to/Vehicles
 cp -R $ue/Templates/TemplateResources/High/Input/Content/. $to/Input
+# The body of the player on foot, as every Unreal project gets it: Unreal's grey figure and how it walks.
+mkdir -p $to/Characters
+cp -R $ue/Templates/TemplateResources/High/Characters/Content/Mannequins $to/Characters/
 chmod -R u+w $to
 # Ours: the paints of tyre marks and smoke, the pieces things break into, the sounds.
 blender=${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}

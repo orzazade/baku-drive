@@ -1,27 +1,35 @@
 {
   "EldarPineA": {
     "height_m": 9.8,
-    "crown_width_m": 6.8,
-    "depth_m": 7.0,
-    "trunk_width_at_1m_m": 0.374,
+    "crown_width_m": 8.2,
+    "depth_m": 7.6,
+    "trunk_width_at_1m_m": 0.421,
     "best": "boulevard",
-    "triangles": 198112
+    "triangles": 291632
   },
   "EldarPineB": {
     "height_m": 7.6,
-    "crown_width_m": 5.4,
-    "depth_m": 6.0,
-    "trunk_width_at_1m_m": 0.393,
+    "crown_width_m": 6.0,
+    "depth_m": 5.8,
+    "trunk_width_at_1m_m": 0.386,
     "best": "hill",
-    "triangles": 165598
+    "triangles": 245268
   },
   "EldarPineC": {
-    "height_m": 11.6,
-    "crown_width_m": 7.8,
-    "depth_m": 7.0,
-    "trunk_width_at_1m_m": 0.42,
+    "height_m": 12.8,
+    "crown_width_m": 8.6,
+    "depth_m": 7.6,
+    "trunk_width_at_1m_m": 0.447,
     "best": "park",
-    "triangles": 203526
+    "triangles": 318638
+  },
+  "EldarPineD": {
+    "height_m": 10.6,
+    "crown_width_m": 3.7,
+    "depth_m": 3.6,
+    "trunk_width_at_1m_m": 0.314,
+    "best": "street",
+    "triangles": 266448
   },
   "OliveA": {
     "height_m": 4.25,
@@ -29,7 +37,7 @@
     "depth_m": 4.04,
     "trunk_width_at_1m_m": 0.47,
     "best": "yard",
-    "triangles": 74381
+    "triangles": 94926
   },
   "OliveB": {
     "height_m": 4.95,
@@ -37,7 +45,7 @@
     "depth_m": 3.97,
     "trunk_width_at_1m_m": 0.368,
     "best": "park",
-    "triangles": 71061
+    "triangles": 91606
   },
   "PlaneA": {
     "height_m": 12.5,
@@ -45,15 +53,15 @@
     "depth_m": 8.6,
     "trunk_width_at_1m_m": 0.569,
     "best": "street",
-    "triangles": 184299
+    "triangles": 277674
   },
   "PlaneBare": {
-    "height_m": 12.495,
+    "height_m": 12.5,
     "crown_width_m": 8.998,
-    "depth_m": 8.579,
+    "depth_m": 8.576,
     "trunk_width_at_1m_m": 0.569,
     "best": "street",
-    "triangles": 52323
+    "triangles": 56058
   },
   "PlaneB": {
     "height_m": 14.4,
@@ -61,7 +69,7 @@
     "depth_m": 9.2,
     "trunk_width_at_1m_m": 0.568,
     "best": "park",
-    "triangles": 185827
+    "triangles": 264277
   },
   "MulberryA": {
     "height_m": 6.0,
@@ -69,15 +77,15 @@
     "depth_m": 5.88,
     "trunk_width_at_1m_m": 0.578,
     "best": "yard",
-    "triangles": 84977
+    "triangles": 139652
   },
   "MulberryBare": {
     "height_m": 6.0,
-    "crown_width_m": 5.993,
-    "depth_m": 5.875,
+    "crown_width_m": 5.996,
+    "depth_m": 5.88,
     "trunk_width_at_1m_m": 0.578,
     "best": "yard",
-    "triangles": 36377
+    "triangles": 42452
   },
   "AcaciaA": {
     "height_m": 8.0,
@@ -85,7 +93,7 @@
     "depth_m": 6.93,
     "trunk_width_at_1m_m": 0.331,
     "best": "street",
-    "triangles": 94748
+    "triangles": 180773
   },
   "CypressA": {
     "height_m": 9.0,
@@ -102,6 +110,14 @@
     "trunk_width_at_1m_m": 0.134,
     "best": "park",
     "triangles": 39956
+  },
+  "CypressC": {
+    "height_m": 8.4,
+    "crown_width_m": 3.3,
+    "depth_m": 3.2,
+    "trunk_width_at_1m_m": 0.26,
+    "best": "park",
+    "triangles": 190168
   },
   "PalmA": {
     "height_m": 7.0,

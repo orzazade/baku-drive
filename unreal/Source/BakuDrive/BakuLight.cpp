@@ -7,6 +7,8 @@
 #include "Engine/SkyLight.h"
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 void UBakuLight::OnWorldBeginPlay(UWorld& City)
 {
@@ -20,14 +22,16 @@ void UBakuLight::OnWorldBeginPlay(UWorld& City)
 		It->GetLightComponent()->SetWorldRotation(FRotator(-33.0, -47.0, 0.0));
 		It->GetLightComponent()->SetIntensity(11.5f);
 		// Nearly white: the air warms it on its way down. Any warmer and grey roads look like sand.
-		It->GetLightComponent()->SetLightColor(FLinearColor(FColor(255, 247, 237)));
+		It->GetLightComponent()->SetLightColor(FLinearColor(FColor(255, 250, 245)));
 		Found++;
 	}
 	for (TActorIterator<ASkyLight> It(&City); It; ++It)
 	{
-		// Shade in a real street is filled by light from the pale walls too. Nothing bounces here, so the sky itself is a little warmer.
-		It->GetLightComponent()->SetIntensity(1.45f);
-		It->GetLightComponent()->SetLightColor(FLinearColor(FColor(255, 243, 228)));
+		// Shade in a real street is filled by light from the pale walls too. Nothing bounces here, so the sky itself is warmer. On photos of Baku shaded asphalt is grey, in the game it was navy blue (45, 54, 68).
+		It->GetLightComponent()->SetIntensity(1.7f);
+		It->GetLightComponent()->SetLightColor(FLinearColor(FColor(255, 223, 190)));
+		// What comes up from streets and pavements, on ceilings and under bridges. With the brown of before every bridge looked like wood from below.
+		if (USkyLightComponent* Sky = Cast<USkyLightComponent>(It->GetLightComponent())) { Sky->SetLowerHemisphereColor(FLinearColor(0.098f, 0.117f, 0.146f)); }
 		Found++;
 	}
 	for (TActorIterator<APostProcessVolume> It(&City); It; ++It)
@@ -39,6 +43,10 @@ void UBakuLight::OnWorldBeginPlay(UWorld& City)
 		BAKU_SEES(IndirectLightingIntensity, 1.3f);
 		BAKU_SEES(ColorContrast, FVector4(1.08, 1.08, 1.08, 1.0));
 		BAKU_SEES(ColorSaturation, FVector4(1.10, 1.10, 1.10, 1.0));
+		// Greys came out 4 % greener than on photos of the same places (target/look/green.py, 100 pictures of each): stone in the shade looked mossy. `-BakuGreen=0.9` tries another one.
+		float Green = 0.965f;
+		FParse::Value(FCommandLine::Get(), TEXT("BakuGreen="), Green);
+		BAKU_SEES(ColorGain, FVector4(1.0, Green, 1.0, 1.0));
 		BAKU_SEES(VignetteIntensity, 0.22f);
 		// No light is thrown from wall to wall here (that cost a third of the speed), so corners and the ground under things are darkened a bit more.
 		BAKU_SEES(AmbientOcclusionIntensity, 1.0f);

@@ -2,30 +2,34 @@
 
 blender -b --factory-startup --python-exit-code 1 -P check.py -- [glb=Trees.glb] [same=Other.glb]
 same = a second build, which must be the same file byte for byte.
+The crowns of the pines are measured too (crown_of): how much sky shows through and how dark they are, against the photos in README.md.
 """
-import sys, json, struct
+import sys, json, struct, tempfile
 import numpy as np
 from pathlib import Path
 
 root = Path(__file__).resolve().parent
+sys.path.insert(0,str(root))
+import crown
 args = dict(a.split('=',1) for a in (sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []))
 asset = Path(args.get('glb',root/'Trees.glb'))
 side = asset.with_suffix('.json')
 sheet = json.loads((side if side.exists() else root/'trees.json').read_text())
 
 # Height, width, trunk at 1 m of the set the game was planted with, and the most triangles.
-BIG,SMALL,BUSH,HEDGE = 300_000,150_000,60_000,80_000
+PINE,BIG,SMALL,BUSH,HEDGE = 330_000,400_000,220_000,60_000,80_000
 want = {
-    'EldarPineA': (9.8,6.8,.368,BIG), 'EldarPineB': (7.6,5.4,.375,BIG), 'EldarPineC': (11.6,7.8,.396,BIG),
+    'EldarPineA': (9.8,8.2,.42,PINE), 'EldarPineB': (7.6,6.0,.386,PINE), 'EldarPineC': (12.8,8.6,.447,PINE),
+    'EldarPineD': (10.6,3.7,.303,PINE),
     'OliveA': (4.25,4,.536,SMALL), 'OliveB': (4.95,4,.371,SMALL),
     'PlaneA': (12.5,9,.578,BIG), 'PlaneBare': (12.403,8.393,.578,BIG), 'PlaneB': (14.4,9,.582,BIG),
     'MulberryA': (6,6,.58,SMALL), 'MulberryBare': (5.874,5.455,.58,SMALL), 'AcaciaA': (8,7,.354,BIG),
-    'CypressA': (9,1.6,.19,SMALL), 'CypressB': (6,1.2,.142,SMALL), 'PalmA': (7,4.5,.371,SMALL), 'PalmB': (4,3.7,.316,SMALL),
+    'CypressA': (9,1.6,.19,SMALL), 'CypressB': (6,1.2,.142,SMALL), 'CypressC': (8.4,3.3,.29,SMALL), 'PalmA': (7,4.5,.371,SMALL), 'PalmB': (4,3.7,.316,SMALL),
     'BushRound': (1.2,1.2,0,BUSH), 'BushCloud': (1.6,1.55,.118,BUSH), 'HedgePiece': (.9,2,0,HEDGE),
     'Oleander': (2.2,2.05,0,BUSH), 'TreePit': (.15,1.2,0,BUSH),
 }
-SETTING = {'EldarPineA':'boulevard','EldarPineB':'hill','EldarPineC':'park','OliveA':'yard','OliveB':'park','PlaneA':'street','PlaneBare':'street',
-    'PlaneB':'park','MulberryA':'yard','MulberryBare':'yard','AcaciaA':'street','CypressA':'park','CypressB':'park','PalmA':'boulevard',
+SETTING = {'EldarPineA':'boulevard','EldarPineB':'hill','EldarPineC':'park','EldarPineD':'street','OliveA':'yard','OliveB':'park','PlaneA':'street','PlaneBare':'street',
+    'PlaneB':'park','MulberryA':'yard','MulberryBare':'yard','AcaciaA':'street','CypressA':'park','CypressB':'park','CypressC':'park','PalmA':'boulevard',
     'PalmB':'boulevard','BushRound':'park','BushCloud':'street','HedgePiece':'street','Oleander':'boulevard','TreePit':'street'}
 LIMED = {'PlaneA','PlaneBare','MulberryA','MulberryBare','AcaciaA'}
 KEYS = ['height_m','crown_width_m','depth_m','trunk_width_at_1m_m','best','triangles']
@@ -37,9 +41,9 @@ data = asset.read_bytes()
 magic,version,total,size,kind = struct.unpack('<4sIII4s',data[:20])
 need((magic,version,total,kind)==(b'glTF',2,len(data),b'JSON'),'file head')
 doc = json.loads(data[20:20+size]); blob = data[28+size:]
-need(len(data)<=80e6,'file is',len(data)/1e6,'MB, at most 80')
+need(len(data)<=160e6,'file is',len(data)/1e6,'MB, at most 160')
 need('extensionsRequired' not in doc and 'extensionsUsed' not in doc,'extensions')
-need([n['name'] for n in doc['nodes']]==list(want)==list(sheet),'names of the 20 pieces',{n['name'] for n in doc['nodes']}^set(want))
+need([n['name'] for n in doc['nodes']]==list(want)==list(sheet),'names of the pieces',{n['name'] for n in doc['nodes']}^set(want))
 need([m['name'] for m in doc['materials']]==['Bark','Leaves'],'materials')
 for m in doc['materials']:
     need(m.get('alphaMode','OPAQUE')=='OPAQUE' and 'baseColorTexture' in m['pbrMetallicRoughness'],m['name'],'opaque with a picture')
@@ -59,6 +63,56 @@ def read(i):
     q = np.frombuffer(blob,t,a['count']*n,v['byteOffset']+a.get('byteOffset',0)).reshape(-1,n)
     return q/float(np.iinfo(t).max) if a.get('normalized') else q
 
+def picture(i):
+    """The picture number i in linear light, lowest row first."""
+    import bpy
+    v = doc['bufferViews'][doc['images'][i]['bufferView']]
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d)/'p.jpg'; f.write_bytes(blob[v['byteOffset']:v['byteOffset']+v['byteLength']]); return crown.linear(crown.load(str(f)))[::-1]
+
+# Most sky in the outline, most in its middle, then brightness as a share of sunlit paving: the mean and the sunlit third at most, the mean at
+# least; and red to green. From the photos in README.md. The second row is for the tree with nine of ten needles gone: the far look.
+CROWN = dict(near=(.13,.04,.11,.23,.03,(.75,1.10)), far=(.16,.05,.13,.27,.03,(.70,1.15)))
+SUN = 33
+
+def crown_of(name,parts,step=.05):
+    """Look at the crown from two sides with one ray every 5 cm and light what is hit with the sun of the game."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    P = np.concatenate([q[0] for q in parts]); C = np.concatenate([q[2][:,:3] for q in parts]); N = np.concatenate([q[1] for q in parts])
+    at = np.cumsum([0]+[len(q[0]) for q in parts]); F = np.concatenate([q[4]+a for q,a in zip(parts,at)]); leaf = np.concatenate([np.full(len(q[4]),k) for k,q in enumerate(parts)])==1
+    T = np.concatenate([picture_of[k][np.clip((q[3][:,1]%1*len(picture_of[k])).astype(int),0,len(picture_of[k])-1),np.clip((q[3][:,0]%1*len(picture_of[k])).astype(int),0,len(picture_of[k])-1)] for k,q in enumerate(parts)])
+    area = np.linalg.norm(np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]),axis=1)/2
+    low = np.percentile(P[at[1]:,2],1); lo,hi = P[at[1]:].min(0),P[at[1]:].max(0); out = {}
+    for far in ('near','far'):
+        keep = np.ones(len(F),bool) if far=='near' else ~leaf|(area>.005)|(np.random.default_rng(5).uniform(0,1,len(F))<.1)
+        f = F[keep]; tint = C*(T if far=='near' else np.where(np.arange(len(P))[:,None]>=at[1],picture_of[1].mean((0,1)),T))
+        tree = BVHTree.FromPolygons(P.tolist(),f.tolist(),all_triangles=True); rows = []
+        for turn in (0,90):
+            c,s = np.cos(np.radians(turn)),np.sin(np.radians(turn)); look,right = np.array([s,c,0]),np.array([c,-s,0])
+            sun = (-right*np.sin(np.radians(25))-look*np.cos(np.radians(25)))*np.cos(np.radians(SUN))+np.array([0,0,np.sin(np.radians(SUN))])
+            q = P[at[1]:]@right; xs = np.arange(q.min()-.2,q.max()+.2,step); zs = np.arange(hi[2]+.2,low,-step)
+            see = np.zeros((len(zs),len(xs)),bool); col = np.zeros((len(zs),len(xs),3)); L,S = Vector(look),Vector(sun)
+            for i,z in enumerate(zs):
+                for j,x in enumerate(xs):
+                    o = right*x+np.array([0,0,z])-look*30
+                    h,_,k,_ = tree.ray_cast(Vector(o),L)
+                    if h is None: continue
+                    see[i,j] = True; v = f[k]; w = np.array(h)
+                    a,b,g = P[v]; e1,e2,e3 = b-a,g-a,w-a; d11,d12,d22,d31,d32 = e1@e1,e1@e2,e2@e2,e3@e1,e3@e2; det = d11*d22-d12*d12
+                    y,u = (d22*d31-d12*d32)/det,(d11*d32-d12*d31)/det; bary = np.clip([1-y-u,y,u],0,1)
+                    n = bary@N[v]; n /= np.linalg.norm(n)+1e-9; n = n if n@look<0 else n-2*(n@look)*look
+                    lit = max(0,n@sun) if tree.ray_cast(h+S*.02-L*.004,S)[0] is None else 0
+                    col[i,j] = bary@tint[v]*(5*lit+.8*(.6+.4*n[2]))           # sun 5, sky about .8 inside a crown
+            m = crown.numbers(col,see); paving = .335*(5*np.sin(np.radians(SUN))+1.3)
+            rows.append((m['sky'],m['middle'],crown.light(m['all'])/paving,crown.light(m['sun'])/paving,crown.light(m['shade'])/paving,m['all'][0]/m['all'][1]))
+        sky,mid,mean,sunny,shade,rg = np.mean(rows,0); a = CROWN[far]
+        need(sky<=a[0],name,far,'sky through the crown',round(sky,3),'at most',a[0]); need(mid<=a[1],name,far,'sky through its middle',round(mid,3),'at most',a[1])
+        need(a[4]<=mean<=a[2],name,far,'brightness of the crown',round(mean,3),'between',a[4],'and',a[2]); need(sunny<=a[3],name,far,'brightness of its sunlit part',round(sunny,3),'at most',a[3])
+        need(a[5][0]<=rg<=a[5][1],name,far,'red to green',round(rg,2),'between',*a[5])
+        print(f'  crown {far:4s} sky {sky:.3f} middle {mid:.3f}  of paving: all {mean:.3f} sun {sunny:.3f} shade {shade:.3f}  r/g {rg:.2f}',flush=True)
+
+picture_of = [picture(0),picture(2)]
 wood = {}
 for node in doc['nodes']:
     name = node['name']
@@ -67,7 +121,7 @@ for node in doc['nodes']:
     need(set(node)=={'name','mesh'} and mesh['name']==name,name,'node without any move')
     need(list(row)==KEYS and row['best']==SETTING[name],name,'keys of trees.json')
     need([p['material'] for p in mesh['primitives']]==([0] if name.endswith('Bare') else [0,1]),name,'Bark, then Leaves')
-    allp,tris = [],0
+    allp,tris,parts = [],0,[]
     for p in mesh['primitives']:
         at = p['attributes']; leafy = p['material']==1
         need(set(at)=={'POSITION','NORMAL','TEXCOORD_0','COLOR_0'},name,'attributes')
@@ -85,7 +139,9 @@ for node in doc['nodes']:
         if leafy:
             edge = np.linalg.norm(P[F]-P[np.roll(F,1,1)],axis=2).max(1)
             if not name.startswith(('Palm','TreePit')):
-                need(edge.max()<.26,name,'a leaf longer than 25 cm',edge.max())
+                shut = (area>.005)&name.startswith('EldarPine')      # the closed dark insides of the pines are no leaves
+                need(edge[~shut].max()<.26,name,'a leaf longer than 25 cm',edge[~shut].max())
+                if shut.any(): need(edge[shut].max()<.75 and shut.mean()<.2,name,'insides of the crown: longest edge, share of the triangles',edge[shut].max(),shut.mean())
                 need(np.ptp(np.log(C[:,1]+.02))>.7,name,'leaves all of one colour')
             need((np.floor(U[F].min(1)[:,0]*4+1e-6)==np.floor(U[F].max(1)[:,0]*4-1e-6)).all(),name,'a leaf over the edge of its picture')
         else:
@@ -93,7 +149,7 @@ for node in doc['nodes']:
             lime = (U[F][:,:,0].min(1)>.5)&(U[F][:,:,0].max(1)<.75)
             if name in LIMED: need(lime.any() and abs(P[F[lime]][:,:,2].max()-1.2)<.002,name,'whitewash to 1.2 m')
             elif name!='TreePit': need(not lime.any(),name,'whitewash where none belongs')
-        allp.append(P); tris += len(F)
+        allp.append(P); tris += len(F); parts.append((P,N,C,U,F))
     A = np.concatenate(allp)
     need(tris==row['triangles']<=most,name,tris,'triangles, at most',most)
     lo,hi = A.min(0),A.max(0)
@@ -116,6 +172,7 @@ for node in doc['nodes']:
         need(abs(np.ptp(cut[:,0])-row['trunk_width_at_1m_m'])<.02,name,'trunk measured',np.ptp(cut[:,0]),'written',row['trunk_width_at_1m_m'])
     if name=='HedgePiece': need(abs(hi[0]-1)<.002 and abs(lo[0]+1)<.002 and abs(hi[1]-lo[1]-.6)<.002,name,'2.00 by 0.60 m')
     print(f'{name:13s} {tris:7d} triangles  {hi[2]:6.2f} high {hi[0]-lo[0]:5.2f} wide {hi[1]-lo[1]:5.2f} deep  trunk {row["trunk_width_at_1m_m"]:.3f}')
+    if name.startswith('EldarPine'): crown_of(name,parts)
 for family in ('Plane','Mulberry'):
     a,b = wood[family+'A'],wood[family+'Bare']
     need(all(np.array_equal(x,y) for x,y in zip(a,b)),family,'winter tree is the same wood')

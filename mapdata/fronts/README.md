@@ -49,6 +49,8 @@ All `x` are the middle of the thing, all `z` its lower edge, all in metres on th
 | `front` | what stands before the wall: `tree`, `palm`, `cypress`, `hedge`, `bench`, `lamp`, `kiosk`, `steps`, `fence`, `bollard`, `planter`, `cafe`; place on the ruler, metres out from the wall |
 
 ## Files
+- `NEAR.md`, `COMMONS.md`: how to read sheets whose photos do not lie flat on the wall. Their walls are called `c<house>_<number>`.
 - `sheets.jsonl`: every sheet, where its piece of wall is on the map, and the photos on it with their authors (Mapillary, CC BY-SA 4.0). Made by `tools/photocity`.
 - `read/*.jsonl`: the readings. A later line for the same sheet does not replace an earlier one, so correct a line in place.
+- `checked-*.jsonl`: a second look at readings whose photos have a weak place: does the photo show this house at all? `goes` means the reading was taken out.
 - `missing.json`: houses that stand in Baku but not on the map, with their outline and a number of our own. Their readings: `read/m01.jsonl`. A house that needs its own model goes to `art/places` instead.

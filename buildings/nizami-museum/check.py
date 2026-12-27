@@ -5,8 +5,9 @@ here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.jo
 import check
 # (low x, high x, low y, high y) in metres; y runs to the back. The foot is that of the first model (first-outlines.json: x +-23.34, y -23.1 to 22.79), with the frame of the main door 30 cm
 # further out; the cornice and the second loggia are as the photographs show them (README.md, "How the sizes were found")
-HEIGHTS = {'all heights': (-1e9, 1e9), 'foot, .4 to 1.5 m': (.4, 1.5), 'second loggia, 16.4 to 17.3 m': (16.4, 17.3)}
-FOOT_WAS = {'all heights': (-23.79, 23.79, -23.63, 23.13), 'foot, .4 to 1.5 m': (-23.335, 23.635, -23.05, 22.79), 'second loggia, 16.4 to 17.3 m': (-12.05, 12.05, -23.16, -12.45)}
+# Round 2: low steps, walls and vases of the square are in the file; the house itself is held by its walls from 2 to 3.5 m, above all of them.
+HEIGHTS = {'all heights': (-1e9, 1e9), 'foot, .4 to 1.5 m, with the square': (.4, 1.5), 'walls, 2 to 3.5 m': (2., 3.5), 'second loggia, 16.4 to 17.3 m': (16.4, 17.3)}
+FOOT_WAS = {'all heights': (-25.04, 24.9, -36.4, 23.13), 'foot, .4 to 1.5 m, with the square': (-25.04, 23.635, -35.16, 22.815), 'walls, 2 to 3.5 m': (-23.355, 23.635, -23.05, 22.79), 'second loggia, 16.4 to 17.3 m': (-12.05, 12.05, -23.16, -12.45)}
 EYES = check.ring(70, 1.6) + check.ring(42, 1.6, shift=.13) + check.ring(110, 45., 12, .2) + [(x, y, 1.6) for y in (-30., 30.) for x in range(-24, 25, 8)] + [(x, y, 1.6) for x in (-31., 31.) for y in range(-20, 21, 8)]
 STONE = ('HeroStone', 'HeroStep', 'HeroRoof', 'HeroTile')
 

@@ -8,11 +8,13 @@ if [[ -z ${BAKU_TURN:-} ]]; then
   while pgrep -f "UnrealEditor-Cmd $root/|BakuDrive.app/Contents/MacOS/BakuDrive -Baku" > /dev/null; do [[ -n $told ]] || print "an Unreal of a stopped tool still runs, waiting for it"; told=1; sleep 3; done
   export BAKU_TURN=1
 fi
-# Below 25 GB free on the disk nothing heavy starts: when memory runs out, macOS writes it to the same disk, 30 GB in a minute.
+# What the tool itself can put away, now that nobody else is at work.
+(( ! $+functions[make_room] )) || make_room
+# Below 25 GB free on the disk nothing heavy starts: when memory runs out, the system writes it to the same disk, 30 GB in a minute.
 free=$(df -g $root | awk 'NR == 2 { print $4 }')
 (( free >= 25 )) || { print "only $free GB free on the disk, 25 are needed: make room first"; exit 1 }
 # While a heavy tool runs a guard looks every 3 seconds: below 14 GB free on the disk, or when the map maker holds more than 30 GB of
-# memory or all of the tool more than 38 (macOS writes what does not fit to the same disk), it stops the tool and everything the tool started. Nothing else is touched. The least room and the
+# memory or all of the tool more than 38 (the system writes what does not fit to the same disk), it stops the tool and everything the tool started. Nothing else is touched. The least room and the
 # most memory of the last run stay in target/guard.txt. (25 Dec 2026: a run of 190 pictures took 24 GB of the disk in 7 minutes.)
 # The tool `$1` and all that came from it, without the guard: MB of memory, those of the map maker, the numbers of the processes.
 family() { ps -axo pid=,ppid=,rss=,comm= | awk -v top=$1 -v me=$guard_pid '{ up[$1] = $2; mem[$1] = $3; if ($4 ~ /\/citygen$/) map[$1] = 1 } END { for (p in up) { q = p; d = 0; while (q != top && q != me && q in up && q > 1 && d < 40) { q = up[q]; d++ } if (q == top && p != me) { sum += mem[p]; s = s " " p; if (p in map) city += mem[p] } } print int(sum / 1024) " " int(city / 1024) s }' }

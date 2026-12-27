@@ -11,19 +11,26 @@ from relief import noise2
 GOLD, SAND, PALE, BROWN, GREY, NEW = [lin(c)*[.93, 1., 1.14] for c in ('b99c6c', 'c4a87a', 'd3bd94', '9a7b50', 'ab9a78', 'd8c6a4')]
 IRON, DARK, LEAD = (.020, .019, .018), (.010, .009, .008), lin('6b665c')
 # how each wall leans away from the middle colour, measured in the photographs (red, green, blue)
-TINT = {k: np.array(v) for k, v in dict(smooth=(1.04, 1., .94), tomb=(.925, 1., 1.12), rough=(1.03, .93, .77), pale=(1.02, 1., .98), court=(.973, 1., 1.07), dome=(.965, 1., 1.12), pave=(.946, .98, 1.11)).items()}
+TINT = {k: np.array(v) for k, v in dict(smooth=(.93, .97, 1.10), tomb=(1.08, 1.17, 1.38), rough=(.86, .81, .75), pale=(.95, .97, 1.06), court=(.91, .96, 1.11), dome=(1.12, 1.18, 1.42), pave=(.86, .90, 1.05)).items()}
 step = lambda x, a, b: np.clip((x - a)/(b - a), 0, 1)
 
 
 def look(kind='smooth', salt=0):
     """How the stones of one wall look: shares of the six shades, wandering over the wall, with fields that were laid again in paler stone."""
-    base = dict(smooth=(.36, .33, .11, .08, .10, .02), tomb=(.20, .28, .22, .04, .22, .04), rough=(.40, .17, .06, .24, .12, .01), pale=(.10, .30, .38, .01, .11, .10), court=(.18, .30, .22, .04, .20, .06), dome=(.10, .30, .34, .01, .18, .07), pave=(.06, .30, .32, .02, .28, .02))[kind]
-    T = np.array([GOLD, SAND, PALE, BROWN, GREY, NEW])*TINT[kind]; even = dict(rough=.66, tomb=.58, dome=.34, pave=.42).get(kind, .44); rough = dict(rough=.011, tomb=.004).get(kind, .0022)
+    base = dict(smooth=(.26, .28, .14, .10, .20, .02), tomb=(.20, .28, .22, .04, .22, .04), rough=(.40, .17, .06, .24, .12, .01), pale=(.10, .30, .38, .01, .11, .10), court=(.18, .30, .22, .04, .20, .06), dome=(.10, .30, .34, .01, .18, .07), pave=(.06, .30, .32, .02, .28, .02))[kind]
+    T = np.array([GOLD, SAND, PALE, BROWN, GREY, NEW])*TINT[kind]; even = dict(smooth=.46, rough=.66, tomb=.52, dome=.20, pave=.42).get(kind, .44); rough = dict(rough=.011, tomb=.004).get(kind, .0022)
     def f(n, u, z, rng):
         p = np.tile(base, (n, 1)).astype(float); a, b = noise2(u, z, 3.7, 40 + salt), noise2(u, z, 1.5, 41 + salt)
         p[:, 5] += .6*step(a, .74, .82)*(kind not in ('dome', 'pave')); p[:, 3] += .30*step(b, .62, .85); p[:, 4] += .25*step(b, .35, .15); c = np.cumsum(p, 1)/p.sum(1)[:, None]; k = (rng.random(n)[:, None] > c).sum(1).clip(0, 5)
         t = T[k]*even + (T[0]*.35 + T[1]*.65 if kind not in ('dome', 'pave') else T[2])*(1 - even); return t*(1 + rng.normal(0, .05, n).clip(-.12, .12))[:, None], rng.normal(0, rough, n)
     return f
+
+
+def old_face(step=.17, deep=.7, **k):
+    """While this is open, the outer faces of the palace walls get worn, uneven stones, as the walls to the street in the east have on the photographs; what lies in the ground or looks inwards stays flat."""
+    import worn, levels
+    def when(z): o, t, out = m.here[-1]; return out[0]*(o[0] - 8) + out[1]*(o[1] + 6) > 0 and o[0] + t[0]*4 > 28 and z > float(levels.height([o[0] + t[0]*4], [o[1] + t[1]*4])[0]) - deep
+    return worn.faces(when, 77, step=step, swell=.024, pits=.55, **k)
 
 
 # --- corners and walls ---------------------------------------------------------------------------------------------------------------------------------
@@ -374,7 +381,7 @@ def melon(x, y, r, z, high, flutes=16):
 
 def bowl(x, y, r, z, high, drum=.35, seed=1, slits=0):
     """A round dome with a soft point on a low drum, a knob on top."""
-    spun(x, -y, [(r + .05, z - .3), (r + .05, z + drum), (r + .02, z + drum + .05), (r - .06, z + drum + .05)], 0, look('dome', seed), seed, size=(.5, .9)); f = pointed(r, z + drum + .05, high - drum - .05); spun(x, -y, f, max(8, round(r*4.6)), look('dome', seed), seed + 1, size=(.45, .8), bevel=.005, sink=.005); top = z + high
+    spun(x, -y, [(r + .05, z - .3), (r + .05, z + drum), (r + .02, z + drum + .05), (r - .06, z + drum + .05)], 0, look('dome', seed), seed, size=(.5, .9)); f = pointed(r, z + drum + .05, high - drum - .05); spun(x, -y, f, max(8, round(r*4.6)), look('dome', seed), seed + 1, size=(.45, .8), bevel=.003, sink=.0025); top = z + high
     m.turned(x, -y, [(.16, top - .06), (.15, top + .06), (.05, top + .10), (.09, top + .20), (.05, top + .30), (.015, top + .42), (.002, top + .423)], 10, mat='HeroStone', tone=PALE)
     for i in range(slits):
         a = tau*(i + .5)/slits + .3; e = np.array([cos(a), sin(a)]); s = np.array([-e[1], e[0]]); R = r*.985

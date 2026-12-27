@@ -4,19 +4,19 @@ import numpy as np
 from mathutils import Vector
 from mathutils.geometry import tessellate_polygon
 import mason as m, carve, finestone as fs
-SAND = np.array([.522, .425, .270]); NEW = np.array([.600, .478, .285]); WOOD = np.array([.075, .024, .012]); IRON = np.array([.024, .024, .026]); PAVE = np.array([.44, .40, .33]); PLASTER = np.array([.50, .43, .315]); DARK = np.array([.030, .027, .024])
-fs.JOINT = .74          # wide joints filled with pale mortar, little darker than the stones
+SAND = np.array([.482, .398, .270]); NEW = np.array([.495, .417, .288]); WOOD = np.array([.110, .036, .019]); IRON = np.array([.024, .024, .026]); PAVE = np.array([.44, .40, .33]); PLASTER = np.array([.46, .405, .305]); DARK = np.array([.030, .027, .024])
+fs.JOINT = 1.24         # joints filled nearly level with pale mortar, a little lighter than the stones
 
 
 BANDS, WIDE = {'kufic': (24, 536), 'slab': (560, 1000)}, (2048, 1024)            # pixels from below in the picture of the writing
 
 def look(n, u, z, rng):
     """Old sandstone: yellow, grey and brown side by side, some washed to violet, few fresh ones."""
-    k = rng.choice(7, n, p=[.32, .20, .15, .13, .08, .06, .06]); T = np.array([[1, 1, 1], [1.10, 1.09, 1.05], [.90, .89, .90], [1.08, .995, .87], [.84, .82, .79], [.86, .79, .76], [1.16, 1.04, .87]])[k]
-    return SAND*T*(1 + rng.normal(0, .05, n))[:, None], np.clip(rng.normal(0, .013, n), -.026, .032)
+    k = rng.choice(7, n, p=[.32, .20, .15, .13, .08, .06, .06]); T = np.array([[1, 1, 1], [1.07, 1.07, 1.06], [.93, .93, .95], [1.04, .995, .91], [.86, .85, .84], [.90, .845, .82], [1.10, 1.03, .92]])[k]
+    return SAND*T*(1 + rng.normal(0, .05, n))[:, None], np.clip(rng.normal(0, .010, n), -.016, .022)
 
 
-def rubble(u0, u1, z0, z1, zs, holes=(), d=0., look=None, seed=1, length=(.26, .82), bevel=.021, sink=.029, core=(.064, .064), split=.26, wave=.024, mat='HeroStone'):
+def rubble(u0, u1, z0, z1, zs, holes=(), d=0., look=None, seed=1, length=(.22, .66), bevel=.009, sink=.010, core=(.045, .045), step=.13, split=.26, wave=.024, mat='HeroStone'):
     """A wall of field stones: like finestone.wall, but some places hold two or three thin worn layers in place of one stone, some two short stones over a long one, and no row runs quite level."""
     rng = np.random.default_rng(seed); zs = np.unique(np.concatenate([[z0], zs[(zs > z0 + .05) & (zs < z1 - .05)], [z1]])); before = np.array([]); B, thin = [], []
     for a, b in zip(zs[:-1], zs[1:]):
@@ -29,7 +29,7 @@ def rubble(u0, u1, z0, z1, zs, holes=(), d=0., look=None, seed=1, length=(.26, .
     B = np.array(B); thin = np.array(thin); n = len(B); H = [[tuple(map(float, q)) for q in h] for h in holes]; H = [h if m.area(h) > 0 else h[::-1] for h in H]; P, own, real = [], [], []
     for i, (x0, x1, y0, y1) in enumerate(B):
         hs = [h for h in H if x0 < max(q[0] for q in h) and x1 > min(q[0] for q in h) and y0 < max(q[1] for q in h) and y1 > min(q[1] for q in h)]; xs = [x0, x1]
-        if m.warp is not None: k = np.arange(np.ceil((x0 - u0)/.27), (x1 - u0)/.27)*.27 + u0; xs = [x0, *k[(k > x0 + .07) & (k < x1 - .07)], x1]       # on a round wall every stone bends at the same places, so that neighbours stay close
+        if m.warp is not None: k = np.arange(np.ceil((x0 - u0)/step), (x1 - u0)/step)*step + u0; xs = [x0, *k[(k > x0 + step*.26) & (k < x1 - step*.26)], x1]       # on a round wall every stone bends at the same places, so that neighbours stay close
         ps = [[(a, y0), (b, y0), (b, y1), (a, y1)] for a, b in zip(xs[:-1], xs[1:])]
         for h in hs: ps = m.outside(ps, h)
         for q in ps:
@@ -40,7 +40,7 @@ def rubble(u0, u1, z0, z1, zs, holes=(), d=0., look=None, seed=1, length=(.26, .
         x, z = q.T; w = np.clip((z - z0)/.5, 0, 1)*np.clip((z1 - z)/.4, 0, 1)*np.clip((x - u0)/.5, 0, 1)*np.clip((u1 - x)/.5, 0, 1)
         for a, b in box: w = w*np.clip(np.hypot(np.maximum(np.maximum(a[0] - x, x - b[0]), 0), np.maximum(np.maximum(a[1] - z, z - b[1]), 0))/.45, 0, 1)
         return q + np.stack([np.sin(z*2.3 + o[0] + np.sin(x*.9 + o[1]))*.4 + .5*np.sin(z*7.1 + x*3.1 + o[4]), np.sin(x*1.9 + o[2] + np.sin(z*1.3 + o[3])) + .35*np.sin(x*5.3 + z*2.1 + o[5])], 1)*w[:, None]*wave
-    own = np.array(own); T, out = look(n, B[:, :2].mean(1), B[:, 2:].mean(1), rng); T = np.where(thin[:, None] > 0, T*.95, T); out = out + thin*rng.normal(-.004, .012, n); uvo = rng.random((n, 2))*7
+    own = np.array(own); T, out = look(n, B[:, :2].mean(1), B[:, 2:].mean(1), rng); T = np.where(thin[:, None] > 0, T*.95, T); out = out + thin*rng.normal(-.003, .010, n); uvo = rng.random((n, 2))*7
     out = np.where((B[:, 0] < u0 + 1e-6) | (B[:, 1] > u1 - 1e-6), 0., np.maximum(out, -.016))        # flush at the corners, where the next wall meets them
     fs.stones([bend(q) for q in P], out[own], T[own], d, sink, bevel, mat, uvo[own], False, None, real, (u0, u1))
     if core and m.warp is None:

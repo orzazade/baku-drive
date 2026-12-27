@@ -1,7 +1,11 @@
 #include "BakuSounds.h"
 #include "BakuDrive.h"
 #include "HAL/FileManager.h"
+#include "Components/AudioComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
+#include "TimerManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Sound/SoundWaveProcedural.h"
@@ -45,6 +49,26 @@ namespace BakuSounds
 		return MakeArrayView(reinterpret_cast<const int16*>((*In)[Which].GetData()), (*In)[Which].Num() / 2);
 	}
 
+	void Once(const UObject* World, USoundWave* Wave, float Loud, float Deep, float Seconds)
+	{
+		UAudioComponent* Player = UGameplayStatics::SpawnSound2D(World, Wave, Loud, Deep);
+		UWorld* Where = GEngine ? GEngine->GetWorldFromContextObject(World, EGetWorldErrorMode::ReturnNull) : nullptr;
+		if (!Player || !Where) { return; }
+		FTimerHandle End;
+		Where->GetTimerManager().SetTimer(End, FTimerDelegate::CreateWeakLambda(Player, [Player] { Player->Stop(); }), Seconds / FMath::Max(Deep, 0.2f) + 0.3f, false);
+	}
+
+	bool Keep(const UObject* World, USoundWave* Wave, TObjectPtr<UAudioComponent>& Player)
+	{
+		if (Player && Player->IsPlaying()) { return false; }
+		if (Player) { UE_LOG(LogBakuDrive, Warning, TEXT("Sounds: a long one had stopped, it goes on")); Player->Play(); return true; }
+		// First in the line when Unreal has too many at once, and it goes on while it is not heard.
+		Wave->Priority = 100.0f;
+		Wave->VirtualizationMode = EVirtualizationMode::PlayWhenSilent;
+		Player = UGameplayStatics::SpawnSound2D(World, Wave, 0.8f, 1.0f, 0.0f, nullptr, false, false);
+		return Player != nullptr;
+	}
+
 	int32 Number(const FString& Kind) { const TArray<TArray<uint8>>* In = All().Find(Kind); return In ? In->Num() : 0; }
 
 	void Play(const UObject* World, const FString& Kind, float Loud, float Deep)
@@ -69,7 +93,7 @@ namespace BakuSounds
 		Wave->Duration = Raw.Num() / 96000.0f;
 		Wave->bLooping = false;
 		Wave->QueueAudio(Raw.GetData(), Raw.Num());
-		UGameplayStatics::PlaySound2D(World, Wave, FMath::Clamp(Loud, 0.0f, 1.0f), Deep * FMath::FRandRange(0.94f, 1.06f));
+		Once(World, Wave, FMath::Clamp(Loud, 0.0f, 1.0f), Deep * FMath::FRandRange(0.94f, 1.06f), Wave->Duration);
 		Played++;
 	}
 }

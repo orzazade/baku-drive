@@ -1,0 +1,7 @@
+{"areas": [
+  {"kind": "plaza", "name": "pavement on Taghiyev Street", "paving": "slab", "rgb": [132, 126, 116], "outline": [[40.3696541, 49.8395698], [40.3690263, 49.8402585], [40.3690454, 49.8402883], [40.3696743, 49.8396013]]},
+  {"kind": "plaza", "name": "pavement on Zarifa Aliyeva Street", "paving": "slab", "rgb": [132, 126, 116], "outline": [[40.3690633, 49.8402686], [40.3690357, 49.8402989], [40.3692618, 49.8406657], [40.3692921, 49.8406324]]},
+  {"kind": "plaza", "name": "pavement on Mammadaliyev Street", "paving": "slab", "rgb": [132, 126, 116], "outline": [[40.3699071, 49.8399823], [40.3692665, 49.8406144], [40.3692824, 49.840643], [40.3699256, 49.8400112]]},
+  {"kind": "plaza", "name": "pavement on Abdulkarim Alizade Street", "paving": "slab", "rgb": [132, 126, 116], "outline": [[40.3696826, 49.8395923], [40.3696598, 49.8396172], [40.369896, 49.8399944], [40.3699167, 49.8399717]]}],
+ "trees": [
+  ]}

@@ -1,8 +1,11 @@
 #include "BakuHelp.h"
+#include "BakuSeat.h"
 #include "BakuDrive.h"
+#include "BakuBreak.h"
 #include "BakuDrivePawn.h"
 #include "BakuKeys.h"
 #include "BakuDriving.h"
+#include "BakuTraffic.h"
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -55,7 +58,7 @@ void UBakuHelp::BeginPlay()
 	}
 
 	// Words are for people, not for robots and cameras.
-	if (FApp::IsUnattended() || !GEngine || !GEngine->GameViewport) { return; }
+	if ((FApp::IsUnattended() && !UBakuSeat::Taken()) || !GEngine || !GEngine->GameViewport) { return; }
 	GAreScreenMessagesEnabled = false;
 	Box = SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0.0f, 0.0f, 0.0f, 40.0f))
 	[
@@ -80,7 +83,7 @@ void UBakuHelp::BeginPlay()
 		]
 	];
 	GEngine->GameViewport->AddViewportWidgetContent(Curtain.ToSharedRef(), 100);
-	Say(TEXT("W  gas      S  brake      A  D  steer      Space  drift      Mouse  look      R  back to the road"));
+	Say(TEXT("W  gas      S  brake      A  D  steer      Space  drift      Mouse  look      R  back to the road      F  get out      V  other driving      T  later in the day"));
 }
 
 void UBakuHelp::EndPlay(const EEndPlayReason::Type Reason)
@@ -112,11 +115,13 @@ void UBakuHelp::TickComponent(float Delta, ELevelTick TickType, FActorComponentT
 	if (!Box) { return; }
 	const ABakuDrivePawn* Car = CastChecked<ABakuDrivePawn>(GetOwner());
 	Clock += Delta;
-	const bool bPushing = Car->GetDriving()->IsPushing();
+	if (Car->IsDriven()) { Offered.Reset(); }
+	const bool bPushing = Car->IsDriven() && Car->GetDriving()->IsPushing();
 	if (!bPushing || FVector::Dist(Was, Car->GetActorLocation()) > 120.0) { Trying = 0.0f; Was = Car->GetActorLocation(); }
 	else { Trying += Delta; }
-	if (Trying > 2.5f) { Say(TEXT("Stuck?   R  back to the road")); Clock = 9.0f; }
-	else if (Clock > 12.0f) { Say(FString()); }
+	if (Trying > 2.5f) { Say(TEXT("Stuck?   R  back to the road")); Clock = 9.0f; bStuck = true; }
+	else if (bStuck && Trying == 0.0f) { bStuck = false; Say(Offered); Clock = 13.0f; }
+	else if (Clock > 12.0f) { Say(Offered); }	// what was told before stands its five seconds: his own car is always near when he has just got out
 }
 
 bool UBakuHelp::RoadNear(const FVector& At, float Yaw, FTransform& Spot, float Skip) const
@@ -130,6 +135,8 @@ bool UBakuHelp::RoadNear(const FVector& At, float Yaw, FTransform& Spot, float S
 	Near.Sort([](const TPair<double, int32>& A, const TPair<double, int32>& B) { return A.Key < B.Key; });
 	FCollisionQueryParams Exact(NAME_None, true, GetOwner());
 	const FVector Looks = FRotator(0.0, Yaw, 0.0).Vector();
+	const UBakuBreak* Breaks = CastChecked<ABakuDrivePawn>(GetOwner())->GetBreaks();
+	const UBakuTraffic* Street = CastChecked<ABakuDrivePawn>(GetOwner())->GetTraffic();
 	// First a place with 9 m free in front of the car, so one can really drive on. Only if there is none, one where it just fits.
 	for (const double Ahead : { 900.0, 250.0 })
 	{
@@ -144,9 +151,12 @@ bool UBakuHelp::RoadNear(const FVector& At, float Yaw, FTransform& Spot, float S
 				const FVector Mid = Lane.At + FVector(-Way.Y, Way.X, 0.0) * Lane.Aside * Side;
 				FHitResult Floor, Thing;
 				if (!GetWorld()->LineTraceSingleByChannel(Floor, Mid + FVector(0.0, 0.0, 250.0), Mid - FVector(0.0, 0.0, 250.0), ECC_Visibility, Exact) || Floor.ImpactNormal.Z < 0.9) { continue; }
+				// The roof of a parked car is flat too, and no road.
+				if (Street && (Street->Parks(Floor.GetComponent()) || Street->Owns(Floor.GetComponent()))) { continue; }
 				const FVector High = Floor.ImpactPoint + FVector(0.0, 0.0, 110.0);
 				const FQuat Turn = Way.ToOrientationQuat();
 				if (GetWorld()->SweepSingleByChannel(Thing, High - Way * 50.0, High + Way * Ahead, Turn, ECC_Vehicle, FCollisionShape::MakeBox(FVector(240.0, 105.0, 55.0)), Exact)) { continue; }
+				if (!Breaks->Clear(High - Way * 290.0, High + Way * (Ahead + 240.0), 115.0)) { continue; }
 				Spot = FTransform(Turn, Floor.ImpactPoint + FVector(0.0, 0.0, 45.0));
 				return true;
 			}

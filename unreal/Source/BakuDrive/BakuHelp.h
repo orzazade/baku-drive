@@ -21,6 +21,11 @@ public:
 	/** The nearest free place on a street, looking about the way the car looks now. Places closer than Skip centimetres don't count. */
 	bool RoadNear(const FVector& At, float Yaw, FTransform& Spot, float Skip = 0.0f) const;
 
+	/** Shows a line for some seconds. */
+	void Tell(const FString& Words) { Say(Words); Clock = 7.0f; }
+	/** What can be done here just now; shown as long as nothing else has to be said. Empty: nothing. */
+	void Offer(const FString& Words) { Offered = Words; }
+
 private:
 
 	struct FLane { FVector At; FVector Way; float Aside; bool bOneWay; float Extra; };
@@ -37,5 +42,7 @@ private:
 	TSharedPtr<class FBakuKeys> Keys;
 	FVector Was = FVector::ZeroVector;
 	float Clock = 0.0f;
+	bool bStuck = false;	// it says so just now
 	float Trying = 0.0f;
+	FString Offered;
 };

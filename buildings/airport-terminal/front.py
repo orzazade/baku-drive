@@ -10,7 +10,7 @@ from curtain import lay
 from mason import quads
 
 rng = np.random.default_rng(1); UP = np.array([0, 0, 1.]); TOP = .04          # the paving lies 4 cm over the ground of the map, so the two never share a plane
-PANE, WHITE, LAWN, GOLD = np.array([.47, .58, .68]), np.array([.70, .70, .68]), np.array([.62, .55, .60]), np.array([.62, .42, .10])
+PANE, WHITE, LAWN, GOLD = np.array([.545, .620, .640]), np.array([.70, .70, .68]), np.array([.62, .55, .60]), np.array([.62, .42, .10])
 WEST = dict(A=[(-51.5, -58.5), (-49.8, -70.3), (-47.7, -82.2), (-45.2, -87.1), (-42.0, -89.0)], B=[(-18.5, -58.5), (-19.8, -69.2), (-20.5, -76.4), (-21.1, -81.8), (-23.3, -87.2)], top=8.1, low=4.2)
 EAST = dict(A=[(41.4, -58.5), (41.8, -68.6), (42.4, -75.9), (43.0, -82.), (46.8, -85.0)], B=[(70.8, -58.5), (69.0, -68.7), (67.6, -75.), (66.2, -80.), (64.4, -83.3)], top=8.1, low=4.2)
 RIM = np.array([(-20.5, -76.4, 8.4), (-16, -78.2, 7.2), (-11, -80.1, 4.3), (-7.7, -81.2, 1.3), (-6.3, -81.6, -.25), (-4.8, -81.2, 1.4), (-2, -79.8, 3.5), (4, -76.4, 5.1), (10, -74.7, 5.5), (16, -75.4, 5.1), (22, -78.3, 3.5), (25.1, -80.3, 1.4), (26.6, -80.8, -.25), (28.2, -80.5, 1.3), (31.5, -79.5, 4.4), (37, -77.6, 7.4), (42.4, -75.9, 9.1)])
@@ -49,7 +49,8 @@ def shell(S, n, m, away, pale=0.):
     uv, F = fan(n, m); P = S(uv[:, 0], uv[:, 1]); T = P[F]; g = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ok = np.linalg.norm(g, axis=1) > 1e-6; F, T, g = F[ok], T[ok], unit(g[ok]); mid = T.mean(1); g = np.where(((mid - away(mid))*g).sum(1)[:, None] < 0, -g, g)
     N = np.zeros_like(P); [np.add.at(N, F[:, i], g) for i in range(3)]; N = unit(N); z = rng.normal(size=(len(F), 4)); q = len(F); low = (mid[:, 2] < 1.5) & (rng.random(q) < pale); C = np.where(low[:, None], np.array([.60, .62, .62]), PANE*(1 + .10*z[:, 2:3])); nn = unit(g + .008*z[:, :1]*np.cross(g, UP) + .008*z[:, 1:2]*UP); idx = np.arange(q*3).reshape(-1, 3)
     lay('HeroGlass', T.reshape(-1, 3), np.repeat(nn, 3, 0), idx, np.zeros((q*3, 2)), np.clip(np.repeat(C, 3, 0), 0, 1)); I = (P - .10*N)[F]; lay('HeroGlass', I.reshape(-1, 3), np.repeat(-g, 3, 0), idx, np.zeros((q*3, 2)), np.repeat(PANE*.75*(1 + .08*z[:, 3:]), 3, 0))
-    E = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); E = np.unique(E, axis=0); du, dv = (uv[E[:, 1]] - uv[E[:, 0]]).T; way = np.where(np.abs(dv) < 1e-9, 0, np.where(du*dv > 0, 1, 2)); A, B, n_ = P[E[:, 0]], P[E[:, 1]], unit(N[E[:, 0]] + N[E[:, 1]]); bars('HeroFrame', A, B, n_, .075, .034 + .005*way, .02, np.array([.060, .062, .065])); inner = lambda X, i: X - .10*N[i]; bars('HeroWhite', inner(A, E[:, 0]), inner(B, E[:, 1]), -n_, .09, .20 + .008*way, .02, STEEL)
+    E = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); E = np.unique(E, axis=0); du, dv = (uv[E[:, 1]] - uv[E[:, 0]]).T; way = np.where(np.abs(dv) < 1e-9, 0, np.where(du*dv > 0, 1, 2)); odd = np.where(way == 0, E[:, 0], np.round(np.minimum(uv[E[:, 0], 1], uv[E[:, 1], 1])*m).astype(int)) % 2;          # bars in one line lie a hair apart, so no two share a plane
+    A, B, n_ = P[E[:, 0]], P[E[:, 1]], unit(N[E[:, 0]] + N[E[:, 1]]); bars('HeroFrame', A, B, n_, .075, .034 + .005*way + .0016*odd, .02, np.array([.070, .070, .070])); inner = lambda X, i: X - .10*N[i]; bars('HeroWhite', inner(A, E[:, 0]), inner(B, E[:, 1]), -n_, .09, .20 + .008*way + .003*odd, .02, STEEL)
     return P, N
 
 

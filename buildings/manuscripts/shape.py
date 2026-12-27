@@ -19,5 +19,5 @@ ROW, DARK = .468, .20                                        # a light and an oc
 ZERO = 9.05                                                  # the foot of one ochre course
 ATTIC = (16.1, -18.4, 25.9, 23.5, 14.0)                      # the later floor over the right wing: x, y to x, y, top
 # colours, light sent back, linear; measured in the photographs (README.md)
-LIGHT, OCHRE, PLAIN, PLINTH = np.array((.462, .422, .344)), np.array((.440, .356, .264)), np.array((.460, .405, .315)), np.array((.405, .368, .296))
+LIGHT, OCHRE, PLAIN, PLINTH = np.array((.445, .400, .315)), np.array((.420, .306, .190)), np.array((.440, .378, .282)), np.array((.385, .348, .278))
 WOOD, IRON, DOORWOOD, ZINC = np.array((.60, .61, .60)), np.array((.028, .030, .036)), np.array((.028, .016, .012)), np.array((.20, .205, .21))

@@ -119,10 +119,10 @@ def truss(p, q, across, high, cells, w=.16, tone=WHITE, mat='Paint', lid=True):
         for j in (0, 1): rod(c(0, i, j), c(1, i, j), w*1.3, mat, tone)
         for k in range(cells + 1): rod(c(k/cells, i, 0), c(k/cells, i, 1), w, mat, tone)
         for k in range(cells): rod(c(k/cells, i, 0), c((k + 1)/cells, i, 1), w*.7, mat, tone); rod(c(k/cells, i, 1), c((k + 1)/cells, i, 0), w*.68, mat, tone)
-    for k in range(cells + 1): rod(c(k/cells, 0, 1), c(k/cells, 1, 1), w, mat, tone); rod(c(k/cells, 0, 0), c(k/cells, 1, 0), w, mat, tone)
+    for k in range(cells + 1): rod(c(k/cells, 0, 1), c(k/cells, 1, 1), w*.92, mat, tone); rod(c(k/cells, 0, 0), c(k/cells, 1, 0), w*.92, mat, tone)        # a little thinner than the posts: no two faces in one plane
     if lid:
         n = unit(h)
-        for j, s in ((0, .06), (1, .10)): strip([c(0, .5, j) + n*s - unit(t)*.03, c(1, .5, j) + n*s + unit(t)*.03], [unit(e)]*2, [n]*2, ((-np.linalg.norm(e)/2, np.linalg.norm(e)/2), (-.05, .05)), mat=mat, tone=np.array(tone)*(.95 if j else .6))
+        for j, s in ((0, .06), (1, .10)): strip([c(0, .5, j) + n*s - unit(t)*.03, c(1, .5, j) + n*s + unit(t)*.03], [unit(e)]*2, [n]*2, ((-np.linalg.norm(e)/2 + .015, np.linalg.norm(e)/2 - .015), (-.05, .05)), mat=mat, tone=np.array(tone)*(.95 if j else .6))
 
 
 def house(q, far=27.):
@@ -143,7 +143,7 @@ def house(q, far=27.):
     # inside the tower the shaft of the lift, dark, and the cabin
     strip([(*s, S.Z0), (*s, 17.6)], [(*u, 0)]*2, [(*w, 0)]*2, ((-1.25, 1.25), (-1.25, 1.25)), mat='Glass', tone=(.30, .33, .36)); p = s + u*1.95; truss((*p, 12.35), (*(p + u*far), 12.35), (*(w*3.1), 0), (0, 0, 3.3), 10)
     strip([(*(p + u*.2), 12.45), (*(p + u*(far - .2)), 12.45)], [(*w, 0)]*2, [UP]*2, ((-1.2, 1.2), (.0, 2.9)), mat='Glass', tone=(.28, .30, .33))
-    e = p + u*far; strip([(*(e + u*.02), S.DECK - .4), (*(e + u*1.6), S.DECK - .4)], [(*w, 0)]*2, [UP]*2, ((-1.5, 1.5), (0, 1.42)), mat='Pave', tone=STEP); strip([(*(e + u*1.55), S.DECK - .43), (*(e + u*3.2), S.DECK - .43)], [(*w, 0)]*2, [UP]*2, ((-1.46, 1.46), (0, .95)), mat='Pave', tone=STEP)
+    e = p + u*far; strip([(*(e + u*.02), S.DECK - .4), (*(e + u*1.6), S.DECK - .4)], [(*w, 0)]*2, [UP]*2, ((-1.5, 1.5), (0, 1.42)), mat='Pave', tone=STEP); strip([(*(e + u*1.55), S.DECK - .445), (*(e + u*3.2), S.DECK - .445)], [(*w, 0)]*2, [UP]*2, ((-1.46, 1.46), (0, .95)), mat='Pave', tone=STEP)
 
 
 def backed(edge):
@@ -172,7 +172,7 @@ def build():
     for k, ax in (('one', S.ONE), ('two', S.TWO)):
         stair(ax, S.FLIGHTS[k], S.HALF + .35); fan(ax, S.FAN[k]); [handrail(ax, S.FLIGHTS[k], t) for t in (-S.HALF + 1.6, -.45, .45, S.HALF - 1.6)]
     stair(S.SIDE, S.FLIGHTS['side'], 9.2); [handrail(S.SIDE, S.FLIGHTS['side'], t) for t in (-8.7, 0., 8.7)]; ramp(); [house(h) for h in S.HOUSES]; words()
-    x, y = S.LIFT3; truss((x - 5, y - 2, S.Z0), (x - 5, y - 2, 17.4), (3.8, 0, 0), (0, 3.8, 0), 8, lid=False); truss((x - 1.2, y, 12.35), (x + 24, y, 12.35), (0, 3.1, 0), (0, 0, 3.3), 10); [strip([(x + 24 + p, y, S.DECK - .4 - .03*(h < 1)), (x + 24 + q, y, S.DECK - .4 - .03*(h < 1))], [(0, 1., 0)]*2, [UP]*2, ((-1.5 + .04*(h < 1), 1.5 - .04*(h < 1)), (0, h)), mat='Pave', tone=STEP) for p, q, h in ((-.6, 1.2, 1.42), (1.15, 2.8, .92))]
+    x, y = S.LIFT3; truss((x - 5, y - 2, S.Z0), (x - 5, y - 2, 17.4), (3.8, 0, 0), (0, 3.8, 0), 8, lid=False); truss((x - 1.2, y, 12.35), (x + 24, y, 12.35), (0, 3.1, 0), (0, 0, 3.3), 10); [strip([(x + 24 + p, y, S.DECK - .4 - .045*(h < 1)), (x + 24 + q, y, S.DECK - .4 - .045*(h < 1))], [(0, 1., 0)]*2, [UP]*2, ((-1.5 + .04*(h < 1), 1.5 - .04*(h < 1)), (0, h)), mat='Pave', tone=STEP) for p, q, h in ((-.6, 1.2, 1.42), (1.15, 2.8, .92))]
 
 
 def hull():

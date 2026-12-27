@@ -23,9 +23,10 @@ private:
 	};
 
 	FRandomStream Dice = FRandomStream(6);
-	FLoop Engines[6], Tyres[2];
+	static constexpr int32 Steps = 9;
+	FLoop Engines[Steps], Tyres[2];
 	bool bRead = false;
-	float Deep = 0.0f, Low = 0.0f, Dark = 0.0f, Air = 0.0f;
+	float Dark = 0.0f, Air = 0.0f;
 	float RpmNow = 900.0f, LoadNow = 0.0f, SkidNow = 0.0f, SpeedNow = 0.0f;
 };
 
@@ -51,4 +52,5 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<class UAudioComponent> Player;
+	bool bOn = true;
 };

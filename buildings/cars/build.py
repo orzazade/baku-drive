@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import numpy as np
 import bpy
-import atlas, glb, models
+import atlas, glb, models, police
 from shapes import finish
 
 args = dict(a.split('=', 1) for a in (sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []) if '=' in a)
@@ -46,7 +46,9 @@ def main():
             data[name] = names, d
     finally:
         shutil.rmtree(folder)
-    places = atlas.layout(sizes)
+    # The police cars came later: their tiles lie below all others, so nothing of the first 23 cars moves.
+    first = {n for c in only if c not in police.MODELS for n in data[c][0]}
+    places = atlas.layout(sizes, atlas.layout({n: sizes[n] for n in first}))
     cars = []
     for name in only:
         names, d = data[name]
@@ -61,6 +63,7 @@ def main():
         mid = (lo + hi) / 2 * [1, 1, 0] + lo * [0, 0, 1]
         cars.append((name, str(d['colour']), [(((p[0] - mid) * k).astype('<f4'), *p[1:]) for p in parts]))
         print(name, sum(len(p[3]) for p in parts), 'triangles', flush=True)
+        for what, p in zip(('BeaconRed', 'BeaconBlue'), cars[-1][2][2:]): print('LENSES', name, what, json.dumps(police.middles(p[0], p[3])))
     for n in places:
         if n in atlas.BASIC: atlas.known(n)
     base, orm = atlas.sheets(places, ready)

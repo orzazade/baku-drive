@@ -7,11 +7,14 @@ import check, shape
 from check import ring
 # outer lines x0, x1, y0, y1 in the axes of the file, from the solved photographs (README.md)
 HEIGHTS = {'foot, 1 to 4 m': (1., 4.), 'white walls, 5 to 12 m': (5., 12.), 'terraces, 13 to 17 m': (13., 17.), 'roofs, 20 m and up': (20., 60.), 'all heights': (-1e9, 1e9)}
-LINES = {'foot, 1 to 4 m': [-80.1, 81.53, -32., 35.03], 'white walls, 5 to 12 m': [-81.63, 81.53, -34.2, 35.28], 'terraces, 13 to 17 m': [-85.29, 81.45, -34.2, 35.03], 'roofs, 20 m and up': [-83.4, 73.94, -34.93, 32.7], 'all heights': [-85.53, 81.53, -34.93, 35.28]}
+HOUSE = {'foot, 1 to 4 m': [-80.1, 81.53, -32., 35.03], 'white walls, 5 to 12 m': [-81.63, 81.53, -34.2, 35.28], 'all heights': [-85.53, 81.53, -34.93, 35.28]}          # the mall without its garden
+LINES = {'foot, 1 to 4 m': [-93.08, 116.68, -89.48, 47.48], 'white walls, 5 to 12 m': [-93.67, 117.34, -89.96, 48.19], 'terraces, 13 to 17 m': [-85.29, 81.45, -34.2, 35.03], 'roofs, 20 m and up': [-83.4, 73.94, -34.93, 32.7], 'all heights': [-93.67, 117.34, -89.96, 48.19]}          # with the lamps of the garden
 STONE = ('White', 'Metal', 'Glass', 'Frame', 'Dark', 'Roof'); EYES = ring(105, 1.6, 18) + ring(130, 8., 12, .2) + ring(260, 30., 10, .1) + ring(140, 60., 10, .3) + ring(170, 170., 8)
 
 
 def more(say, P, F, M, names, N):
+    h = np.unique(F[np.isin(M, [i for i, k in enumerate(names) if k in ('White', 'Metal', 'Glass', 'Roof', 'Dark')])]); H = P[h]
+    for k, was in HOUSE.items(): lo, hi = HEIGHTS[k]; q = H[(H[:, 2] >= lo) & (H[:, 2] <= hi)]; d = np.abs(np.array([q[:, 0].min(), q[:, 0].max(), q[:, 1].min(), q[:, 1].max()]) - was).max(); say(d <= .05, f'the house alone, {k}: moved {d*100:.1f} cm (at most 5)')
     say(P[:, 2].min() <= -2.99, f'goes down to {P[:, 2].min():.2f} m')
     g = P[np.unique(F[np.isin(M, [i for i, k in enumerate(names) if k == 'Glass'])])]
     for s, side in ((1, 'east'), (-1, 'west')):

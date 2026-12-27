@@ -1,7 +1,9 @@
 """Quick looks at single plants in the light of the game: white sun 33 degrees high, blue sky, eye 1.4 m.
 
-blender -b --factory-startup -P look.py -- [glb=Trees.glb] [out=target] [sun=side|front|back] [views=3,15,60,leaf] [size=900] Name ...
+blender -b --factory-startup -P look.py -- [glb=Trees.glb] [out=target] [sun=side|front|back] [views=3,15,60,leaf] [size=900] [real=1] [thin=.1] Name ...
 3 = trunk and lower crown, 15 = whole plant, 60 = whole plant from far (longer lens), leaf = the outer crown from 4 m.
+real=1: far views as many points high as on a 1080 screen with 60 degrees. thin=.1: only a tenth of the needles is left, picked by chance,
+and all leaves take the mean colour of the whole leaf picture: the worst a game may do to a far tree.
 """
 import bpy, sys, struct, json
 import numpy as np
@@ -21,11 +23,23 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(glb))
 parts = {o.name:o for o in bpy.context.selected_objects}
 for o in parts.values(): o.hide_render = True
+if 'thin' in opt:
+    for o in [parts[n] for n in names or parts]:
+        me = o.data; n = len(me.polygons); size_,slot = np.empty(n,'f'),np.empty(n,'i'); me.polygons.foreach_get('area',size_); me.polygons.foreach_get('material_index',slot)
+        gone = (slot==1)&(size_<.005)&(np.random.default_rng(1).uniform(0,1,n)>float(opt['thin']))
+        import bmesh
+        b = bmesh.new(); b.from_mesh(me); b.faces.ensure_lookup_table()
+        bmesh.ops.delete(b,geom=[b.faces[i] for i in np.flatnonzero(gone)],context='FACES'); b.to_mesh(me); b.free()
+    for m in bpy.data.materials:
+        for x in (m.node_tree.nodes if m.name.startswith('Leaves') and m.node_tree else ()):
+            if x.type=='TEX_IMAGE':
+                q = np.empty(x.image.size[0]*x.image.size[1]*4,'f'); x.image.pixels.foreach_get(q); q = q.reshape(-1,4)
+                q[:] = (np.mean(q**2.2,0))**(1/2.2); x.image.pixels.foreach_set(q.ravel())
 s = bpy.context.scene
 s.render.engine = 'CYCLES'
 p = bpy.context.preferences.addons['cycles'].preferences
-p.compute_device_type = 'OPTIX'; p.get_devices()
-for d in p.devices: d.use = d.type=='OPTIX'
+p.compute_device_type = ('METAL' if sys.platform=='darwin' else 'OPTIX'); p.get_devices()
+for d in p.devices: d.use = d.type==('METAL' if sys.platform=='darwin' else 'OPTIX')
 s.cycles.device = 'GPU'
 s.cycles.samples = int(opt.get('samples',48))
 s.cycles.max_bounces = 3
@@ -73,5 +87,6 @@ for name in names or parts:
         else:
             lo,hi = atan(-1.6/dist),atan((top*1.06-1.4)/(dist-wide*.5))
             fov = max(hi-lo,2*atan((wide+.4)/dist))*1.05
-            shot(f'{name}_{v}',(0,-dist,1.4),(0,0,1.4+dist*tan((lo+hi)/2)),fov)
+            px = max(8,round(1080*fov/radians(60))) if opt.get('real') else size
+            shot(f'{name}_{v}',(0,-dist,1.4),(0,0,1.4+dist*tan((lo+hi)/2)),fov,px,px)
     o.hide_render = True

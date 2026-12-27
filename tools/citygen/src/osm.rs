@@ -36,6 +36,7 @@ impl Frame {
     pub fn first(&self, p: P) -> bool { p[0] >= self.lo[0] && p[0] <= self.hi[0] && p[1] >= self.lo[1] && p[1] <= self.hi[1] }
 }
 
+#[derive(Default)]
 pub struct Road {
     pub id: i64,
     pub nodes: Vec<i64>,
@@ -49,6 +50,10 @@ pub struct Road {
     pub dir: i32,
     /// Below 0: a tunnel, that many levels down. Above 0: a bridge.
     pub level: i32,
+    /// Laid with stones, the map says.
+    pub setts: bool,
+    /// On or off a motorway: nobody walks beside it.
+    pub ramp: bool,
 }
 pub struct Building {
     pub id: i64,
@@ -58,10 +63,19 @@ pub struct Building {
     pub height: Option<f64>,
     /// Height seen from space: a hint, often 2 or 3 floors wrong.
     pub sat: Option<f64>,
+    /// The map calls it a block of flats.
+    pub flats: bool,
 }
 /// What planes use: `aeroway` in the map. An apron is a ring.
 pub struct Air { pub kind: String, pub line: Vec<P>, pub width: Option<f64>, pub name: String }
+/// A bridge for people. `steps`: the map's own stairs at its first and its last end, each from the bridge down.
+pub struct Over { pub id: i64, pub line: Vec<P>, /// A path of a park or for bicycles, not a covered way.
+    pub plain: bool, pub steps: [Vec<Vec<P>>; 2] }
+#[derive(Default)]
 pub struct Map {
+    pub over: Vec<Over>,
+    /// Bridges for people that bend, with the ways that go on at both ends: somewhere there they meet the ground.
+    pub bent: Vec<(i64, Vec<P>)>,
     pub pos: HashMap<i64, P>,
     pub roads: Vec<Road>,
     pub buildings: Vec<Building>,
@@ -70,6 +84,8 @@ pub struct Map {
     pub asphalt: Vec<Vec<P>>,
     /// Paved squares whose stone has a colour of its own, 0 to 255, read from photos.
     pub tints: Vec<(Vec<P>, [f64; 3])>,
+    /// Squares whose paving a photograph shows, and which it is.
+    pub paved: Vec<(Vec<P>, usize)>,
     pub signals: Vec<P>,
     /// Barriers that lift, as the number of their point: they stand on a street.
     pub gates: Vec<i64>,
@@ -84,6 +100,8 @@ pub struct Map {
     pub water: Vec<Vec<P>>,
     /// Ways for walkers, with their width, and the squares.
     pub paths: Vec<(Vec<P>, f64)>,
+    /// Those of the paths that are stairs, under the open sky.
+    pub stairs: Vec<Vec<P>>,
     pub squares: Vec<Vec<P>>,
     pub lamps: Vec<P>,
     /// Where a street leaves the map: its last node, and the way it goes on.
@@ -189,8 +207,8 @@ fn pieces<'a>(ns: &'a [i64], first: &dyn Fn(i64) -> bool, near: &dyn Fn(i64) -> 
     all
 }
 
-/// `paths`: the first download, then what came later and was not in it.
-pub fn read(paths: &[&str], f: &Frame) -> Map {
+/// `paths`: the first download, then what came later and was not in it. `gone`: ways whose place a model takes, whole or north and east of a spot.
+pub fn read(paths: &[&str], f: &Frame, gone: &[crate::floors::Gone]) -> Map {
     let docs: Vec<Value> = paths.iter().map(|path| {
         let mut text = String::new();
         flate2::read::GzDecoder::new(std::fs::File::open(path).expect("open map file")).read_to_string(&mut text).expect("unpack map file");
@@ -211,15 +229,52 @@ pub fn read(paths: &[&str], f: &Frame) -> Map {
         }
     }
     let pos: HashMap<i64, P> = nodes.iter().map(|(i, n)| (*i, f.to_m(n["lat"].as_f64().unwrap(), n["lon"].as_f64().unwrap()))).collect();
+    for (id, north) in gone { if north.is_none() { ways.remove(id); } }
+    let stays = |way: &i64, n: &i64| gone.iter().all(|(id, north)| id != way || north.is_none_or(|[lat, lon]| nodes[n]["lat"].as_f64().unwrap() < lat || nodes[n]["lon"].as_f64().unwrap() < lon));
     let way_nodes: HashMap<i64, Vec<i64>> = ways.iter()
-        .map(|(i, w)| (*i, w["nodes"].as_array().unwrap().iter().filter_map(|n| n.as_i64()).filter(|n| pos.contains_key(n)).collect())).collect();
+        .map(|(i, w)| (*i, w["nodes"].as_array().unwrap().iter().filter_map(|n| n.as_i64()).filter(|n| pos.contains_key(n) && stays(i, n)).collect())).collect();
     let near = |p: &P| f.holds(*p);
     let cut = |ns: &Vec<i64>| -> Vec<Vec<i64>> { pieces(ns, &|n| f.first(pos[&n]), &|n| f.holds(pos[&n])).into_iter().map(|p| p.to_vec()).collect() };
     let ring = |ns: &Vec<i64>| -> Vec<P> { ns[..ns.len() - 1].iter().map(|n| pos[n]).collect() };
 
     let mut ids: Vec<i64> = ways.keys().copied().collect();
     ids.sort();
-    let mut m = Map { pos: HashMap::new(), roads: vec![], buildings: vec![], coast: vec![], asphalt: vec![], tints: vec![], signals: vec![], gates: vec![], bus_stops: vec![], crossings: vec![], trees: vec![], greens: vec![], leafy: vec![], water: vec![], paths: vec![], squares: vec![], lamps: vec![], cuts: vec![], walls: vec![], air: vec![], parks: vec![], lawns: vec![] };
+    // Bridges for people that go straight, and the stairs that begin at their ends.
+    let (mut over, mut bent) = (vec![], vec![]);
+    for id in &ids {
+        let (w, ns) = (ways[id], &way_nodes[id]);
+        if !matches!(tag(w, "highway"), "footway" | "path" | "pedestrian" | "cycleway") || matches!(tag(w, "bridge"), "" | "no") || ns.len() < 2 || !ns.iter().all(|n| near(&pos[n])) { continue }
+        let line: Vec<P> = ns.iter().map(|n| pos[n]).collect();
+        let long = crate::dist(line[0], line[line.len() - 1]);
+        if line.iter().any(|p| crate::to_wall(*p, line[0], line[line.len() - 1]) > 0.05 * long) {
+            // On past each end, as long as one way for people begins or ends there and no other.
+            let mut whole = ns.clone();
+            for _ in 0..2 {
+                whole.reverse();
+                let mut have = 0.0;
+                while have < 90.0 {
+                    let end = whole[whole.len() - 1];
+                    let on: Vec<&i64> = ids.iter().filter(|i| *i != id && matches!(tag(ways[i], "highway"), "footway" | "path" | "pedestrian" | "cycleway") && { let l = &way_nodes[i]; l.len() > 1 && (l[0] == end) != (l[l.len() - 1] == end) }).collect();
+                    let [one] = on[..] else { break };
+                    let mut l = way_nodes[one].clone();
+                    if l[0] != end { l.reverse() }
+                    if l[1..].iter().any(|n| whole.contains(n) || !near(&pos[n])) { break }
+                    have += l.windows(2).map(|s| crate::dist(pos[&s[0]], pos[&s[1]])).sum::<f64>();
+                    whole.extend(&l[1..]);
+                }
+            }
+            bent.push((*id, whole.iter().map(|n| pos[n]).collect()));
+            continue
+        }
+        if !(12.0..150.0).contains(&long) { continue }
+        let steps = [ns[0], ns[ns.len() - 1]].map(|end| ids.iter().filter(|i| tag(ways[i], "highway") == "steps" && way_nodes[i].len() > 1).filter_map(|i| {
+            let mut l = way_nodes[i].clone();
+            if l[l.len() - 1] == end { l.reverse() }
+            (l[0] == end).then(|| l.iter().map(|n| pos[n]).collect::<Vec<P>>())
+        }).collect());
+        over.push(Over { id: *id, line, plain: tag(w, "highway") != "footway", steps });
+    }
+    let mut m = Map { over, bent, pos: HashMap::new(), roads: vec![], buildings: vec![], coast: vec![], asphalt: vec![], tints: vec![], paved: vec![], signals: vec![], gates: vec![], bus_stops: vec![], crossings: vec![], trees: vec![], greens: vec![], leafy: vec![], water: vec![], paths: vec![], stairs: vec![], squares: vec![], lamps: vec![], cuts: vec![], walls: vec![], air: vec![], parks: vec![], lawns: vec![] };
     let beside = |ns: &Vec<i64>| ns.iter().any(|n| near(&pos[n])) && !ns.iter().any(|n| f.first(pos[n]));
     let airfields: Vec<Vec<P>> = ids.iter().filter(|i| tag(ways[i], "aeroway") == "aerodrome" && way_nodes[i].len() > 3 && beside(&way_nodes[i])).map(|i| ring(&way_nodes[i])).collect();
     // Where planes roll: 90 m around it nobody planted anything.
@@ -237,7 +292,7 @@ pub fn read(paths: &[&str], f: &Frame) -> Map {
         for o in part("outer") {
             if !near(&o[0]) { continue }
             let mine = holes.iter().filter(|x| inside(x[0], &o)).cloned().collect();
-            m.buildings.push(Building { id: r["id"].as_i64().unwrap(), outer: o, holes: mine, height: height(r), sat: None });
+            m.buildings.push(Building { id: r["id"].as_i64().unwrap(), outer: o, holes: mine, height: height(r), sat: None, flats: tag(r, "building") == "apartments" });
         }
         for x in r["members"].as_array().unwrap() {
             if x["role"] == "outer" { done.insert(x["ref"].as_i64().unwrap()); }
@@ -248,7 +303,7 @@ pub fn read(paths: &[&str], f: &Frame) -> Map {
         if ns.len() < 2 { continue }
         let kind = tag(w, "highway");
         if is_solid(w) && !done.contains(&id) && ns.len() > 3 && ns.first() == ns.last() && near(&pos[&ns[0]]) {
-            m.buildings.push(Building { id, outer: ring(ns), holes: vec![], height: height(w), sat: None });
+            m.buildings.push(Building { id, outer: ring(ns), holes: vec![], height: height(w), sat: None, flats: tag(w, "building") == "apartments" });
         }
         if ns.len() > 3 && ns.first() == ns.last() && ns.iter().any(|n| near(&pos[n])) && (matches!(tag(w, "leisure"), "park" | "garden") || matches!(tag(w, "landuse"), "grass" | "forest" | "flowerbed" | "village_green") || matches!(tag(w, "natural"), "wood" | "scrub" | "grassland")) {
             // How much of it trees cover: the map says where a wood is. A park has some, and what it calls grass is grass.
@@ -265,7 +320,8 @@ pub fn read(paths: &[&str], f: &Frame) -> Map {
             m.air.push(Air { kind: tag(w, "aeroway").to_string(), line: if tag(w, "aeroway") == "apron" && ring_here { ring(ns) } else { ns.iter().map(|n| pos[n]).collect() }, width: num(tag(w, "width")), name: tag(w, "ref").to_string() });
         }
         if ring_here && tag(w, "amenity") == "parking" && tag(w, "building") == "" && beside(ns) { m.parks.push(ring(ns)) }
-        if ring_here && tag(w, "natural") == "water" { m.water.push(ring(ns)) }
+        // A basin of more than 27 m has the water of the map with the jets in its middle, a smaller fountain brings its own.
+        if ring_here && (tag(w, "natural") == "water" || tag(w, "amenity") == "fountain" && area(&ring(ns)).abs() > 570.0) { m.water.push(ring(ns)) }
         if tag(w, "natural") == "tree_row" {
             // One tree every 6 m.
             for s in ns.windows(2) {
@@ -278,7 +334,11 @@ pub fn read(paths: &[&str], f: &Frame) -> Map {
         // Under the ground and in the air there is nothing to pave.
         if walk > 0.0 && !matches!(tag(w, "tunnel"), "yes" | "building_passage") && tag(w, "bridge") != "yes" && !tag(w, "layer").starts_with('-') {
             if tag(w, "area") == "yes" { if ring_here { m.squares.push(ring(ns)) } }
-            else { for piece in cut(ns) { m.paths.push((piece.iter().map(|n| pos[n]).collect(), walk)) } }
+            else { for piece in cut(ns) {
+                let l: Vec<P> = piece.iter().map(|n| pos[n]).collect();
+                if kind == "steps" && tag(w, "indoor") != "yes" && tag(w, "conveying") == "" { m.stairs.push(l.clone()) }
+                m.paths.push((l, walk))
+            } }
         }
         if tag(w, "natural") == "coastline" {
             m.coast.push(ns.iter().map(|n| pos[n]).collect());
@@ -299,7 +359,7 @@ pub fn read(paths: &[&str], f: &Frame) -> Map {
             } } }
             // A street that leaves the box is cut where it leaves.
             for piece in cut(ns) {
-                m.roads.push(Road { id, nodes: piece.clone(), kind: base.to_string(), name: name.clone(), sign: sign.clone(), width, lanes, dir, level });
+                m.roads.push(Road { id, nodes: piece.clone(), kind: base.to_string(), name: name.clone(), sign: sign.clone(), width, lanes, dir, level, ramp: matches!(kind, "motorway_link" | "trunk_link"), setts: matches!(tag(w, "surface"), "sett" | "cobblestone" | "unhewn_cobblestone") });
                 m.pos.extend(piece.iter().map(|n| (*n, pos[n])));
             }
         }
@@ -324,7 +384,8 @@ pub fn read(paths: &[&str], f: &Frame) -> Map {
 /// `first`: the number before the first house, `f`: where they may stand, `not`: where they may not.
 pub fn add_houses(path: &str, f: &Frame, not: Option<&Frame>, first: i64, m: &mut Map) -> usize {
     let doc: Value = serde_json::from_reader(flate2::read::GzDecoder::new(std::fs::File::open(path).expect("open extra houses"))).expect("read extra houses");
-    for b in &mut m.buildings { if let Some(s) = doc["sat"][b.id.to_string()].as_f64() { b.sat = Some(s) } }
+    // No block of flats is lower than two floors: seen from space it was the hut before it, or a mistake.
+    for b in &mut m.buildings { if let Some(s) = doc["sat"][b.id.to_string()].as_f64() { b.sat = (!b.flats || s > 7.5).then_some(s) } }
     let known: Vec<(P, P, usize)> = m.buildings.iter().enumerate().map(|(i, b)| { let e = ends(&b.outer); (e.0, e.1, i) }).collect();
     let mut new = vec![];
     // Readings of photos hold on to these numbers. A house has the number of its place in the file, so a bigger map changes nothing.
@@ -342,7 +403,7 @@ pub fn add_houses(path: &str, f: &Frame, not: Option<&Frame>, first: i64, m: &mu
         let (lo, hi) = ends(&ring);
         let clash = known.iter().filter(|(a, b, _)| a[0] < hi[0] && b[0] > lo[0] && a[1] < hi[1] && b[1] > lo[1])
             .any(|(_, _, i)| { let o = &m.buildings[*i].outer; inside(c, o) || ring.iter().any(|p| inside(*p, o)) || o.iter().any(|p| inside(*p, &ring)) });
-        if !clash { new.push(Building { id: number(row), outer: ring, holes: vec![], height: None, sat: x["sat"].as_f64() }) }
+        if !clash { new.push(Building { id: number(row), outer: ring, holes: vec![], height: None, sat: x["sat"].as_f64(), flats: false }) }
     }
     let n = new.len();
     m.buildings.extend(new);

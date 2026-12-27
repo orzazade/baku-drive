@@ -9,11 +9,27 @@ footage/
 # Copied from Unreal by tools/unreal-setup.zsh, or made from the map by tools/unreal-city.zsh
 unreal/Content/VehicleTemplate/
 unreal/Content/Vehicles/
+unreal/Content/Characters/
+# People out of Epic's City Sample: only for the finished game, never in the open part.
+unreal/Content/People/
+# Epic's own driving, out of the City Sample cars (tools/epic-driving.zsh): the same.
+unreal/Content/CitySampleVehicles/
+unreal/Content/Driving/
+# Epic's own walking, out of the Game Animation Sample (tools/walking.zsh): the same. Its files must keep the folders they had there.
+unreal/Content/Walking/
+unreal/Content/Bike/
+unreal/Content/Blueprints/
+unreal/Content/Audio/
+unreal/Content/Levels/
+unreal/Content/Misc/
+unreal/Config/DefaultGameplayTags.ini
 unreal/Content/Input/
 unreal/Content/City/
 unreal/Content/Tyres/
 unreal/Content/Pieces/
 unreal/Content/Sounds/
+unreal/Content/Night/
+unreal/Content/Dents/
 art/pieces/*.glb
 *.xcworkspace/
 *.xcodeproj/

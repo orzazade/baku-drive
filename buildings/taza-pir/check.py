@@ -5,7 +5,7 @@ here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.jo
 import check
 # (low x, high x, low y, high y) in metres. README.md says how they were found and why they differ from the first model.
 HEIGHTS = {'all heights': (-1e9, 1e9), 'walls, 10.6 to 11.3 m': (10.6, 11.3), 'minarets, 20 to 22 m': (20., 22.)}
-FOOT_WAS = {'all heights': (-45.974, 28.074, -32.747, 46.058), 'walls, 10.6 to 11.3 m': (-13.807, 13.51, -14.665, 14.07), 'minarets, 20 to 22 m': (-13.142, 10.337, -10.428, 14.028)}
+FOOT_WAS = {'all heights': (-45.974, 28.074, -32.747, 46.058), 'walls, 10.6 to 11.3 m': (-13.807, 13.51, -14.665, 14.07), 'minarets, 20 to 22 m': (-13.142, 9.676, -10.428, 14.028)}
 T = lambda x, y, z: (y - 13.3, 1.8 - x, z)                            # from the drawing (x along the front, y to the back) to the model
 EYES = check.ring(70, 1.6, 20) + check.ring(85, 38., 10, .2) + [T(*e) for e in ((0, -9., 1.7), (-12, -14, 1.7), (12, -14, 1.7), (0, 2.6, 2.7), (-6.7, 2.6, 2.7), (6.7, 2.6, 2.7), (13.8, 1.8, 2.7), (-20, 10, 1.7), (-20, 25, 1.7), (22, 10, 1.7), (22, 24, 1.7), (0, 33., 1.7), (0, -28, 1.7))]
 STONE = ('HeroStone', 'HeroCarve', 'HeroField', 'HeroStep', 'HeroRoof')

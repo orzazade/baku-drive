@@ -60,8 +60,13 @@ pub fn shapes(read: &str, files: &[String]) -> Res<()> {
 pub fn check(sheets: &str, files: &[String]) -> Res<()> {
     // The walls of houses from Wikimedia stand in a list of their own beside it.
     let more = std::fs::read_to_string(std::path::Path::new(sheets).with_file_name("commons.jsonl")).unwrap_or_default();
-    let known: HashMap<String, (f64, f64)> = (std::fs::read_to_string(sheets)? + &more).lines().filter_map(|l| serde_json::from_str::<Value>(l).ok())
-        .map(|s| (s["sheet"].as_str().unwrap_or("").to_string(), (s["from"].as_f64().unwrap_or(0.0), s["to"].as_f64().unwrap_or(0.0)))).collect();
+    let (mut known, mut place) = (HashMap::<String, (f64, f64)>::new(), HashMap::<String, [Value; 2]>::new());
+    for s in (std::fs::read_to_string(sheets)? + &more).lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()) {
+        let name = s["sheet"].as_str().unwrap_or("").to_string();
+        // Two walls of one name: the reading of one would lie on the other.
+        if place.insert(name.clone(), [s["a"].clone(), s["b"].clone()]).is_some_and(|p| p != [s["a"].clone(), s["b"].clone()]) { return Err(format!("two walls are called {name}").into()) }
+        known.insert(name, (s["from"].as_f64().unwrap_or(0.0), s["to"].as_f64().unwrap_or(0.0)));
+    }
     let (mut bad, mut see, mut had) = (0, BTreeMap::<String, usize>::new(), HashSet::new());
     let (mut lines, mut openings) = (0, 0);
     for f in files { for (n, l) in std::fs::read_to_string(f)?.lines().enumerate().filter(|l| !l.1.trim().is_empty()) {

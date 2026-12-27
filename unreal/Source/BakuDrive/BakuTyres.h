@@ -37,6 +37,8 @@ private:
 	void Mark(int32 Wheel, const FVector& Spot, const FVector& Up, float Dark);
 	void Blow(const FVector& Spot, const FVector& Moves, float Thick);
 	void MovePuffs(float Delta);
+	void MakeShade(const FVector2D& Axles);
+	void MoveShade(const class UChaosWheeledVehicleMovementComponent* Drive);
 
 	UPROPERTY()
 	TObjectPtr<class UStaticMesh> Flat;
@@ -48,6 +50,9 @@ private:
 	TObjectPtr<UInstancedStaticMeshComponent> Marks;
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> Smoke;
+	/** The dark under the car, where hardly any light of the sky gets. Without it a car in the shade of a house seems to float. */
+	UPROPERTY()
+	TObjectPtr<UInstancedStaticMeshComponent> Shade;
 
 	TArray<FPuff> Puffs;
 	int32 NextPuff = 0, NextMark = 0;

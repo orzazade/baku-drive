@@ -24,8 +24,8 @@ room = np.stack([np.full((H, W), c) for c in (.030, .027, .023)], 2)*(1 + .35*np
 floor = np.clip((.16 - v)/.02, 0, 1); room += (floor*(.030 + .035*(v/.16)))[..., None]*np.array([1, .93, .80])
 ceil_ = np.clip((v - .66)/.02, 0, 1); room = room*(1 - ceil_[..., None]*.4) + (ceil_*.018)[..., None]*np.array([1, .62, .38])
 for i in range(13):          # strips of light run to the back, so they fan out from the middle
-    x0 = .04 + .92*i/12; line = x0 + (v - .66)*(x0 - .5)*.55; room += (ceil_*np.exp(-((u - line)/.0040)**2)*(.16 + .10*rng.random()))[..., None]*np.array([1, .90, .72])
-for i in range(46): c, h = rng.uniform(.02, .98), rng.uniform(.70, .97); room += (np.exp(-(((u - c)/.0052)**2 + ((v - h)/.0085)**2))*rng.uniform(.10, .3))[..., None]*np.array([1, .93, .80])
+    x0 = .04 + .92*i/12; line = x0 + (v - .66)*(x0 - .5)*.55; room += (ceil_*np.exp(-((u - line)/.0040)**2)*(.035 + .02*rng.random()))[..., None]*np.array([1, .90, .72])
+for i in range(46): c, h = rng.uniform(.02, .98), rng.uniform(.70, .97); room += (np.exp(-(((u - c)/.0052)**2 + ((v - h)/.0085)**2))*rng.uniform(.05, .14))[..., None]*np.array([1, .93, .80])
 for i in range(9):           # columns clad in dark ribs
     c = .07 + .86*i/8 + rng.uniform(-.008, .008); on = np.abs(u - c) < .0095; shade = 1 - ((u - c)/.0095)**2; room[on] = (np.array([.055, .030, .018])*(.45 + .8*np.clip(shade, 0, 1))[..., None]*(.75 + .35*(np.sin(v*260) > 0))[..., None])[on]
 for x0, d in ((.30, 1), (.70, -1)):          # two curved stairs with glass rails
@@ -34,3 +34,6 @@ for i in range(18): c = rng.uniform(.03, .97); room -= (np.exp(-(((u - c)/.006)*
 wall = np.clip(1 - np.abs(v - .41)/.25, 0, 1); room += (wall*(.012 + .012*band(1024, 2, 8, 21)[:H, :].repeat(2, 1)))[..., None]*np.array([1, .86, .66])
 R = np.clip(room, .004, 1); S = np.array([.150, .172, .182])*(1 + .05*band(1024, 1, 5, 22)[:H, :].repeat(2, 1))[..., None]*(1 - .22*np.clip((.10 - np.abs((u*2 % 1) - .5))/.1, 0, 1)*0)[..., None]
 C = R + S; save(out, 'hall_color', enc(np.clip(C, 0, 1)), 90); save(out, 'hall_orm', np.stack([np.ones((H, W)), np.full((H, W), .055), np.clip((S/C).mean(2), 0, 1)], 2), 88)
+
+# The windows behind the slats at the back: dark, as by day.
+import darkpanes; darkpanes.make(out, 91)

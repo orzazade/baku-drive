@@ -10,12 +10,12 @@ mason.TILE = 2.2; mason.TONES = np.array([station.SAND*q for q in (1., 1.06, .95
 t0 = time.time(); station.build(some or None); S = mason.store; mason.gather(); print('laid', round(time.time() - t0), 's', sum(len(s['F']) for s in S.values()), 'triangles')
 ao = glb.shade(S, opt.get('gpu'), quick, reach=1.6, samples=24); print('shade', round(time.time() - t0), 's')
 
-LOOK = {'HeroStone': ('stone', 1., 1.), 'HeroWood': ('wood', 1., 1.), 'HeroPane': ('pane', 1., 1.), 'HeroZinc': (None, .52, .25), 'HeroRoof': (None, .62, .15), 'HeroIron': (None, .5, .2), 'HeroDark': (None, .9, 0.)}
+LOOK = {'HeroStone': ('stone', 1., 1.), 'HeroWood': ('wood', 1., 1.), 'HeroPane': ('pane', 1., 1.), 'HeroZinc': (None, .52, .25), 'HeroRoof': (None, .62, .15), 'HeroIron': (None, .5, .2), 'HeroDark': (None, .9, 0.), 'HeroSign': (None, .45, 0.), 'HeroLeaf': (None, .7, 0.)}
 for k, s in S.items():
     P, N, C, a = s['V'].astype(float), s['N'], s['C'].astype(float), np.clip(ao[k], 0, 1)
     if k == 'HeroStone':
         big, small, fine = glb.noise3(P, 6., 1), glb.noise3(P*[1, 1, .5], .95, 2), glb.noise3(P, .24, 3); C = C*1.24                    # the picture is .80 light on average; more than 1 in a corner would cut the red off and turn the stone green
-        left = 1 - .20*(big - .45) - .10*(small - .45) - .07*(fine - .5); left *= 1 - .42*np.clip((.80 - a)/.80, 0, 1)*(.55 + .8*small)   # dirt where little light gets in
+        left = 1 - .13*(big - .45) - .07*(small - .45) - .07*(fine - .5); left *= 1 - .42*np.clip((.80 - a)/.80, 0, 1)*(.55 + .8*small)   # dirt where little light gets in
         streak = np.clip((glb.noise3(P*[1, 1, .14], .5, 4) - .56)/.25, 0, 1)*np.clip(1 - np.abs(N[:, 2]), 0, 1); left *= 1 - .11*streak
         left *= 1 - .22*np.clip(N[:, 2] - .5, 0, 1)*2*(.4 + big); left *= 1 - .22*np.exp(-np.clip(P[:, 2] - .1, 0, 9)/.45)*(.4 + small)      # dust on tops, splashes at the foot
         C = mason.soiled(C, np.clip(left, .2, 1.))*np.clip(left, 1., 1.15)[:, None]

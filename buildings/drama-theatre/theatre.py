@@ -4,7 +4,8 @@ from math import pi, hypot
 import mason as m, carve as c, finestone as f, girih, letters, cladding as k, figure
 from sizes import *
 
-SAND = np.array([.640, .575, .475]); TRIMS = np.array([.645, .538, .402]); DARK = np.array([.055, .048, .040]); STEP = np.array([.335, .305, .280]); WOOD = np.array([.040, .026, .020]); SHEET = np.array([.50, .52, .52]); BRONZE = np.array([.120, .070, .045]); WHITE = np.array([.72, .72, .70])
+SAND = np.array([.660, .492, .362]); TRIMS = np.array([.660, .478, .342]); ROSE = np.array([1.05, .975, .92])          # ROSE: the wall behind the columns, always in the shade, is a little redder
+CARPET = np.array([.235, .082, .058]); DARK = np.array([.055, .048, .040]); STEP = np.array([.335, .305, .280]); WOOD = np.array([.040, .026, .020]); SHEET = np.array([.50, .52, .52]); BRONZE = np.array([.120, .070, .045]); WHITE = np.array([.72, .72, .70])
 front = lambda: m.at(0, FRONT, 0, F)
 def side(s): return m.at(s*W, FRONT, 1 if s > 0 else 3, F)          # u = s*Y
 def rear(y): return m.at(0, FRONT + y, 2, F)                         # u = -x
@@ -14,7 +15,7 @@ _r = np.random.default_rng(1960); ROWS = np.cumsum(np.tile([.62, .50, .66, .56, 
 def look(n, u, z, rng):
     """Smooth limestone, cream with some grey and some warm stones."""
     t = SAND*(1 + rng.normal(0, .035, n))[:, None]*(1 + rng.normal(0, 1, n)[:, None]*np.array([.008, 0, -.018])); old = rng.random(n); t[old < .13] *= rng.uniform(.80, .92, (old < .13).sum())[:, None]; t[old > .93] *= 1.06; return t, rng.normal(.0, .0008, n)
-def inside(n, u, z, rng): t, o = look(n, u, z, rng); return t*.97*np.where(rng.random(n) < .16, .84, 1.)[:, None], o
+def inside(n, u, z, rng): t, o = look(n, u, z, rng); return t*.97*ROSE*np.where(rng.random(n) < .16, .84, 1.)[:, None], o
 
 seed = [0]
 def wall(u0, u1, z0, z1, d=0., holes=(), core=(0., 0.), looks=look, drips=(), length=(.65, 1.45), zs=None):
@@ -93,14 +94,14 @@ CURL = [([(.070, .185), (.052, .260), (.098, .318), (.150, .285), (.148, .232), 
 def scroll(u, z, w, h, d, flip=1.):
     """One stone with a small curl and a long bent leaf, their outlines cut deep. (u, z): its left lower corner; d: its face."""
     f_ = np.array([w/.74, h/.36]); X = lambda q: (lambda v: v if flip > 0 else (v*[-1, 1] + [2*u + w, 0])[::-1])(q*f_ + [u, z])
-    c.plate([(u, z), (u + w, z), (u + w, z + h), (u, z + h)], [X(ribbon(a, b, 3)) for a, b in CURL], d - .045, d, .005, tone=tone()*1.02)
+    c.plate([(u, z), (u + w, z), (u + w, z + h), (u, z + h)], [X(ribbon(a, b, 3)) for a, b in CURL], d - .060, d, .005, tone=tone()*1.02)
 
 
 def rail(u0, u1, z0, z1, d0, d1, n=None, post=.05, flip=1.):
     """A low parapet of carved stones between d0 and d1 with a plain top."""
     cap = .085; n = n or max(1, round((u1 - u0)/.80)); w = (u1 - u0 - 2*post)/n; e = .045
-    m.box(u0, u1, d0, d1 - .052, z0, z1 - cap, tone=tone()*.42, bevel=0.); m.box(u0, u1, d1 - .055, d1, z0, z0 + e, tone=tone(), bevel=.004); m.box(u0, u1, d1 - .055, d1, z1 - cap - e, z1 - cap, tone=tone(), bevel=.004)
-    for i in range(n + 1): x = u0 + post + w*i; m.box(x - (post if i in (0, n) else .022), x + (post if i in (0, n) else .022), d1 - .055, d1 - .002, z0 + e, z1 - cap - e, tone=tone(), bevel=.004)
+    m.box(u0, u1, d0, d1 - .066, z0, z1 - cap, tone=tone()*.34, bevel=0.); m.box(u0, u1, d1 - .070, d1, z0, z0 + e, tone=tone(), bevel=.004); m.box(u0, u1, d1 - .070, d1, z1 - cap - e, z1 - cap, tone=tone(), bevel=.004)
+    for i in range(n + 1): x = u0 + post + w*i; m.box(x - (post if i in (0, n) else .022), x + (post if i in (0, n) else .022), d1 - .070, d1 - .002, z0 + e, z1 - cap - e, tone=tone(), bevel=.004)
     for i in range(n): scroll(u0 + post + w*i + .02, z0 + e, w - .04, z1 - z0 - cap - 2*e, d1 - .012, flip)
     m.box(u0 - .02, u1 + .02, d0 - .03, d1 + .045, z1 - cap, z1, tone=tone()*1.03, bevel=.012)
 
@@ -160,16 +161,19 @@ def columns():
 
 
 def capital(u, d, z0, z1):
-    """A square bell of three rows of pointed leaves under a flat slab."""
-    m.turned(u, d, [(.0, z0 - .02), (.44, z0 - .02), (.505, z0 + .02), (.505, z0 + .075), (.46, z0 + .11), (.0, z0 + .11)], 16, False, tone=tone()); h = z1 - z0 - .10 - .20; a0, a1 = .425, .735
-    def shape(w, t):
-        sq = 1/np.maximum(abs(np.cos(w)), abs(np.sin(w))); p = np.interp(t, [0, .35, .75, 1], [.45, .7, .95, 1.]); r = (a0 + (a1 - a0)*t**1.25)*(1 + (np.minimum(sq, 1.32) - 1)*p); x = np.tan((w + pi/4) % (pi/2) - pi/4)          # -1 to 1 along one side
-        for q, (lo, hi, n, sh) in enumerate(((0., .34, 3, 0.), (.30, .68, 4, 0.), (.62, 1.0, 5, 0.))):
-            g = np.clip((t - lo)/(hi - lo), 0, 1); on = (t >= lo) & (t <= hi); v = ((x + 1)/2*n + sh) % 1 - .5; half = .47*np.sqrt(np.clip(1 - g**2.2, 0, 1)); rim = np.exp(-((abs(v) - half)/.055)**2); leaf_ = np.clip(1 - (v/np.maximum(half, 1e-3))**2, 0, 1); vein = np.exp(-(v/.05)**2)
-            r = r + on*(.046*rim*(half > .03) + .050*leaf_*g**1.5 + .022*vein*(abs(v) < half)*(g < .8) - .022*(abs(v) > half)*(g < .9))
-        return r
-    c.bumpy(u, d, z0 + .10, z0 + .10 + h, shape, 152, 46, tone=TRIMS*1.0, top=True, foot=True); zt = z0 + .10 + h
-    m.boxes(np.array([(u, d, zt + .10)]), (1.60, 1.60, .20), tone=tone(), bevel=.02); m.boxes(np.array([(u, d, zt + .012)]), (1.50, 1.50, .03), tone=tone()*.9, bevel=.005)
+    """A bell that grows from the eight sides of the column to a square, under a flat slab. Three rows of pointed arches stand on it, each row further out than
+    the one below; between the arches the stone is cut deep, in every arch lies a leaf."""
+    m.turned(u, d, [(.0, z0 - .02), (.49, z0 - .02), (.565, z0 + .02), (.565, z0 + .075), (.54, z0 + .11), (.0, z0 + .11)], 8, True, tone=tone(), start=pi/8); h = z1 - z0 - .11 - .19; nt, nz = 288, 72; zb = z0 + .10
+    w, t = np.meshgrid(2*pi*np.arange(nt + 1)/nt, np.linspace(0, 1, nz + 1)); sq = 1/np.maximum(abs(np.cos(w)), abs(np.sin(w))); x = np.tan((w + pi/4) % (pi/2) - pi/4)
+    base = np.interp(t, [0, .32, .34, .64, .66, 1], [.465, .555, .60, .665, .705, .765])*(1 + (np.minimum(sq, 1.34) - 1)*np.interp(t, [0, .12, .30, .7, 1], [0, .45, .85, 1, 1])); cut, lit = np.zeros_like(t), np.ones_like(t)
+    for lo, hi, n, sh in ((0., .33, 3, 0.), (.33, .65, 3, .5), (.65, 1.0001, 4, 0.)):
+        on = (t >= lo) & (t < hi); g = (t - lo)/(hi - lo); v = ((x + 1)/2*n + sh) % 1 - .5; half = .47*np.where(g < .30, 1, np.sqrt(np.clip(1 - ((np.clip(g, .30, 1) - .30)/.66)**1.9, 0, 1))); e = half - abs(v)          # e: how far inside the arch
+        rim = np.clip(1 - abs(e - .055)/.055, 0, 1)**.5; field = e > .11; li = .24*np.sqrt(np.clip(1 - ((g - .36)/.36)**2, 0, 1)); leaf_ = np.clip(1 - (v/np.maximum(li, 1e-3))**2, 0, 1)**.5*(li > .02); vein = np.exp(-(v/.025)**2)*(li > .05)
+        k = np.where(e < 0, -.060, np.where(field, -.036 + .052*leaf_ - .016*vein*leaf_, .024*rim)); cut += on*k; lit *= np.where(on, np.where(e < 0, .50, np.where(field, .62 + .36*leaf_, 1.)), 1.)
+    q = base + cut; X = np.stack([u + q*np.cos(w), d + q*np.sin(w), zb + h*t], 2); N = np.cross(np.gradient(X, axis=1), np.gradient(X, axis=0)); N /= np.linalg.norm(N, axis=2)[..., None]; N[:, [0, -1]] = (N[:, [0]] + N[:, [-1]])/2; N *= np.sign((N[..., 0]*np.cos(w) + N[..., 1]*np.sin(w)).sum())
+    F = m.grid_faces(nt + 1, nz + 1); fn = np.cross(X.reshape(-1, 3)[F[0][1]] - X.reshape(-1, 3)[F[0][0]], X.reshape(-1, 3)[F[0][2]] - X.reshape(-1, 3)[F[0][0]]); F = F if fn@N.reshape(-1, 3)[F[0][0]] > 0 else F[:, ::-1]
+    m.put('HeroStone', X.reshape(-1, 3), N.reshape(-1, 3), F, np.stack([w*.6, h*t], 2).reshape(-1, 2)/m.TILE, (tone()*lit[..., None]).reshape(-1, 3)); zt = zb + h
+    m.boxes(np.array([(u, d, zt + .10)]), (1.66, 1.66, .19), tone=tone(), bevel=.02); m.boxes(np.array([(u, d, zt + .001)]), (1.62, 1.62, .05), tone=tone()*.9, bevel=.005)
 
 
 def tall(x, d):
@@ -253,15 +257,15 @@ def crown(path, prof, z, carved=True, stone=1.6):
             def row(o, pitch, inset=.06): lo, hi = -e0*o + inset, L + e1*o - inset; k_ = max(1, int((hi - lo)/pitch)); w = (hi - lo)/k_; return lo + w*(np.arange(k_) + .5), w
             U, w = row(.30, .502); z0, d = 18.27, .30; half = w*.37; arcs = []
             for u in U: arcs.append([(u + half*x, z0 + .31*y) for x, y in ((.55, 0), (1, .0), (1., .40), (.86, .66), (.55, .86), (0, 1.03), (-.55, .86), (-.86, .66), (-1., .40), (-1, 0), (-.55, 0))])
-            for q in arcs: strip(q, .034, d - .005, d + .045, TRIMS*.98); c.plate(np.array(q)*[1, 1], [], d - .004, d + .004, 0, tone=TRIMS*.62, rim=False)
-            stamp(rose(.085, 3, .5, pi/2), np.stack([U, np.full(len(U), z0 + .12)], 1), d - .004, d + .022, TRIMS*.95)
+            for q in arcs: strip(q, .046, d - .005, d + .085, TRIMS*1.02); c.plate(np.array(q)*[1, 1], [], d - .004, d + .004, 0, tone=TRIMS*.36, rim=False)
+            stamp(rose(.100, 3, .5, pi/2), np.stack([U, np.full(len(U), z0 + .13)], 1), d - .004, d + .060, TRIMS*.98); [stamp([(-.05, 0), (.05, 0), (.075, .05), (0, .15), (-.075, .05)], np.stack([U + w*.5, np.full(len(U), z0 + .16)], 1), d - .004, d + .045, TRIMS*.9)]
             U, w = row(.455, .433); zc, d = 18.98, .455; r = .135; ring = [(-r, -r), (r, -r), (r, r), (-r, r)]
             for q, on in ((U[::2], 0), (U[1::2], 1)):
-                if len(q): C = np.stack([q, np.full(len(q), zc)], 1); frame_(C, r, .028, d - .004, d + .030, TRIMS); stamp(rose(.105, 4 if on else 6, .52 if on else .25, pi/4), C, d - .004, d + .022, TRIMS*.96)
-            U, w = row(.68, .50)
+                if len(q): C = np.stack([q, np.full(len(q), zc)], 1); frame_(C, r, .032, d - .004, d + .075, TRIMS*1.02); stamp([(a*.95, b*.95) for a, b in ring], C, d - .004, d + .004, TRIMS*(.34 if on else .50)); stamp(rose(.095, 4 if on else 6, .52 if on else .25, pi/4), C, d - .002, d + .050, TRIMS*.96)
+            U, w = row(.68, .50); f_ = np.stack([[(-e0*.68, 19.60), (L + e1*.68, 19.60), (L + e1*.68, 19.88), (-e0*.68, 19.88)]], 0)[0]; m.flat(f_, .684, tone=TRIMS*.55)
             for o in (0, .5):
                 for u in U + w*o:
-                    if u + w*.5 < L + e1*.68: strip([(u + w*.5*x, 19.60 + .27*y) for x, y in ((.95, 0), (.87, .45), (.61, .78), (0, 1.0), (-.61, .78), (-.87, .45), (-.95, 0))], .020, .676, .70 + .004*(o > 0), TRIMS*.98)
+                    if u + w*.5 < L + e1*.68: strip([(u + w*.5*x, 19.60 + .27*y) for x, y in ((.95, 0), (.87, .45), (.61, .78), (0, 1.0), (-.61, .78), (-.87, .45), (-.95, 0))], .030, .676, .735 + .004*(o > 0), TRIMS*1.02)
 
 
 def strip(line, wide, d0, d1, t):
@@ -418,6 +422,18 @@ def stairs():
             for i in range(6): x = P*(i - 2.5); k.box(x - .13, x + .13, Y - .006, Y + .01, z - .105, z - .045, (.30, .38, .36), 'HeroGlass', 0)
 
 
+BEDS = [(-6.0, 3.6, -45.2, -43.1), (-5.6, 18., -56.6, -51.6)]          # x, x, y, y: the bed with palms, the long lawn
+def forecourt():
+    """Two red strips on the stairs (photographs of 2012 to 2017) and the kerbs of the two beds before them. The paving and the lawn are in ground.json."""
+    for x in (.1, 3.2):
+        for n in range(STEPS): y, z = EDGE - TREAD*n, -RISE*n; t = CARPET*(1 + _r.normal(0, .05)); k.box(x - .68, x + .68, y - .012, y + TREAD + .02 if n else CHEEK + .3, z - .012 if n else -.012, z + .012, t, 'HeroStep', 0); k.box(x - .68, x + .68, y - .013, y + .01, z - RISE + (.012 if n < STEPS - 1 else -.02), z - .012, t*.9, 'HeroStep', 0)
+    for x0, x1, y0, y1 in BEDS:
+        a, b = y0 - FRONT, y1 - FRONT
+        for p, q, r_, s_ in ((x0, x1, a, a + .16), (x0, x1, b - .16, b), (x0, x0 + .16, a + .16, b - .16), (x1 - .16, x1, a + .16, b - .16)):
+            n = max(1, round(max(q - p, s_ - r_)/1.2)); L = np.linspace(0, 1, n + 1); long = q - p > s_ - r_
+            for u, v in zip(L[:-1], L[1:]): e = [p + (q - p)*u + .003, p + (q - p)*v - .003, r_, s_] if long else [p, q, r_ + (s_ - r_)*u + .003, r_ + (s_ - r_)*v - .003]; k.box(*e, -F - 1.2, -F + .17, STEP*1.7*(1 + _r.normal(0, .05)), 'HeroStep', .012)
+
+
 # ---------------------------------------------------------------------------------------------------------------- roofs
 def roofs():
     x0, x1, y0, y1, zt = TOWER; e = W - .85; z0 = TOP - .22; yr, zr = RIDGE; slope = (zr - z0)/e; H = lambda x: z0 + (e - abs(x))*slope; yb = B - .85
@@ -452,7 +468,7 @@ def shell():
     k.box(BAY[0] + .3, BAY[1] - .3, B - .5, B + BAY[2] - .3, -4.4, WALL, DARK, bevel=0)
 
 
-PARTS = dict(ground=ground, stage=stage, columns=columns, loggia=loggia, cornice=lambda: crown(OUTLINE, CORNICE, 0.), flank=lambda: [flank(s) for s in (-1, 1)], behind=behind, terraces=terraces, stairs=stairs, roofs=roofs, shell=shell)
+PARTS = dict(ground=ground, stage=stage, columns=columns, loggia=loggia, cornice=lambda: crown(OUTLINE, CORNICE, 0.), flank=lambda: [flank(s) for s in (-1, 1)], behind=behind, terraces=terraces, stairs=stairs, roofs=roofs, shell=shell, forecourt=forecourt)
 def build(only=None):
     global _r
     k.set_origin(0, FRONT, F)
@@ -467,6 +483,7 @@ def hull():
     for s in (-1, 1): H(*span(s, OPEN, W), y(0), y(5.1), -3, z(HEAD))
     for i in range(6): x = P*(i - 2.5); H(x - PIER, x + PIER, y(0), y(1.2), z(-.1), z(HEAD))
     H(-OPEN, OPEN, y(1.02), y(5.1), z(-.1), z(3.1)); H(-WING, WING, y(EDGE), y(CHEEK + .3), -3, z(0)); H(-16.7, 16.7, y(CHEEK), y(1.1), -3, z(0)); run = TREAD*STEPS; X = WING
+    for x0, x1, y0, y1 in BEDS: H(x0, x1, y0, y1, -3, .17)
     m.hull_ramp(-X, X, y(EDGE - run), y(EDGE), -3, .02, z(0), 'y')
     for s in (-1, 1):
         a, b = span(s, X, X + .4*STEPS); m.hull_ramp(a, b, y(EDGE), y(CHEEK), -3, *((z(0), .02) if s > 0 else (.02, z(0))), 'x'); H(*span(s, 22.9, SIDE), y(CHEEK), y(BACK), -3, z(LANDING)); H(*span(s, W, 22.9), y(-.34), y(BACK), -3, z(LANDING))

@@ -1,0 +1,5 @@
+# Built from code by tools/heroes.zsh
+*.glb
+*.md5
+# From baku-buildings/fountains, put here by tools/heroes.zsh.
+Streaks.png

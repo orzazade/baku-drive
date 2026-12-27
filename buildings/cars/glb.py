@@ -2,11 +2,12 @@
 import json, struct
 import numpy as np
 
-PAINTS = [('Fittings', (255,) * 3), ('TintPaint', (255,) * 3), ('CabPurple', (94, 46, 123)), ('TransitRed', (194, 26, 36))]
+PAINTS = [('Fittings', (255,) * 3), ('TintPaint', (255,) * 3), ('CabPurple', (94, 46, 123)), ('TransitRed', (194, 26, 36)),
+          ('BeaconRed', (255,) * 3), ('BeaconBlue', (255,) * 3)]
 
 
 def export(cars, images, path):
-    """cars: (name, paint material, [paint arrays, fitting arrays]) with arrays (positions, normals, places, triangles)."""
+    """cars: (name, paint material, [paint arrays, fitting arrays, and on police cars red and blue lenses]) with arrays (positions, normals, places, triangles)."""
     blob = bytearray()
     doc = dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=list(range(len(cars))))], nodes=[], meshes=[],
                bufferViews=[], accessors=[], images=[], textures=[], materials=[])
@@ -38,7 +39,7 @@ def export(cars, images, path):
     for i, (name, paint, parts) in enumerate(cars):
         doc['nodes'].append(dict(name=name, mesh=i))
         prims = []
-        for (P, N, t, F), m in zip(parts, (paint, 'Fittings')):
+        for (P, N, t, F), m in zip(parts, (paint, 'Fittings', 'BeaconRed', 'BeaconBlue')):
             at = dict(POSITION=save(flip(P)), NORMAL=save(flip(N)), TEXCOORD_0=save(t))
             prims.append(dict(attributes=at, material=[p[0] for p in PAINTS].index(m), indices=save(F, True)))
         doc['meshes'].append(dict(name=name, primitives=prims))

@@ -32,7 +32,7 @@ def roof():
     for row in range(-1, 10):                                     # rows from the foot (large v at the foot here); an upper row lies over the one below
         for off in range(-1, 7):
             cu = off + .5*(row % 2) + .5; x = np.abs(U - cu); y = V - row; foot = 1.42 - .85*np.clip(x - .16, 0, 1)*1.05; inside = (x < .5) & (y > -.1) & (y < foot); h = -row + .0; e = np.minimum((.5 - x)*.9, foot - y); m = inside & (h > best); best = np.where(m, h, best); edge = np.where(m, e, edge); tone = np.where(m, K[row % 8, off % 6], tone)
-    y = np.clip(edge/.05, 0, 1); a = .60 + .06*(tone - .5) + .03*band(N, 3, 10, 21) + .02*band(N, 100, 300, 22) - .20*(1 - y)**2; save('roof_color', enc(np.stack([a*.97, a*.995, a*1.02], 2))); save('roof_normal', normal(y*3.2 + .25*band(N, 60, 300, 22) + np.clip(.35 - edge, 0, .35)*5, .05), 88); save('roof_orm', orm(.8 + .2*y, np.clip(.46 + .05*band(N, 3, 12, 23), 0, 1), .0), 84)
+    y = np.clip(edge/.065, 0, 1); a = .61 + .11*(tone - .5) + .03*band(N, 3, 10, 21) + .02*band(N, 100, 300, 22) - .30*(1 - y)**1.5; save('roof_color', enc(np.stack([a*.97, a*.995, a*1.02], 2))); save('roof_normal', normal(y*3.2 + .25*band(N, 60, 300, 22) + np.clip(.35 - edge, 0, .35)*5, .05), 88); save('roof_orm', orm(.8 + .2*y, np.clip(.46 + .05*band(N, 3, 12, 23), 0, 1), .0), 84)
 
 
 def step():

@@ -14,7 +14,7 @@ All 52 parts and their nominal sizes · Carvings · Wall surfaces · [Sources](S
 
 ## Rebuild and inspect
 
-Run `zsh -f make.zsh` in this folder. It uses Blender 5.3 and its bundled Python with NumPy, plus the Mac system Python with Pillow. The committed reference crops let the comparison plates rebuild without the original photo cache. For a check alone, run `/Applications/Blender.app/Contents/Resources/5.3/python/bin/python3.13 -B check.py`.
+Run `zsh -f make.zsh` in this folder. It uses Blender 5.3 and its bundled Python with NumPy, plus the system Python with Pillow. The committed reference crops let the comparison plates rebuild without the original photo cache. For a check alone, run `/Applications/Blender.app/Contents/Resources/5.3/python/bin/python3.13 -B check.py`.
 
 The check reloads the saved mesh and pictures, measures the openings and projections, checks triangle winding against normals, tries 32 combinations of trim width and height, and compares the cut edges, including UVs and normals across rotated corners. It checks wall repeats on both axes and the normal direction at mortar joints.
 

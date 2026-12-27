@@ -4,7 +4,8 @@
 | --- | --- | --- |
 | `textures/*` | computed in `textures.py` | our own |
 | Sky in the test pictures (not in the repo) | Poly Haven, kloofendal_48d_partly_cloudy_puresky: https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | CC0 |
-| Plan | OpenStreetMap, way 152192493 | ODbL, only read for sizes |
+| Plan of the house | OpenStreetMap, way 152192493, © OpenStreetMap contributors | ODbL |
+| Lawns, beds, paths and roads in `ground.json` and `garden.py` | OpenStreetMap, © OpenStreetMap contributors: https://www.openstreetmap.org/copyright | ODbL |
 
 Photographs were only looked at and measured; none is in the repo and none is in a texture. All from Wikimedia Commons:
 

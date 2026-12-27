@@ -22,8 +22,8 @@ def residence():
 
 def dome(c, z):
     """The large dome: a low drum with small windows, over it sixteen flat sides that close in a blunt top."""
-    x, y = c; r = 4.02; n = 16; spun(x, -y, [(r - .02, z - .1), (r - .02, z + .42), (r - .02, z + .86), (r - .02, z + 1.28)], 0, look('dome', 640), 640, facets=n, size=(.6, 1.0)); spun(x, -y, [(r, z + 1.28), (r + .05, z + 1.31), (r + .05, z + 1.40), (r - .02, z + 1.44)], 0, look('dome', 641), 641, facets=n, size=(.8, 1.4))
-    R = finestone.smooth([(0, .995), (.14, .990), (.30, .955), (.48, .865), (.66, .715), (.82, .50), (.93, .27), (1, .03)]); spun(x, -y, lambda q: (r*R(q), z + 1.44 + 3.25*(q*.86 + .14*sin(q*pi/2))), 14, look('dome', 642), 642, facets=n, size=(.55, 1.05), bevel=.005, sink=.005)
+    x, y = c; r = 4.02; n = 16; spun(x, -y, [(r - .02, z - .1), (r - .02, z + .42), (r - .02, z + .86), (r - .02, z + 1.28)], 0, look('dome', 640), 640, facets=n, size=(.6, 1.0), bevel=.003, sink=.003); spun(x, -y, [(r, z + 1.28), (r + .05, z + 1.31), (r + .05, z + 1.40), (r - .02, z + 1.44)], 0, look('dome', 641), 641, facets=n, size=(.8, 1.4))
+    R = finestone.smooth([(0, .995), (.14, .990), (.30, .955), (.48, .865), (.66, .715), (.82, .50), (.93, .27), (1, .03)]); spun(x, -y, lambda q: (r*R(q), z + 1.44 + 3.25*(q*.86 + .14*sin(q*pi/2))), 14, look('dome', 642), 642, facets=n, size=(.55, 1.05), bevel=.003, sink=.0025)
     spun(x, -y, [(.30, z + 4.66), (.22, z + 4.76), (.02, z + 4.80)], 0, look('dome', 643), 643)
     for k in range(0, n, 4):          # windows in the drum
         a = tau*(k + .5)/n + tau/8; e = np.array([cos(a), sin(a)]); s = np.array([-e[1], e[0]]); q = r*cos(pi/n) + .012

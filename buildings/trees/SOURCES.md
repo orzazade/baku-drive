@@ -7,6 +7,9 @@ Everything in the file is made by the code in this folder: the plants from formu
 From Wikimedia Commons. None is in the repo or in the file.
 
 - [Эльдарская сосна - Pinus eldarica](https://commons.wikimedia.org/wiki/File:%D0%AD%D0%BB%D1%8C%D0%B4%D0%B0%D1%80%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%BE%D1%81%D0%BD%D0%B0_-_Pinus_eldarica.jpg), AlixSaz, CC BY-SA 4.0: Eldar pine in Baku: umbrella crown, thick limbs, tufts standing up
+- [Bilajari park](https://commons.wikimedia.org/wiki/File:Bilajari_park.jpg), CC BY 4.0: rows of dark conifers beside pale paving, colour, bare trunks
+- [Neftchiler Avenue, Baku, 2010 (2)](https://commons.wikimedia.org/wiki/File:Neftchiler_Avenue,_Baku,_2010_(2).jpg), Gulustan, CC BY-SA 3.0: pines and clipped cones in full sun, from above
+- Mapillary, CC BY-SA 4.0, the preview picture of the public page: [465019534566233](https://www.mapillary.com/app/?pKey=465019534566233) (Azneft square: tall pine and clipped cone), [311543320474760](https://www.mapillary.com/app/?pKey=311543320474760) and [525174751838808](https://www.mapillary.com/app/?pKey=525174751838808) (medians with leaning pines), [520864708943340](https://www.mapillary.com/app/?pKey=520864708943340) and [1164081734053491](https://www.mapillary.com/app/?pKey=1164081734053491) (broad fir-like one at a monument)
 - [Pinus brutia tree (28)](https://commons.wikimedia.org/wiki/File:Pinus_brutia_tree_(28).jpeg), Ametsak, CC0: cushions of needles, dark inside, colour
 - [Pinus brutia tree (41)](https://commons.wikimedia.org/wiki/File:Pinus_brutia_tree_(41).jpeg), tylototriton, CC BY 4.0: bare twigs inside, cracked bark
 - [Pinus brutia tree (38)](https://commons.wikimedia.org/wiki/File:Pinus_brutia_tree_(38).jpg), Илья Руденко, CC BY 4.0: tufts at the twig ends

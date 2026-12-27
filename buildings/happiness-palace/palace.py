@@ -2,16 +2,18 @@
 x to the right along the corner front with the door, y to the back, z up from the pavement at the door; metres; the same middle as the first model."""
 import numpy as np
 from math import sin, cos, pi, tau, atan2, hypot, sqrt, radians
+from functools import lru_cache
+from figure import egg
 import mason as m, carve as c, gothic as g, baroque as b, painted
 from mason import window, boxes, box, rib, tube, at, rect, disc, lin, trim, under
 from carve import arc, join, closed, gothic, inset, plate, balls, relief, stroke, leaf, curl
 from gothic import turned, edge, sheet, level, cheek, blocks, shaft, pinnacle, post, carved, labyrinth, crockets, grow
 
-T = np.array([lin(h) for h in ('cdc2ae', 'c2b7a4', 'bdb4a6', 'd6cbb6', 'b2a894')]); m.TONES[:] = list(T*.26 + T.mean(0)*.74); m.TRIM = lin('cbc0ac'); m.MORTAR = m.TRIM*.80
+T = np.array([lin(h) for h in ('dfcfac', 'dac8a2', 'd5c7a7', 'e4d6b6', 'd2be97')]); m.TONES[:] = list(T*.34 + T.mean(0)*.66); m.TRIM = lin('e1d1ae'); m.MORTAR = m.TRIM*.93; m.GAP = .0018
 dice = np.random.default_rng(1912)
-WOODS, IRON, SILVER, PIPE, GOLD, WHITE = lin('593420'), lin('24262a'), lin('9aa0a2'), lin('cfc3a4'), lin('c9a45c'), lin('b6bbb0')
-SLATE = lin('b4c0c4'); EDGE = lin('62747a')/m.TRIM
-DARK, CURTAIN = (0, 1, 8, 9, 16, 17, 24, 25), (2, 3, 10, 11, 19, 26, 27, 1, 8, 4, 12)       # rooms on the picture of the kit
+WOODS, OAK, IRON, SILVER, PIPE, GOLD, WHITE = lin('5a3622'), lin('8a5226'), lin('24262a'), lin('9aa0a2'), lin('dccfae'), lin('b3924e'), lin('b6bbb0')
+SLATE = lin('acb3b5'); EDGE = lin('62747a')/m.TRIM
+DARK, CURTAIN = tuple(range(16)), tuple(range(8, 24))       # rooms on textures/pane: 0 to 15 dark, 16 to 23 with white curtains at the sides, 24 to 31 pale blinds
 
 ROOT = dict(x=-11.7, y=-22.5, turn=-4.2/90, z=-.08)       # the middle of the corner front in the axes of the first model
 HALF = 4.20                                                # half the width of the corner front
@@ -27,6 +29,7 @@ SILL, RISERS = .78, 5                                      # floor at the door a
 
 def wall(u0, u1, z0, z1, d, holes=(), **k):
     """As in mason.py; low down, where the stones have worn edges, a sheet of mortar behind them."""
+    if k.get('bevel', 1): k['bevel'] = .0016
     m.wall(u0, u1, z0, z1, d, holes, **k)
     if z0 < m.NEAR - .5 and k.get('bevel', 1): H = [[tuple(map(float, p)) for p in h] for h in holes]; m.mortar(u0, u1, z0, min(z1, m.NEAR + .08), d - m.DEEP - .002, [h if m.area(h) > 0 else h[::-1] for h in H])
 
@@ -52,7 +55,7 @@ def chamfer(s):
     n = 20.7; k = np.array([sin(radians(n)), -cos(radians(n))]); return dict(x=s*(BAY[0] + k[0]*.15), y=BAY[1] + k[1]*.15, turn=s*n/90)
 
 def plinth(u0, u1, holes=(), d=0., drips=()):
-    wall(u0, u1, DEEP, 1.52, d + .085, holes, drips=drips); run(u0, u1, d, FOOT)
+    wall(u0, u1, DEEP, 1.52, d + .085, holes, drips=drips); run(u0 - .004*(u0 == -END_L), u1 + .004*(u1 == END_R), d, FOOT)          # at the ends of the wings the foot stands a hair before the side wall
 
 
 # --- windows ---------------------------------------------------------------------------------------------------------------------------------
@@ -88,8 +91,8 @@ def rose(half, cz, r, outer, lc, lr, wins):
     """A round window with a star over a row of small windows, in one sunk field shaped like a clover leaf. Returns the hole for the wall."""
     foot = CAP + .06; level(rect(0, 2*(lc[0] + lr) + .3, -.50, -.004), CAP + .072); L = lobes(half, foot, cz, outer, lc, lr); O = closed(L); d = -.14; L = np.asarray(L, float); far = lambda c_, q: np.abs(np.hypot(*(L - c_).T) - q); i = int(np.argmin(far((0, cz), outer) + far(lc, lr) + (L[:, 0] < 0))); H_ = L[[min(np.hypot(*(q - L[e])) for e in (i, -1 - i)) > .36 or k in (i, len(L) - 1 - i) for k, q in enumerate(L)]];      # long pieces at the two inner corners, or the mitres overlap
     sheet(O, [disc(0, cz, r, 32), *wins], d); edge(H_, HOOD, 0., shut=False, stone=.7)
-    window(disc(0, cz, r, 32), d - .14, cols=(), bars=(), frame=.06, wood=WOODS); star(0, cz, r - .03, d - .15); edge(disc(0, cz, r, 32), [(0, -.24), (0, .0), (.03, .04), (.09, .05), (.13, .0)], d, stone=.6)
-    for h in wins: window(h, d - .12, cols=(), bars=(), frame=.06, wood=WOODS); edge(h, [(0, -.22), (0, .012), (.03, .012), (.035, -.004)], d)
+    window(disc(0, cz, r, 32), d - .14, cols=(), bars=(), frame=.06, wood=WOODS, kind=DARK); star(0, cz, r - .03, d - .15); edge(disc(0, cz, r, 32), [(0, -.24), (0, .0), (.03, .04), (.09, .05), (.13, .0)], d, stone=.6)
+    for h in wins: window(h, d - .12, cols=(), bars=(), frame=.06, wood=WOODS, kind=DARK); edge(h, [(0, -.22), (0, .012), (.03, .012), (.035, -.004)], d)
     p = np.array(m.grow(O, .20)); p[np.abs(p[:, 1] - p[:, 1].min()) < 1e-6, 1] = foot; return p if len(p) == len(O) else O
 
 
@@ -128,9 +131,9 @@ def leaves(half, z0, z1, d):
     """Two carved leaves of a wooden door."""
     box(-half, half, d - .08, d + .04, z1 - .12, z1 + .05, mat='HeroWood', tone=WOODS); box(-.05, .05, d - .085, d - .05, z0, z1 - .09, mat='HeroWood', tone=WOODS*.5, bevel=0)
     for s in (-1, 1):
-        a, b = sorted((s*.012, s*half)); box(a, b, d - .09, d - .03, z0, z1 - .10, mat='HeroWood', tone=WOODS*1.35, bevel=.006); w = b - a; u = (a + b)/2; H = z1 - .1 - z0
+        a, b = sorted((s*.012, s*half)); box(a, b, d - .09, d - .03, z0, z1 - .10, mat='HeroWood', tone=OAK, bevel=.006); w = b - a; u = (a + b)/2; H = z1 - .1 - z0
         for f0, f1 in ((.06, .20), (.24, .36), (.42, .95)):
-            r = rect(u, w - .30, z0 + H*f0, z0 + H*f1); edge(r, [(-.05, -.004), (-.045, .018), (-.015, .03), (.015, .018), (.02, -.004)], d - .03, 'HeroWood', WOODS*1.5); lo, hi = r[0], r[2]; relief(lo[0] + .05, hi[0] - .05, lo[1] + .05, hi[1] - .05, g.vine(lo[0] + .05, hi[0] - .05, lo[1] + .05, hi[1] - .05, 5), d - .03, .014, .022, 'HeroWood', WOODS*1.5, sink=.003)
+            r = rect(u, w - .30, z0 + H*f0, z0 + H*f1); edge(r, [(-.05, -.004), (-.045, .018), (-.015, .03), (.015, .018), (.02, -.004)], d - .03, 'HeroWood', OAK*1.15); lo, hi = r[0], r[2]; relief(lo[0] + .05, hi[0] - .05, lo[1] + .05, hi[1] - .05, g.vine(lo[0] + .05, hi[0] - .05, lo[1] + .05, hi[1] - .05, 5), d - .03, .014, .022, 'HeroWood', OAK*1.15, sink=.003)
         box(s*.10 - .03, s*.10 + .03, d - .03, d + .05, z0 + H*.40, z0 + H*.46, mat='HeroGold', tone=GOLD*.5, bevel=.008)
 
 def balcony(half, n, z0=8.24, z1=9.36, d=-.06):
@@ -141,12 +144,27 @@ def balcony(half, n, z0=8.24, z1=9.36, d=-.06):
     plate(rect(0, 2*half + .02, z0, z1 - .10), H, d - .10, d + .02, .012); sheet(rect(0, 2*half + .02, z0, z1 - .08), [], d - .09, tone=m.TRIM*.62)
     box(-half - .22, half + .22, -.30, .13, z1 - .12, z1, bevel=.015); box(-half - .22, half + .22, -.30, .11, z0 - .14, z0 + .02, bevel=.015); [pinnacle(s*(half + .36), .10, z0 - .30, 1.95, .19) for s in (-1, 1)]; [box(s*(half + .36) - .12, s*(half + .36) + .12, -.02, .21, z0 - .42, z0 - .28, bevel=.01) for s in (-1, 1)]
 
+@lru_cache(None)
+def maiden():
+    """A young face in a wreath of vine flowers, .54 wide and .74 high; z = 0 its nose."""
+    k = b.clay((-.31, -.05, -.46), (.31, .36, .34), .0115); w = b.way
+    b.many(k, [egg((0, .10, .02), (.098, .13, .135)), egg((0, .13, -.085), (.058, .085, .060))], .03)
+    b.many(k, w([(0, .222, .055), (0, .240, .015), (0, .262, -.018)], [.012, .013, .019]), .010); b.many(k, [egg((0, .222, -.062), (.026, .012, .008)), egg((0, .216, -.080), (.021, .013, .008))], .005)
+    for s in (-1, 1):
+        k.cut(egg((s*.042, .238, .034), (.026, .022, .014)), .008); k.add(egg((s*.042, .206, .034), (.018, .016, .011)), .003); b.many(k, w([(s*.014, .226, .056), (s*.045, .226, .066), (s*.082, .185, .052)], [.007, .009, .006]), .006)
+        b.many(k, w([(s*.02, .17, .15), (s*.10, .15, .11), (s*.135, .10, .01), (s*.15, .07, -.10)], [.034, .040, .036, .022]), .012)
+        for x, z, r in ((.075, .235, .085), (.195, .165, .080), (.225, .035, .078), (.205, -.095, .074), (.125, -.215, .078)):
+            for i in range(5): t = tau*i/5 + x*9; k.add(egg((s*x + r*.56*cos(t), .105, z + r*.56*sin(t)), (r*.42, .040, r*.42)), .012)
+            k.cut(egg((s*x, .155, z), (r*.24, .035, r*.24)), .006)
+    for i in range(5): t = tau*i/5 + .3; k.add(egg((.042*cos(t), .09, -.345 + .042*sin(t)), (.032, .036, .032)), .012)
+    b.many(k, w([(0, .06, -.16), (0, .07, -.34)], [.05, .02]), .02); return k.skin(3600)
+
 def column(u, low=True, high=True, d=.0, pin=False):
     """What stands between two bays: a strip with a round shaft, from the ledge past two capitals; a hanging shaft or a flower below the ledge."""
     strip(u - .27, u + .27, LEDGE, EAVE - .02, d - .02, d + .07); shaft(u, d + .20, LEDGE + .04, CAP - .18, .165, cap=.44, base=.42); box(u - .34, u + .34, d, d + .46, CAP - .19, CAP + .02, bevel=.02); box(u - .30, u + .30, d, d + .41, CAP + .01, CAP + .08, bevel=.01)
     shaft(u, d + .17, CAP + .08, EAVE - .10, .13, cap=.34, foot=False); box(u - .30, u + .30, d - .1, d + .38, EAVE - .11, EAVE + .06, bevel=.02); m.moulding([(u - .30, d), (u - .30, d + .40), (u + .30, d + .40), (u + .30, d)], [(o*.9, z) for o, z in LIP], stone=2.); box(u - .29, u + .29, d - .05, d + .39, LEDGE - .335, LEDGE + .05, bevel=0)
     if low: shaft(u, d + .19, 5.20, LEDGE - .30, .12, cap=.36, base=.22); box(u - .24, u + .24, d - .02, d + .42, 5.02, 5.21, bevel=.02); g.set_(g.corbel(), u, d + .18, 5.03, scale=(1.1, 1., 1.), tone=m.TRIM)
-    else: g.set_(g.corbel(), u, d + .16, LEDGE - .33, scale=(1.5, 1.25, 1.45), tone=m.TRIM); b.put(b.satyr(), u, d + .26, LEDGE - .60, scale=.92, tone=m.TRIM)     # a face among leaves
+    else: g.set_(g.corbel(), u, d + .16, LEDGE - .33, scale=(1.5, 1.25, 1.45), tone=m.TRIM); b.put(maiden(), u, d + .24, LEDGE - .64, tone=m.TRIM, dirt=.45)     # a face among flowers
     if pin: pinnacle(u, d + .066, EAVE + .05, 2.35, .36)
     elif high: post(u, d + .06, EAVE + .05, 21.30, .34)
 

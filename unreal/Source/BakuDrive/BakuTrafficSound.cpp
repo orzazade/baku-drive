@@ -111,7 +111,7 @@ void UBakuTrafficSound::BeginPlay()
 	Wave = NewObject<USoundWaveProcedural>(this);
 	Wave->SetSampleRate(FBakuTrafficVoice::Rate);
 	Wave->NumChannels = 2; Wave->Duration = INDEFINITELY_LOOPING_DURATION; Wave->SoundGroup = SOUNDGROUP_Default; Wave->bLooping = false;
-	Player = UGameplayStatics::SpawnSound2D(this, Wave, 0.8f);
+	BakuSounds::Keep(this, Wave, Player);
 }
 
 void UBakuTrafficSound::EndPlay(const EEndPlayReason::Type Reason)
@@ -125,7 +125,8 @@ void UBakuTrafficSound::Hear(const FVector& At, float& Far, float& Side) const
 	const APlayerController* Who = GetWorld()->GetFirstPlayerController();
 	const APlayerCameraManager* Eye = Who ? Who->PlayerCameraManager.Get() : nullptr;
 	// The ears are half way between the camera and the car.
-	const FVector Ear = Eye ? (Eye->GetCameraLocation() + GetOwner()->GetActorLocation()) * 0.5 : GetOwner()->GetActorLocation(), To = At - Ear;
+	const AActor* Me = CastChecked<ABakuDrivePawn>(GetOwner())->Here();
+	const FVector Ear = Eye ? (Eye->GetCameraLocation() + Me->GetActorLocation()) * 0.5 : Me->GetActorLocation(), To = At - Ear;
 	const FVector Right = FRotationMatrix(FRotator(0.0, Eye ? Eye->GetCameraRotation().Yaw : 0.0, 0.0)).GetUnitAxis(EAxis::Y);
 	Far = To.Size() / 100.0;
 	Side = To.GetSafeNormal() | Right;
@@ -141,10 +142,12 @@ void UBakuTrafficSound::Horn(const FVector& At, uint32 Who)
 void UBakuTrafficSound::TickComponent(float Delta, ELevelTick TickType, FActorComponentTickFunction* Tick)
 {
 	Super::TickComponent(Delta, TickType, Tick);
+	if (Wave) { BakuSounds::Keep(this, Wave, Player); }
 	if (!Wave) { return; }
 	const int32 Pair = 2 * sizeof(int16), Ahead = int32(FMath::Clamp(Delta * 2.5f, 0.09f, 0.25f) * FBakuTrafficVoice::Rate), Have = Wave->GetAvailableAudioByteCount() / Pair;
 	if (Have >= Ahead) { return; }
-	const FVector Mine = GetOwner()->GetVelocity();
+	const AActor* Me = CastChecked<ABakuDrivePawn>(GetOwner())->Here();	// in the car or on foot
+	const FVector Mine = Me->GetVelocity();
 	TArray<FBakuTrafficVoice::FHeard, TInlineAllocator<64>> Near;
 	for (const UBakuTraffic::FCar& Car : CastChecked<ABakuDrivePawn>(GetOwner())->GetTraffic()->All())
 	{
@@ -154,7 +157,7 @@ void UBakuTrafficSound::TickComponent(float Delta, ELevelTick TickType, FActorCo
 		// Who stands makes no sound, and must not take the place of one that passes.
 		if (One.Far > 90.0f || Car.bHit || Car.V < 0.8f) { continue; }
 		One.Who = Car.Who; One.Speed = Car.V;
-		One.Comes = ((Mine - Car.Moves) | (At - GetOwner()->GetActorLocation()).GetSafeNormal()) / 100.0;
+		One.Comes = ((Mine - Car.Moves) | (At - Me->GetActorLocation()).GetSafeNormal()) / 100.0;
 		Near.Add(One);
 	}
 	Near.Sort([](const FBakuTrafficVoice::FHeard& A, const FBakuTrafficVoice::FHeard& B) { return A.Far < B.Far; });

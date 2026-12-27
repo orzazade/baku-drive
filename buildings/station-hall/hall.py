@@ -3,7 +3,7 @@ import numpy as np
 from math import pi
 import mason as m, finestone as f, folded as k
 
-WHITE, ALU, GREY, SAND = np.array([.59, .582, .565]), np.array([.46, .485, .515]), np.array([.255, .25, .24]), np.array([.70, .545, .370])
+WHITE, ALU, GREY, SAND = np.array([.59, .582, .565]), np.array([.46, .485, .515]), np.array([.255, .25, .24]), np.array([.69, .515, .315])
 FLOOR, DARK, FRAME, ROOF = np.array([.30, .285, .27]), np.array([.075, .078, .085]), np.array([.20, .195, .18]), np.array([.36, .37, .38])
 X, YF, YB = 66.90, -25.0, 24.25                      # half the length, front and back of the roof edge
 LOW, UP = (3.80, 6.45), (13.20, 16.0)                # the two bands
@@ -59,7 +59,7 @@ def shopfront(u0, u1, z0, z1, d, door=False):
     t = DARK*1.6; m.box(u0, u1, d - .12, d + .035, z1 - .24, z1, mat='HeroMetal', tone=t*1.3); z1 -= .24; w = 2.0; c = (u0 + u1)/2; parts = [(u0, u1)]
     if door: parts = [(u0, c - w/2), (c + w/2, u1)]
     for a, b in parts:
-        if b - a > .4: k.glasswall(a, b, z0 + .16, z1, d, 1.45, (.80, 1.), tone=t); m.box(a, b, d - .10, d + .02, z0, z0 + .16, mat='HeroMetal', tone=t*1.2)
+        if b - a > .4: k.glasswall(a, b, z0 + .16, z1, d, 1.45, (.80, 1.), tone=t, kinds=SHOP); m.box(a, b, d - .10, d + .02, z0, z0 + .16, mat='HeroMetal', tone=t*1.2)
     if door:
         k.glasswall(c - w/2, c + w/2, z0 + 2.38, z1, d, 2.1, (1.,), tone=t); m.box(c - w/2, c + w/2, d - .1, d + .10, z0, z0 + .02, mat='HeroMetal', tone=(.42, .42, .41))
         for q in (-1, 1):
@@ -80,8 +80,8 @@ def front():
         stone(-X + .2, wx, GF - .06, LOW[0] + .17, 0., hs, 5)
         for i, h in enumerate(hs): shopfront(*h, -.16, door=i % 2 == 0)
         up = [(48.6 - 4.9, 48.6 - .3, 6.27, 9.0), (49.3, 52.3, 6.27, 9.0), (54.0, 57.4, 6.27, 9.0), (43.8, 47.2, 10.6, 12.2), (49.0, 53.0, 10.6, 12.2), (54.6, 59.6, 10.6, 12.2)]; stone(41.5, wx, UF - .06, UP[0] + .17, 0., up, 6); [k.glasswall(*h, -.16, 1.2, (1.,)) for h in up]
-    with m.at(0, YF + .62): k.glasswall(-X + .5, FRONT[4] - .3, UF, UP[0] + .10, 0., 1.8, (.36, .70, 1.), tone=(.42, .43, .44), post=.05)
-    with m.at(FRONT[4] - .30, 0, 1): k.glasswall(YF + .62, wy, UF, UP[0] + .10, 0., 1.6, (.36, .70, 1.), tone=(.42, .43, .44), post=.05)
+    with m.at(0, YF + .62): k.glasswall(-X + .5, FRONT[4] - .3, UF, UP[0] + .10, 0., 1.8, (.36, .70, 1.), tone=(.42, .43, .44), post=.05, kinds=HALL)
+    with m.at(FRONT[4] - .30, 0, 1): k.glasswall(YF + .62, wy, UF, UP[0] + .10, 0., 1.6, (.36, .70, 1.), tone=(.42, .43, .44), post=.05, kinds=HALL)
     with m.at(wx, 0, 1):
         lo = [(-17.6, -11.4, GF + .02, 3.35), (-9.6, -4.4, GF + .02, 3.35), (-1.2, 3.8, GF + .02, 3.35), (6.2, 8.0, GF + .02, 2.75), (11.2, 16.8, GF + .02, 3.35)]; stone(wy, YB - 1.85, GF - .06, LOW[0] + .17, 0., lo, 7); [shopfront(*h, -.16, door=i in (1, 4)) for i, h in enumerate(lo)]
         hi = [(-18.0, -13.0, 6.27, 9.3), (-11.4, -6.4, 6.27, 9.3), (-3.6, 1.6, 6.27, 9.3), (3.4, 7.8, 6.27, 9.3), (10.2, 11.5, 7.4, 9.2), (-18.4, -13.6, 10.6, 12.3), (-12.2, -7.4, 10.6, 12.3), (-6.0, -1.2, 10.6, 12.3), (.2, 5.0, 10.6, 12.3), (6.4, 11.2, 10.6, 12.3), (12.6, 17.4, 10.6, 12.3)]; stone(wy, YB - 1.85, UF - .06, UP[0] + .17, 0., hi, 8); [k.glasswall(*h, -.16, 1.2, (1.,)) for h in hi]
@@ -102,7 +102,7 @@ def back():
     with m.at(0, YB, 2): k.fascia(-X, X, *UP, 0., ends=(.45, .45), white=WHITE); k.fascia(-X, -57.4, *LOW, 0., ends=(.45, .45), white=WHITE)
     with m.at(57.4, 0, 3): m.box(-YB + .06, -YB + 1.5, -.30, -.006, LOW[0] + .003, LOW[1] - .003, mat='HeroPanel', tone=WHITE*.95)
     yb = YB - 1.5
-    WOOD = (.23, .12, .07); ROOM = (5, 13, 21, 29, 3, 11); wx = X - IN
+    WOOD = (.23, .12, .07); ROOM = (0, 1, 8, 9, 3, 11); wx = X - IN
     with m.at(0, yb, 2):                                                                       # plates of blue-grey metal with small windows, shops below
         hs = [(-55.6, -51.0, 7.0, 8.4), (-48.6, -44.0, 7.0, 8.4), (-41.6, -37.0, 7.0, 8.4), (-55.6, -51.0, 10.0, 11.4), (-48.6, -44.0, 10.0, 11.4), (-41.6, -37.0, 10.0, 11.4), (-55.4, -51.6, .10, 3.1), (-50.4, -46.6, .10, 3.1), (-45.2, -41.4, .10, 3.1)]
         k.panels(-STEP, -END, .02, 12.35, 0., hs, (1.18, 1.36), ALU, even=.035); [k.window(*h, -.10, 4, tone=WOOD, kind=ROOM) for h in hs[:6]]; [shopfront(*h, -.12, door=True) for h in hs[6:]]
@@ -132,7 +132,7 @@ def back():
 def left():
     for a, b in ((YF + .20, YF + .46), (YB - .46, YB - .004)): m.box(-X - .02, -X + .37, -b, -a, GROUND, UP[0] + .16, tone=GREY)                              # stone posts at both ends of the wall
     with m.at(-X + .32, 0, 1): stone(YF + .3, YF + IN + .02, 0., LOW[0] + .17, 0., (), 21); k.panels(YB - 4.65, YB - .3, PF - .03, UP[0] + .16, 0., (), (1.45, 1.4), GREY*.9)
-    with m.at(-X, 0, 3): k.fascia(-YB + .30, -YF - .30, *UP, 0., ends=(.32, .32), white=WHITE); k.panels(-YB + .3, -YF - .3, .02, UP[0] + .05, -.12, [(-18., -12.6, 8.2, 10.), (-9., -3.6, 8.2, 10.), (0., 5.4, 8.2, 10.), (9., 14.4, 8.2, 10.)], (1.5, 1.36), ALU*1.05); [k.window(a, a + 5.4, 8.2, 10., -.22, 4) for a in (-18., -9., 0., 9.)]; m.box(-YB, -YF, -.5, -.08, GROUND, .02, tone=FLOOR)
+    with m.at(-X, 0, 3): k.fascia(-YB + .30, -YF - .30, *UP, 0., ends=(.32, .32), white=WHITE); k.panels(-YB + .3, -YF - .3, .02, UP[0] + .05, -.12, [(-18., -12.6, 8.2, 10.), (-9., -3.6, 8.2, 10.), (0., 5.4, 8.2, 10.), (9., 14.4, 8.2, 10.)], (1.5, 1.36), ALU*1.05); [k.window(a, a + 5.4, 8.2, 10., -.22, 4, kind=(0, 1, 8, 9)) for a in (-18., -9., 0., 9.)]; m.box(-YB, -YF, -.5, -.08, GROUND, .02, tone=FLOOR)
 
 
 # --- roofs --------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -147,7 +147,12 @@ def roof():
     for x, y, w, dd, h in ((-20, 21.0, 2.2, 1.2, 1.3), (6, 21.0, 2.2, 1.2, 1.3), (45, 4.5, 3.4, 2.2, 1.7), (52, 9., 2.4, 1.6, 1.2), (40, 14., 2.6, 1.8, 1.5)): m.box(x - w/2, x + w/2, -y - dd/2, -y + dd/2, z, z + h, mat='HeroPanel', tone=(.52, .53, .53)); m.box(x - w/2 + .15, x + w/2 - .15, -y + dd/2, -y + dd/2 + .03, z + .2, z + h - .2, mat='HeroMetal', tone=(.12, .12, .12))
 
 
+SHOP, HALL = tuple(range(24, 32)), (18, 19, 20, 21)          # cells of the picture of the panes: lit shops, the gallery
 def signs():
+    # names of shops on the lower band, all invented; their places and colours as on the photograph of November 2024
+    for (x, y, turn), q in (((0, YF + .02, 0), ((47.5, 'XƏZƏR MODA', (.03, .10, .52)), (24., 'ÇİNAR KAFE', (.50, .03, .03)), (12., 'KİTAB EVİ', (.06, .06, .065)), (-14., 'GÜNEŞ OPTİKA', (.02, .24, .20)))), ((X - .02, 0, 1), ((2., 'XƏZƏR MODA', (.03, .10, .52)),))):
+        with m.at(x, y, turn):
+            for u, text, tone in q: k.letters(text, u, LOW[0] + .92, .19, .92, .10, tone, middle=True)
     t = 'BAKI DƏMİR YOLU VAĞZALI'; z = UP[1] + .10
     for x, y, turn, a, h in ((0, YF + .22, 0, 48.3, 1.25), (X - .22, 0, 1, .4, 1.25), (0, YB - .22, 2, -12.5, 1.40)):
         with m.at(x, y, turn):
@@ -155,7 +160,7 @@ def signs():
 
 
 # --- the tower -------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-ROWS_, FL = 12, 2.80; DIM = (0, 1, 8, 9, 16, 17)*14 + tuple(range(32))
+ROWS_, FL = 12, 2.80; DIM = (0, 1, 8, 9, 16, 17)*9 + (2, 3, 5, 10, 12)
 def tower():
     x0, x1 = TX; y0, y1 = TY; z0, z1 = TZ; base = UP[1] - .05; head = base + ROWS_*FL; E = .52; w = x1 - x0
     for t, y in ((0, y0), (2, y1)):

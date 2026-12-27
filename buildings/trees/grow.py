@@ -343,9 +343,11 @@ def leaves(mesh,kind,base,axis,face,size,color,rng,fold=(.05,.3),droop=(.05,.35)
     mesh.add(p,nn,np.clip(c,0,1),np.broadcast_to(kind.t[None],(n,k,2)),f)
 
 
-def brush(mesh,base,aim,length,bend,needles,reach,width,color,rng,spread=(.55,1.15),soft=None,tile=1,weight=.7,curve=.12,split=.42,by=4):
+def brush(mesh,base,aim,length,bend,needles,reach,width,color,rng,spread=(.55,1.15),soft=None,tile=1,weight=.7,curve=.12,split=.42,by=4,spot=None,root=.7):
     """Shoots with needles all round, closing to a tuft at the tip. The feet of the needles form one zigzag line up the
-    shoot; `by` needles stand on each step of it and share its two points, which saves half of the file."""
+    shoot; `by` needles stand on each step of it and share its two points, which saves half of the file.
+    spot = (u,v,size): take the colour from this spot of the picture only. A needle that runs over the whole height of the
+    picture gets, from far, the mean of all of it, petals and palm leaves too. root = how dark the foot of a needle is."""
     base,aim = np.asarray(base,float),unit(aim)
     n = len(base)
     if n==0: return
@@ -375,7 +377,7 @@ def brush(mesh,base,aim,length,bend,needles,reach,width,color,rng,spread=(.55,1.
         ss = unit(soft)[:,None]
         nf,nt = unit(nf*.6+ss*weight),unit(nt*.6+ss*weight)
     normals = np.concatenate((nf,nt),1)
-    shade = np.concatenate((np.full((n,k+1,1),.7),rng.uniform(.8,1.2,(n,by*k,1))),1)
+    shade = np.concatenate((np.full((n,k+1,1),root),rng.uniform(.8,1.2,(n,by*k,1))),1)
     cc = np.clip(np.asarray(color,float)[:,None]*shade,0,1)
     v = len(p[0])
     tt = np.empty((n,v,2))
@@ -383,6 +385,7 @@ def brush(mesh,base,aim,length,bend,needles,reach,width,color,rng,spread=(.55,1.
     tt[:,:k+1,0] += .012*(np.arange(k+1)%2)
     tt[:,k+1:,0] += .006
     tt[:,:k+1,1] = .02; tt[:,k+1:,1] = .97
+    if spot: tt = np.array(spot[:2])+(tt-[tile*.25,0])*spot[2]
     i = np.arange(k)
     lo,hi = np.where(i%2==0,i,i+1),np.where(i%2==0,i+1,i)
     f = np.concatenate([np.stack((lo,hi,k+1+by*i+m),1) for m in range(by)])
@@ -457,3 +460,45 @@ def body(mesh,center,half,rng,color,lumps=.10,rows=14,sides=22,square=2.,floor=N
     r[0],r[-1] = r[0].mean(0)+(r[0]-r[0].mean(0))*.5+d[1]*1e-3,r[-1].mean(0)+d[-2]*1e-3
     c = np.asarray(color)*rng.uniform(.6,1.2,(rows,sides,1))
     loft(mesh,r,c,.01,.24,np.linspace(.05,.95,rows)*np.asarray(half)[2]/3)
+
+
+def ball(edge):
+    """A ball of radius 1 from the 20-sided solid, each side cut so often that no edge is longer than `edge`. Points, triangles."""
+    g = (1+5**.5)/2
+    q = unit(np.array([(-1,g,0),(1,g,0),(-1,-g,0),(1,-g,0),(0,-1,g),(0,1,g),(0,-1,-g),(0,1,-g),(g,0,-1),(g,0,1),(-g,0,-1),(-g,0,1)],float))
+    sides = [(0,11,5),(0,5,1),(0,1,7),(0,7,10),(0,10,11),(1,5,9),(5,11,4),(11,10,2),(10,7,6),(7,1,8),
+             (3,9,4),(3,4,2),(3,2,6),(3,6,8),(3,8,9),(4,9,5),(2,4,11),(6,2,10),(8,6,7),(9,8,1)]
+    n = max(1,int(np.ceil(1.25/edge)))
+    p,f,at = [],[],{}
+    def point(v):
+        v = unit(v); k = tuple(np.round(v,5)+0.)
+        if k not in at: at[k] = len(p); p.append(v)
+        return at[k]
+    for a,b,c in sides:
+        a,b,c = q[a],q[b],q[c]
+        m = [[point(a*(n-i-j)+b*i+c*j) for j in range(n+1-i)] for i in range(n)]+[[point(b)]]
+        for i in range(n):
+            for j in range(n-i):
+                f.append((m[i][j],m[i+1][j],m[i][j+1]))
+                if j<n-i-1: f.append((m[i+1][j],m[i+1][j+1],m[i][j+1]))
+    return np.array(p),np.array(f)
+
+
+def swell(d,ph,lumps):
+    """Bumps on a pad: factor on the radius in the directions d. ph = nine chances of this pad."""
+    x,y,z = d[...,0],d[...,1],d[...,2]
+    return 1+lumps*(np.sin(3.1*x+ph[...,0])*np.sin(2.9*y+ph[...,1])+.6*np.sin(5.3*x+ph[...,2])*np.sin(5.9*y+ph[...,3])*np.cos(3.7*z+ph[...,4])
+                    +.4*np.sin(9.1*x+ph[...,5]+4*z)*np.sin(8.3*y+ph[...,6]))
+
+
+def pad(mesh,center,half,ph,rng,low,high,spot,lumps=.2,edge=.225,rough=.9):
+    """The dark inside of one cushion of needles: a closed lumpy body. low, high = colour of its under and upper side."""
+    half = np.asarray(half,float)
+    q,f = ball(edge/half.max()/(1+lumps))
+    p = np.asarray(center)+q*half*(swell(q,ph,lumps)*rng.uniform(.74,1.0,len(q)))[:,None]      # crumpled, like twigs and shade
+    c = np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]); n = np.zeros_like(p)
+    for k in range(3): np.add.at(n,f[:,k],c)
+    n = unit(n); t = ease(n[:,2:],-.2,.9)
+    n = unit(n+rng.normal(0,rough,n.shape)*.6)          # light breaks up on it as on needles
+    colour = (np.asarray(low)*(1-t)+np.asarray(high)*t)*rng.uniform(.5,1.35,(len(p),1))
+    mesh.add(p,n,colour,np.array(spot[:2])+rng.uniform(0,.2,(len(p),2))*spot[2],f)

@@ -59,7 +59,7 @@ Linear red / green / blue in the photographs: podium stone in full sun .87 / .81
 
 - Take away: the plain houses of OpenStreetMap ways 357399626 (podium) and 357399578 (shaft).
 - Drive: a road of dark asphalt leaves the avenue's side lane at (45, -58), passes the porch at y -42 to -45 and comes back at (-30, -61). Between it and the porch pale square slabs.
-- Lawns with low flower beds and clipped shrubs right and left of the porch and along the foot of the glass; the two flagpoles (12, -35.6) and (15.2, -35.2) stand in the right one.
+- Lawns with low flower beds and clipped shrubs right and left of the porch and along the foot of the glass; the two flagpoles (12, -35.6) and (15.2, -35.2) stand in the right one. Their flags are in flag-pole/places.json.
 - Small white lamp posts, 3 m, with flat round heads along the drive; black polished low walls and a grey metal fence with a gate at the right end of the drive.
 - Along the avenue: a clipped hedge, 0.8 m, dark cypresses 6 to 10 m in front of the right half of the podium, black street lamps with two bells.
 - Older photographs show a wall of cream stone with dark red fields along the avenue, 2 m high, to the right of the drive. In the newest ones a hedge stands there. Use the hedge.

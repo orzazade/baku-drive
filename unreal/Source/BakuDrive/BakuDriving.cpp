@@ -1,5 +1,8 @@
 #include "BakuDriving.h"
+#include "BakuArcade.h"
 #include "BakuDrivePawn.h"
+#include "BakuEpicDrive.h"
+#include "ChaosVehicleWheel.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Misc/CommandLine.h"
@@ -88,11 +91,31 @@ void UBakuDriving::TickComponent(float Delta, ELevelTick TickType, FActorCompone
 	const FVector Local = Body->GetComponentTransform().InverseTransformVectorNoScale(Body->GetPhysicsLinearVelocity()) / 100.0;
 	const float Ahead = Local.X, Speed = FMath::Abs(Ahead);
 	Slide = Ahead > 3.0f ? FMath::RadiansToDegrees(FMath::Atan2(Local.Y, Local.X)) : 0.0f;
-	if (!Wanted())
+	if (!Wanted() || BakuEpicDrive::Now())
 	{
+		// Nothing between the keys and the car: Unreal does what the settings say.
+		GasNow = GasKey; BrakeNow = BrakeKey;
+		Drifting = FMath::FInterpConstantTo(Drifting, bHand && Ahead > 5.0f && FMath::Abs(SteerKey) > 0.1f ? 1.0f : 0.0f, Delta, bHand ? 6.0f : 3.0f);
+		WheelsNow = Drive->Wheels.Num() ? Drive->Wheels[0]->GetSteerAngle() : 0.0f;
 		Drive->SetSteeringInput(SteerKey);
 		Drive->SetThrottleInput(GasKey);
 		Drive->SetBrakeInput(BrakeKey);
+		// Space with a steering key lets the tail out: the rear tyres hold less. Straight on, and in a slow car, it is the handbrake.
+		if (BakuArcade::On())
+		{
+			// His tyres and steering (`BakuArcade`): the keys go there as they are. Unreal gets them as well, for the gears, the sound and the spinning wheels.
+			BakuArcade::Keys(SteerKey, GasKey - BrakeKey, bHand || !Car->IsDriven());	// who gets out leaves it with the handbrake on
+			Drifting = BakuArcade::Loose(); WheelsNow = BakuArcade::Turned();
+			for (int32 i = 2; i < Drive->Wheels.Num(); i++) { Drive->SetWheelFrictionMultiplier(i, Drive->Wheels[i]->FrictionForceMultiplier); }
+			Drive->SetHandbrakeInput(bHand && GasKey < 0.1f && BrakeKey < 0.1f);
+			return;
+		}
+		if (BakuEpicDrive::Now())
+		{
+			for (int32 i = 2; i < Drive->Wheels.Num(); i++) { Drive->SetWheelFrictionMultiplier(i, Drive->Wheels[i]->FrictionForceMultiplier * FMath::Lerp(1.0f, BakuEpicDrive::Loose(), Drifting)); }
+			Drive->SetHandbrakeInput(bHand && (Ahead < 5.0f || FMath::Abs(SteerKey) < 0.1f));
+			return;
+		}
 		Drive->SetHandbrakeInput(bHand);
 		return;
 	}
@@ -116,13 +139,14 @@ void UBakuDriving::TickComponent(float Delta, ELevelTick TickType, FActorCompone
 	Drive->SetWheelFrictionMultiplier(2, FMath::Lerp(GripRear, 0.9f, Drifting)); Drive->SetWheelFrictionMultiplier(3, FMath::Lerp(GripRear, 0.9f, Drifting));
 
 	// The front wheels: as far as this turn needs. In a slide they look where the car goes, as a driver would hold them.
-	const float Turn = Key * Turns(Speed);
+	const float Turn = Key * Turns(Speed) * Temper.Turn;
 	// How fast the way itself comes round in a drift: half by the key, so it bends from the first moment, half by how far the car stands across.
-	const float Bend = Turns(Planar) * DriftTurn * (0.5f * Key - 0.5f * FMath::Clamp(FMath::Sin(Across) / FMath::Sin(FMath::DegreesToRadians(Aside)), -1.2f, 1.2f));
+	const float Bend = Turns(Planar) * Temper.Turn * DriftTurn * (0.5f * Key - 0.5f * FMath::Clamp(FMath::Sin(Across) / FMath::Sin(FMath::DegreesToRadians(Aside)), -1.2f, 1.2f));
 	Angle = FMath::RadiansToDegrees(FMath::Atan(WheelBase * Turn / FMath::Max(Speed, 1.0f))) + Key * 2.0f;
 	if (Speed < 1.0f) { Angle = Key * FullTurn; }
 	const float Loose = FMath::Sign(Slide) * FMath::Max(0.0f, FMath::Abs(Slide) - 4.0f);
 	const float Wheels = FMath::Lerp(Angle + (Down >= 3 ? Loose * 0.6f : 0.0f), Slide + Key * 8.0f, Drifting);
+	WheelsNow = Wheels;
 	Drive->SetSteeringInput(FMath::Clamp(Wheels / FullTurn, -1.0f, 1.0f));
 
 	if (Down >= 3 && Speed > 1.5f)
@@ -159,7 +183,7 @@ void UBakuDriving::TickComponent(float Delta, ELevelTick TickType, FActorCompone
 	GasNow = FMath::FInterpConstantTo(GasNow, GasKey, Delta, GasKey > GasNow ? 9.0f : 12.0f);
 	const float Ease = bHand || Drifting > 0.0f ? 1.0f : FMath::GetMappedRangeValueClamped(FVector2f(6.0f, 18.0f), FVector2f(1.0f, 0.25f), FMath::Abs(Slide));
 	// In a drift the engine holds the speed, it does not add to it.
-	Drive->SetThrottleInput(GasNow * Ease * FMath::Lerp(1.0f, 0.45f, Drifting));
+	Drive->SetThrottleInput(GasNow * Ease * FMath::Lerp(1.0f, 0.45f, Drifting) * Temper.Gas * FMath::Clamp((Temper.Top - Ahead) / 4.0f, 0.0f, 1.0f));
 	// Backwards it goes 35 km/h at most.
 	// A tap only slows it a little; held, the brake is full after a quarter of a second. Standing or rolling back it is the key for backwards.
 	BrakeNow = FMath::FInterpConstantTo(BrakeNow, BrakeKey, Delta, BrakeKey > BrakeNow ? 2.5f : 10.0f);

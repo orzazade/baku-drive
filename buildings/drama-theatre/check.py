@@ -7,7 +7,7 @@ import check
 from sizes import *
 # (low x, high x, low y, high y) in metres between two heights; y runs to the back, the front wall stands at -33.1. The first model had a porch that is not there (README.md): these are the numbers of the photographs and of the outline on the map.
 HEIGHTS = {'all heights': (-1e9, 1e9), 'walls, 12 to 15 m': (12., 15.), 'cornice, 20 to 21.7 m': (20., 21.7), 'stage tower, 26.5 to 28 m': (26.5, 28.), 'terraces, 2 to 4 m': (2., 4.)}
-LINES = {'all heights': [-29.575, 29.575, -42.176, 37.81], 'walls, 12 to 15 m': [-19.51, 19.51, -33.102, 37.24], 'cornice, 20 to 21.7 m': [-19.96, 19.96, -33.91, 37.81], 'stage tower, 26.5 to 28 m': [-12.092, 12.892, 1.808, 26.592], 'terraces, 2 to 4 m': [-29.515, 29.515, -36.275, 37.08]}      # measured on the model whose sizes were solved from the photos; not the first outline (README)
+LINES = {'all heights': [-29.575, 29.575, -56.6, 37.81], 'walls, 12 to 15 m': [-19.51, 19.51, -33.102, 37.24], 'cornice, 20 to 21.7 m': [-19.96, 19.96, -33.91, 37.81], 'stage tower, 26.5 to 28 m': [-12.092, 12.892, 1.808, 26.592], 'terraces, 2 to 4 m': [-29.515, 29.515, -36.275, 37.08]}      # measured on the model whose sizes were solved from the photos; not the first outline (README); -56.6 is the kerb of the long lawn before the stairs
 EYES = check.ring(85, 1.6, y=2) + check.ring(60, 3.2, shift=.13, y=2) + [(x, -46., 1.6) for x in range(-28, 30, 8)] + [(s*40, y, 6.6) for s in (-1, 1) for y in range(-30, 50, 10)] + check.ring(130, 80., 12, .2) + check.ring(80, 55., 12, .4)
 
 

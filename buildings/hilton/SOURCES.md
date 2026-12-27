@@ -6,6 +6,8 @@
 | Sky in the test pictures (not in the repo) | Poly Haven, kloofendal_48d_partly_cloudy_puresky: https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | CC0 |
 | Plan | OpenStreetMap, way 152192792 | ODbL, only read for sizes |
 
+Paving, drive, lawns and trees of `ground.json`: OpenStreetMap, © OpenStreetMap contributors, ODbL.
+
 Photographs were only looked at and measured; none is in the repo and none is in a texture. All from Wikimedia Commons:
 
 - Formula 1 2026 Azerbaijan Grand Prix 3.jpg, 2026, CC BY 4.0 (solved)

@@ -5,6 +5,8 @@ from math import pi, tau, sin, cos
 import mason as m, finestone as f, carve as c, mosque as q
 import carving as k
 from stones import *
+import street
+from street import lit, sign, aircon
 
 GR = -3.0
 XT, XE, XC, YW, XW = -52.15, 23.45, -8.50, -7.00, -52.00            # corner of the tower, right end, middle of the big gate, front of the wings, front to the street
@@ -16,6 +18,8 @@ YCS, YCN, HC = 6.70, 34.20, 1.54                                    # its two sm
 YN, XI, YB, YB2 = 41.30, -41.30, 7.00, 11.60                        # north end, courtyard side, backs
 TOP, TOPW = 15.85, 16.10
 STEP = np.array([.175, .080, .062])
+GRANITE = np.array([.185, .062, .052])
+AIR = [(-45.25, z, .0) for z in (.95, 1.78, 2.62)] + [(-31.75, z, .0) for z in (1.35, 2.2)] + [(-42.36, 10.35, .02), (-37.02, 10.1, .02), (-45.0, 5.2, .02), (-39.70, 5.1, .02), (-34.35, 5.0, .02)]          # on the wing beside the tower: 2019
 
 
 @contextmanager
@@ -73,11 +77,18 @@ def wing(u0, u1, mids, top, half=.64, rec=.84, ground='shops', tone=FRAME, tint=
     ledge([(u0, .0), (u1, .0)], [(0, 3.62), (.05, 3.66), (.09, 3.80), (.17, 3.88), (.17, 3.97), (.0, 4.02), (-.36, 4.022)])
     # the ground floor
     if ground == 'shops':
-        H = [m.rect(x, 1.36, .30, 2.95) for x in mids]; sand(u0, u1, GR, 3.70, .0, H, kind='even')
+        H = [m.rect(x, 1.42, .30, 2.95) for x in mids]; sand(u0, u1, GR, 3.70, .0, H, kind='plaster')
         for i, (x, h) in enumerate(zip(mids, H)):
-            reveal(h, -.34, 0., WINE); door = i == len(mids) - 2
-            glass(h, -.28, (.5,) if door else (), (.80,) if door else (.84,), WINE, .10, .07, tint=(.9, .8, .75)); edging(np.array(h + h[:1])[1:], band(.12, .05), 0., tone=WINE, shut=False)
-            if door: m.box(x - .85, x + .85, -.02, .55, GR, .15, tone=np.array([.50, .47, .43]))
+            reveal(h, -.20, 0., WINE); door = i == len(mids) - 2; lit(h, -.17, f'window{i}'); edging(np.array(h + h[:1])[1:], band(.10, .05), 0., tone=WINE, shut=False)
+            m.boxes([(x, -.13, 2.36)], (1.42, .06, .055), 'HeroWood', WINE, 0); door or m.boxes([(x + e*.24, -.13, 1.33) for e in (-1, 1)], (.045, .06, 2.06), 'HeroWood', WINE, 0)
+            m.box(x - .80, x + .80, -.05, .09 if not door else .055, GR, .30 - .28*door, mat='HeroGranite', tone=GRANITE, bevel=.008)          # the red granite under the panes
+            if door: m.box(x - 1.25, x + 1.25, -.02, .95, GR, .015, mat='HeroGranite', tone=STEP*1.25, bevel=.01); m.box(x - 1.0, x + 1.0, -.02, .60, GR, .16, mat='HeroGranite', tone=STEP*1.25, bevel=.01); sign(x, 3.32, 2.70, .62, .10, 'sign0')
+        for u, z, d in AIR: aircon(u, z, d)
+    elif ground == 'stall':                                              # street side beside the tower: a white front with a stall under a yellow board
+        G, h = m.rect(mids[-1], 1.50, .10, 2.72), m.rect(mids[-2], 1.50, .72, 2.72); g = low_arch(mids[0], .52, .75, 2.55, .22); sand(u0, u1, GR, 3.70, .0, [G, h, g], kind='plaster'); reveal(g, -.34, 0.); glass(g, -.28, (.5,), (.62,), BRONZE, tint=BROWN)
+        for q_, c_ in ((G, 'window6'), (h, 'window5')): reveal(q_, -.20, 0., (.55, .55, .53)); lit(q_, -.17, c_); edging(np.array(q_ + q_[:1])[1:], band(.08, .04), 0., tone=(.60, .60, .58), shut=False)
+        sign((mids[-1] + mids[-2])/2 - .1, 3.22, 3.9, .58, .12, 'sign2'); m.box(mids[-1] - .95, mids[-1] + .95, -.02, .50, GR, .14, mat='HeroGranite', tone=STEP*1.25, bevel=.01); m.box(mids[-2] - .85, mids[-2] + .85, -.02, .28, .62, .70, tone=PALE, bevel=.01)
+        aircon(mids[0] + 1.0, 2.35, .0); aircon(mids[0] - .95, 11.0, .02)
     elif ground == 'arches':
         H = [low_arch(x, .52, .75 if i % 2 == 0 else .55, 2.55, .22) for i, x in enumerate(mids)]; sand(u0, u1, GR, 3.70, .0, H, kind='even')
         for i, h in enumerate(H): reveal(h, -.34, 0.); glass(h, -.28, (.5,), (.62,), BRONZE, tint=BROWN)
@@ -160,7 +171,7 @@ def tower_foot():
         for u, z, d in ((1.32, 5.28, .34), (1.12, 5.80, .22)): m.box(e*u - .17, e*u + .17, -.45, d, 3.885 - .01*(u < 1.2), z, tone=SAND*dice.uniform(.95, 1.05), bevel=.02)
     m.box(-1.2, 1.2, -.46, .28, 3.9, 4.98, tone=SAND, bevel=.02); u = (np.arange(6) - 2.5)*.34; m.boxes(np.stack([u, np.full(6, .28), np.full(6, 4.55)], 1), (.13, .10, .56), tone=PALE, bevel=.012)
     ledge([(-TW, 0.), (TW, 0.)], [(0, 3.62), (.05, 3.66), (.10, 3.80), (.15, 3.88), (.15, 3.96), (0, 4.0)])
-    H = [m.rect(0, 1.70, .12, 2.75)]; sand(-TW, TW, GR, 3.68, 0., H); reveal(H[0], -.42, 0., WINE); glass(H[0], -.34, (.24, .5, .76), (.80,), WINE, .11, .06, tint=(.95, .85, .8)); edging(over(low_arch(0, 1.05, 2.8, 3.05, .42)), roll(.05), 0.)
+    H = [m.rect(0, 1.70, .12, 2.75)]; sand(-TW, TW, GR, 3.68, 0., H); reveal(H[0], -.42, 0., WINE); glass(H[0], -.34, (.24, .5, .76), (.80,), WINE, .11, .06, tint=(.95, .85, .8)); edging(over(low_arch(0, 1.05, 2.8, 3.05, .42)), roll(.05), 0.); sign(0, 3.16, 2.05, .60, .11, 'sign0'); m.box(-1.05, 1.05, -.05, .42, GR, .11, mat='HeroGranite', tone=STEP*1.25, bevel=.01); aircon(2.42, 1.95, .0)
     mass(-TW + .8, TW - .8, -.9, -.45, GR, 3.9)
 
 
@@ -187,7 +198,7 @@ def tower_high(odd):
 
 
 def tower_dome():
-    look_ = look('sand'); f.spun(0, 0, [(2.12, 28.9), (2.12, 29.42), (2.12, 29.80), (2.04, 30.10)], 3, look=look_, seed=seed()); f.spun(0, 0, [(1.90, 30.1), (1.90, 30.45), (1.90, 30.80), (1.90, 31.15)], 3, look=look_, seed=seed())
+    look_ = look('sand'); spun(0, 0, [(2.12, 28.9), (2.12, 29.42), (2.12, 29.80), (2.04, 30.10)], 3, look=look_, seed=seed()); spun(0, 0, [(1.90, 30.1), (1.90, 30.45), (1.90, 30.80), (1.90, 31.15)], 3, look=look_, seed=seed())
     m.turned(0, 0, [(1.5, 30.09), (2.04, 30.10), (1.9, 30.12)], 48, False, tone=SAND*.8); m.turned(0, 0, [(1.85, 30.98), (2.02, 31.10), (2.07, 31.20), (2.07, 31.62), (2.00, 31.72), (1.90, 31.74)], 48, False, tone=SAND*1.04)
     a = tau*(np.arange(26) + .5)/26
     for x in a:
@@ -201,10 +212,10 @@ def tower_dome():
 # --- domes of the smaller towers ---------------------------------------------------------------------------------------------------------------------------
 def onion(r, z, h, teeth=True, tall=1.6, lamp=.9):
     """An eight-sided dome over an eight-sided drum. r: from the middle to a side, z: foot of the drum, h: foot of the dome, tall: how high it rises."""
-    g = 1/cos(pi/8); s = pi/8; L = look('sand'); n = max(2, round((h - z)/.37)); f.spun(0, 0, [(r*.94*g, x) for x in np.linspace(z, h, n + 1)], n, look=L, seed=seed(), facets=8, start=s)
+    g = 1/cos(pi/8); s = pi/8; L = look('sand'); n = max(2, round((h - z)/.37)); spun(0, 0, [(r*.94*g, x) for x in np.linspace(z, h, n + 1)], n, look=L, seed=seed(), facets=8, start=s)
     P = [(r*.985, h + .0), (r*1.03, h + tall*.12), (r*1.05, h + tall*.26), (r*1.03, h + tall*.40), (r*.95, h + tall*.55), (r*.80, h + tall*.71), (r*.58, h + tall*.86), (r*.34, h + tall*.95), (r*.17, h + tall)]
     w_ = np.linspace(0, 1, max(6, round(tall*1.36/.37)) + 1); s_ = np.r_[0, np.cumsum(np.hypot(*np.diff(k.curve(P, 6), axis=0).T))]; q_ = k.curve(P, 6); P = [(float(np.interp(x*s_[-1], s_, q_[:, 0])), float(np.interp(x*s_[-1], s_, q_[:, 1]))) for x in w_]
-    m.turned(0, 0, [(r*.9*g, h - .012), (r*.985*g, h), (r*.9*g, h + .01)], 8, tone=SAND*.7, start=s); f.spun(0, 0, [(a*g, b) for a, b in P], len(P) - 1, look=L, seed=seed(), facets=8, start=s)
+    m.turned(0, 0, [(r*.9*g, h - .012), (r*.985*g, h), (r*.9*g, h + .01)], 8, tone=SAND*.7, start=s); spun(0, 0, [(a*g, b) for a, b in P], len(P) - 1, look=L, seed=seed(), facets=8, start=s)
     m.turned(0, 0, [(.01, z + .02), (r*.90*g, z + .03), (r*.90*g, h)] + [(a*g*.96, b) for a, b in P[1:]] + [(.01, h + tall + .01)], 8, tone=SAND*.6, start=s)          # the body behind the stones
     if teeth:
         w = 2*r*.985*np.tan(pi/8); k_ = 5; p = w/k_
@@ -238,7 +249,7 @@ def dome_tower(tone=FRAME, tint=(1, 1, 1)):
     B, O = 1.02, .13; door = low_arch(0, .60, .08, 2.30, .10); mass(-B + .04, B - .04, -.2, O - .03, 3.7, 5.66); m.box(-B, B, -.02, O + .012, 5.62, 5.76, tone=SAND*1.03, bevel=.02)
     for e in (-1, 1): a, b = sorted((e*B, e*F)); mass(a + .04, b - .04, -.8, -.03, GR, 5.7); sand(a, b, 3.95, 5.70); sand(a, b, GR, 3.72, kind='even'); side(e*B, 0., O, 3.95, 5.62, e); side(e*B, 0., O, GR, 3.72, e)
     sand(-B, B, 3.95, 5.62, O); m.solid(m.disc(0, 4.72, .50, 28), O - .02, O + .015, tone=SAND*.8); m.around(m.disc(0, 4.72, .40, 28), [(0, -.02), (0, .09), (.05, .12), (.13, .12), (.17, .06), (.20, -.01)], O + .01, skip_foot=False, tone=SAND*1.05); glass(m.disc(0, 4.72, .40, 24), O + .05, (), (.5,), tone, .05, tint=tint)
-    sand(-B, B, GR, 3.72, O, [door], kind='even'); reveal(door, -.35, O); m.flat(door, -.28, 'HeroWood', tone=np.array([.10, .085, .07])); m.box(-.72, .72, O - .02, O + .20, 2.72, 2.92, tone=SAND*1.03, bevel=.02)
+    sand(-B, B, GR, 3.72, O, [door], kind='even'); m.box(-.86, .86, O - .02, O + .42, GR, .07, mat='HeroGranite', tone=STEP*1.25, bevel=.01); reveal(door, -.35, O); m.flat(door, -.28, 'HeroWood', tone=np.array([.10, .085, .07])); m.box(-.72, .72, O - .02, O + .20, 2.72, 2.92, tone=SAND*1.03, bevel=.02)
     for x in (-.55, 0, .55): m.box(x - .08, x + .08, O - .02, O + .15, 2.50, 2.73, tone=SAND, bevel=.02)
     ledge([(-H, -2.0), (-H, 0.), (-B, 0.), (-B, O), (B, O), (B, 0.), (H, 0.), (H, -2.0)], [(0, 3.62), (.05, 3.66), (.10, 3.80), (.15, 3.88), (.15, 3.96), (0, 4.0)])
     with front(0, H): m.box(-H + .012, H - .012, -H + .012, H - .012, 15.78, 15.856, tone=SAND*.85, bevel=0)
@@ -282,7 +293,7 @@ def arcade(s, windows=True):
         if end:
             mass(l + .04, r - .04, D, -.03, GR, 11.2); white(l, r, 5.7, 10.70) ; sand(l, r, 3.98, 5.7); sand(l, r, 11.0, 11.12); ledge([(l, -.0), (r, .0)], [(0, 10.68), (.03, 10.72), (.05, 10.86), (.09, 10.92), (.09, 11.02), (0, 11.06)])
         else:
-            m.box(l + .01, r - .01, -.97, -.01, 11.10, 11.125, tone=SAND, bevel=0); mass(l + .05, r - .05, -.9, -.022, 11.13, 12.9); k.capital(x, -.49, 9.88, w=.98, tall=1.24); w = np.linspace(6.36, 9.86, 10); f.spun(x, -.49, [(.40, z) for z in w], 9, look=look('sand'), seed=seed(), size=(.5, .9)); k.foot(x, -.49, 5.70)
+            m.box(l + .01, r - .01, -.97, -.01, 11.10, 11.125, tone=SAND, bevel=0); mass(l + .05, r - .05, -.9, -.022, 11.13, 12.9); k.capital(x, -.49, 9.88, w=.98, tall=1.24); w = np.linspace(6.36, 9.86, 10); spun(x, -.49, [(.40, z) for z in w], 9, look=look('sand'), seed=seed(), size=(.5, .9)); k.foot(x, -.49, 5.70)
             m.box(x - .53, x + .53, -1.02, .04, 3.45, 5.70, tone=SAND*dice.uniform(.97, 1.04), bevel=.015)
     for x in mids:
         l, r = x - HO - .5, x + HO + .5; W = .82; lo = m.rect(x, 2*W, 4.92, 8.17); up = arched(x, W, 9.42, 10.72, 1.05); cuts = [a, (mids[0] + mids[1])/2, (mids[1] + mids[2])/2, b]; l, r = cuts[mids.index(x)], cuts[mids.index(x) + 1]
@@ -299,6 +310,8 @@ def arcade(s, windows=True):
     ledge([(a, 0.), (b, 0.)], [(0, 3.62), (.05, 3.66), (.09, 3.80), (.17, 3.88), (.17, 3.95), (0, 3.985), (-1.0, 3.99)])
     G = [low_arch(s*x, .62, .95, 2.90, .30) for x in (13.25, 16.35)]; sand(a, b, GR, 3.72, 0., G); mass(a, b, D - .35, -.40, GR, 3.9)
     for h in G: reveal(h, -.34, 0.); glass(h, -.26, (.5,), (.18, .60, .80), BRONZE, tint=(.55, .5, .5)); edging(over([(p[0], max(p[1], 2.72)) for p in np.asarray(m.grow(h, .07))]), roll(.045), 0.)
+    if s < 0: sign(-14.8, 3.40, 4.6, .46, .10, 'sign1')
+    aircon(s*17.65, 1.5, .0)
 
 
 # --- the big gate on the square ----------------------------------------------------------------------------------------------------------------------------
@@ -422,11 +435,11 @@ def big_stairs():
         block(*S(2.52, 3.82), L - 1.30, L, GR, 2.68, .30, fr, .16)
         # the lower flight runs outwards behind its wall, the upper one back to the terrace
         flight(*S(2.9, 7.5), U + .02, L - .42, .12, LA, 15, 'u', e); flight(*S(4.45, 7.9), .02, U - .3, LA, FL, 14, 'u', -e); m.box(*S(7.45, 9.0), .032, 5.0, GR, LA, tone=STEP*1.05, bevel=0); m.box(*S(7.40, 8.0), 4.9, L - .4, GR, LA - .002, tone=STEP*1.05, bevel=0); block(*S(8.36, 9.0), 4.70, 5.10, GR, 3.08, .14, 'f'); mass(*S(3.8, 7.5), U, L - .4, GR, .1)
-        p = [(e*3.80, GR), (e*6.24, GR), (e*6.24, 3.02), (e*3.80, 1.88)]; slope(p, L - .42, L); rake(e*3.80, 1.88, e*6.24, 3.02, L - .44, L + .03)
+        p = [(e*3.82, GR), (e*6.24, GR), (e*6.24, 3.02), (e*3.82, 1.89)]; slope(p, L - .42, L); rake(e*3.80, 1.88, e*6.24, 3.02, L - .44, L + .03)
         tri = [(e*3.92, .72), (e*6.10, 1.78), (e*6.10, 2.72), (e*3.92, 1.66)]; pan(tri, L, e)
         p = [(e*4.50, GR), (e*7.95, GR), (e*7.95, 2.90), (e*4.50, 4.62)]; slope(p, U - .30, U); rake(e*4.50, 4.62, e*7.95, 2.90, U - .32, U + .03); tri = [(e*4.72, 3.42), (e*6.02, 2.77), (e*6.02, 3.60), (e*4.72, 4.24)]; pan(tri, U, e)
         block(*S(6.20, 8.36), L - .42, L + .02, GR, 3.14, .14, fr); x = e*7.28; k.ground(x - .92, x + .92, 2.02, 2.80, L + .034); k.lay(k.festoon(1.78, .70), L + .034, x, 2.05)
-        block(*S(7.94, 8.36), 5.10, L - .40, GR, 3.10, .14, fr)
+        block(*S(7.94, 8.355), 5.10, L - .40, GR, 3.10, .14, fr)
         end_wall(e)
 
 
@@ -603,7 +616,7 @@ def backs():
     with front(XI, 0, 1): plain(YB2, YN, 15.0, 9)
     with front(0, YN, 2): plain(-XI, -XW, TOPW, 3, over=-XW - .52); m.box(-XI + .004, -XI + .3, -.465, -.012, 14.995, TOPW - .11, tone=SAND, bevel=0); m.box(-XW - .3, -XW + .004, -.3, -.008, 14.71, TOPW - .105, tone=SAND, bevel=0)
     with front(XE, 0, 1):                                                       # the right end, a hand's breadth from the station hall
-        sand(YW, YB, GR, 14.70, 0., kind='even'); sand(YW + .05, YB, 14.70, TOP - .1, 0., kind='even'); coping([(YW + .502, 0.), (YB, 0.), (YB, -.48)], TOP); mass(YW + .06, YB - .02, -.5, -.02, GR, TOP - .09, SAND*.85); m.box(YW + .046, YW + .3, -.3, -.008, 14.71, TOP - .105, tone=SAND, bevel=0)
+        sand(YW, YB, GR, 14.70, 0., kind='even'); sand(YW + .05, YB, 14.70, TOP - .1, .0022, kind='even'); coping([(YW + .502, 0.), (YB, 0.), (YB, -.48)], TOP); mass(YW + .06, YB - .02, -.5, -.02, GR, TOP - .09, SAND*.85); m.box(YW + .046, YW + .3, -.3, -.008, 14.71, TOP - .105, tone=SAND, bevel=0)
     roof([(XT + 1., YW + .3), (-22.6, YW + .3), (-22.6, YB2 - .2), (XT + 1., YB2 - .2)], 14.5, 1.0, GREEN); roof([(-22.8, YW + .3), (XE - .3, YW + .3), (XE - .3, YB - .2), (-22.8, YB - .2)], 14.75, 1.75, GREY); roof([(XQ + 3.75, YB2 - .6), (XI - .2, YB2 - .6), (XI - .2, YN - .3), (XQ + 3.75, YN - .3)], 14.5, .95, GREEN)
     for a, b in ((YB2 - .6, YQ - HQ + .2), (YQ + HQ - .2, YN - .3)): m.box(XW + .4, XQ + 3.75, -b, -a, 14.3, 14.51, mat='HeroRoof', tone=GREEN, bevel=0)
     # the low museum hall in the yard
@@ -624,7 +637,7 @@ def p_tower(): tower()
 def p_wings():
     a = -45.95
     with front(0, YW): wing(a, XA - HD + .1, [-43.74 + 2.68*i for i in range(5)], TOP); wing(XB + HD - .1, XE, [15.95, 19.05], TOP, ground='arches', tone=BRONZE, tint=BROWN)
-    with front(XW, 0, 3): wing(-(YCS - HC) - .1, 1.02, [-4.38, -2.20, -.02], TOPW, .60, .80, ground='arches'); wing(-YN, -(YCN + HC) + .1, [-40.24, -38.355, -36.47], TOPW, .56, .74, ground='arches')
+    with front(XW, 0, 3): wing(-(YCS - HC) - .1, 1.02, [-4.38, -2.20, -.02], TOPW, .60, .80, ground='stall'); wing(-YN, -(YCN + HC) + .1, [-40.24, -38.355, -36.47], TOPW, .56, .74, ground='arches')
 def p_domes():
     for x, a, b in ((XA, FRAME, (1, 1, 1)), (XB, BRONZE, BROWN)):
         with front(x, YD): dome_tower(a, b)
@@ -644,7 +657,8 @@ def p_street():
 def p_street_stairs():
     with front(XQ, YQ, 3): street_stairs()
 def p_backs(): backs(); pipes()
-PARTS = dict(tower=p_tower, wings=p_wings, domes=p_domes, arcades=p_arcades, gate=p_gate, stairs=p_stairs, street=p_street, streetstairs=p_street_stairs, backs=p_backs)
+def p_square(): street.square()
+PARTS = dict(tower=p_tower, wings=p_wings, domes=p_domes, arcades=p_arcades, gate=p_gate, stairs=p_stairs, street=p_street, streetstairs=p_street_stairs, backs=p_backs, square=p_square)
 def build(some=None):
     for n, go in PARTS.items():
         if not some or n in some: go()
@@ -659,3 +673,4 @@ def hull():
     B(XC - 4.55, XC + 4.55, YP - 3.05, YP + 1, GR, 4.7); s(2.52, 6.4, YP - 6.6, YP - 3., 1.6); s(6.2, 9.36, YP - 6.6, YP + 1., 3.)
     w = lambda a, b, d0, d1, z: [B(XQ - d1, XQ - d0, *sorted((YQ + e*a, YQ + e*b)), GR, z) for e in (-1, 1)]
     w(0, 6.0, -1., 3.2, 4.45); w(5.9, 10.4, -1.4, 3.14, 2.7); w(10.3, 14.6, -1.4, 3.17, 1.8)
+    street.hull()

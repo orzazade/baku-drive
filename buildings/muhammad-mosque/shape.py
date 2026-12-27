@@ -9,6 +9,7 @@ YARD = -5.13
 BLOCK = (-6.24, -4.20); BTOP = 4.85; LEDGE = 2.50        # the corner block with the two street doors: its corner, its top, the stones that stand out
 APSE = (-4.75, 5.72); APSE_R = (1.17, 1.44)              # the half round tower of the mihrab: middle, radius above and below
 MINARET = (4.27, .82); FOLD, LACE, BALCONY, DRUM = 16.35, 18.15, 19.85, 22.55
+LEAN = .10, -.14                             # so far to the right and to the lane stands the top of the minaret, 22.5 over the street; judged by eye
 radius = lambda z: 2.99 - .0373*np.asarray(z, float)
 # yard side, measured from the minaret corner: from, to, foot, tip
 BIG = ((1.65, 3.43), (8.37, 10.06)), .08, 2.34
@@ -43,12 +44,12 @@ def outline(): return [C, (-10.41, BLOCK[1]), BLOCK, (BLOCK[0], C[1] + (BLOCK[0]
 
 
 def ground():
-    """The land round the mosque for the pictures and the check: the street above, the yard below, a wall between them."""
+    """The land round the mosque for the pictures and the check: the street above, the yard below, a wall between them (none where the stairs go down)."""
     s = np.concatenate([[-150, -70, -40, -26], np.arange(-18, 19, 1.), [26, 40, 70, 150]]); V, F = [], []
     for name, f, y0, y1 in (('street', street, None, 1), ('yard', yard, 1, None)):
         for a, b in zip(s[:-1], s[1:]):
             e = 1.8 if a < 1 else 2.8 if a < 7 else 4.8; ys = np.unique(np.r_[s[s < e], e] if y1 else np.r_[e, s[s > e]])
             for c, d in zip(ys[:-1], ys[1:]): n = len(V); V += [(x, y, float(f(x, y))) for x, y in ((a, c), (b, c), (b, d), (a, d))]; F += [(n, n + 1, n + 2), (n, n + 2, n + 3)]
-            if y1: n = len(V); V += [(b, e, float(yard(b, e)) - 1), (a, e, float(yard(a, e)) - 1), (a, e, float(street(a, e))), (b, e, float(street(b, e)))]; F += [(n, n + 1, n + 2), (n, n + 2, n + 3)]
+            if y1 and a not in (7, 8): n = len(V); V += [(b, e, float(yard(b, e)) - 1), (a, e, float(yard(a, e)) - 1), (a, e, float(street(a, e))), (b, e, float(street(b, e)))]; F += [(n, n + 1, n + 2), (n, n + 2, n + 3)]
         k = 0
     return np.array(V, float), np.array(F, np.int64)

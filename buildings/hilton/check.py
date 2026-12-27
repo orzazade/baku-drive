@@ -7,7 +7,7 @@ import check, shape
 from check import ring
 # outer lines x0, x1, y0, y1 in the axes of the file, from the solved photographs (README.md)
 HEIGHTS = {'foot, 1 to 4 m': (1., 4.), 'slab, 30 to 60 m': (30., 60.), 'band, 74 to 78.4 m': (74., 78.4), 'round top, 89 to 91 m': (89., 91.), 'all heights': (-1e9, 1e9)}
-LINES = {'foot, 1 to 4 m': [-42.79, 46.45, -14.2, 15.55], 'slab, 30 to 60 m': [-42.55, 46.35, -13.93, 15.53], 'band, 74 to 78.4 m': [-43.16, 46.57, -14.14, 15.74], 'round top, 89 to 91 m': [-12.52, 12.40, -11.01, 13.91], 'all heights': [-43.25, 46.87, -14.6, 23.34]}
+LINES = {'foot, 1 to 4 m': [-42.79, 46.45, -14.2, 15.55], 'slab, 30 to 60 m': [-42.55, 46.35, -13.93, 15.53], 'band, 74 to 78.4 m': [-43.16, 46.57, -14.14, 15.74], 'round top, 89 to 91 m': [-12.52, 12.40, -11.01, 13.91], 'all heights': [-43.25, 50.93, -14.6, 23.34]}
 STONE = ('HeroStone', 'Metal', 'Glass', 'Frame', 'Dark', 'Roof'); EYES = ring(75, 1.6, 16) + ring(110, 8., 12, .2) + ring(260, 30., 10, .1) + ring(120, 95., 10, .3) + ring(150, 170., 8)
 
 

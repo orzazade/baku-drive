@@ -17,8 +17,8 @@ for k, s in S.items():
     grime = np.clip((.85 - a)/.85, 0, 1); z = P[:, 2]
     if k == 'HeroStone':
         big, small, run, spot = n3(4.5, 1), n3(.8, 2), n3(.34, 3, 7.), n3(1.7, 4, 2.2); grey = C.sum(1)/3; warm = (C[:, 0] - C[:, 2])/np.maximum(grey, 1e-6)            # warm: how yellow the paint of this part is
-        old = np.clip((run - .50)*2.6 + (big - .5)*1.6 + .5*np.clip(z - 13.6, 0, 2.2)/2.2, 0, 1)*np.clip(1 - warm, 0, 1)*(P[:, 1] < -20)          # the ochre of before comes through, most near the roof
-        C = C*(1 - .55*old[:, None]) + np.array([.33, .225, .125])*.55*old[:, None]; soot = np.clip((spot - .52)*2.4, 0, 1)*np.clip(warm*1.4, 0, 1)*np.where(P[:, 1] < -19, 1., .2); C = C*(1 - .55*soot[:, None]) + np.array([.10, .10, .095])*.55*soot[:, None]
+        old = np.clip((run - .45)*2.6 + (big - .5)*1.6 + .5*np.clip(z - 13.6, 0, 2.2)/2.2, 0, 1)*np.clip(1 - warm, 0, 1)*(P[:, 1] < -20)*(np.abs(P[:, 0]) < 18)          # the ochre of before comes through, most near the roof
+        C = C*(1 - .70*old[:, None]) + np.array([.36, .262, .145])*.70*old[:, None]; soot = np.clip((spot - .52)*2.4, 0, 1)*np.clip(warm*1.4, 0, 1)*np.where(P[:, 1] < -19, 1., .2); C = C*(1 - .55*soot[:, None]) + np.array([.10, .10, .095])*.55*soot[:, None]
         left = (1 - .16*(big - .4) - .14*(small - .45) - .16*(run - .5))*(1 - np.where(warm > .75, .55, .80)*grime*(.6 + .7*small)); left *= 1 - .22*np.exp(-np.maximum(z, 0)/1.1)*(.4 + small); C = C*np.clip(left, .15, 1.2)[:, None]; C *= (1 + np.clip(N[:, 2:] - .5, 0, 1)*np.array([.10, .10, .02]))
         # soot: under the arch over the great window, under the towers' cornices, on everything the rain does not reach
         r = np.hypot(P[:, 0] - house.MID, z - 2.73); on = P[:, 1] < -25.; f = .5 + .5*np.clip(small*1.4 - .2, 0, 1); lit = np.clip((C.sum(1)/3)/.20, .5, 1.6)

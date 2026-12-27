@@ -112,6 +112,12 @@ From photographs and OpenStreetMap, for the map. East and north in metres from 4
 
 No free photograph shows the paving at the foot. Grey stone slabs are a guess.
 
+## The flag on the screens
+
+`flag-show.hlsl` is the code of a material: the flag as cloth that runs round the tower in slow, big folds, with light and dark sides, crescent and star in the red. Inputs `P` (cm, z up from the foot), `H` (cm), `A` (radians round the tower), `T` (seconds). It
+gives light, 0..1, and needs no picture. There is no seam where `A` begins again. The crescent comes three times round the tower and runs with the cloth, once round in three minutes. The show of the real towers was only read about (flames, the colours of the
+flag, a figure with a flag, water, a change about every two minutes); no film of it was free to fetch, so the folds are from films of real flags.
+
 ## What is guessed
 
 - The west side of the podium, the doors, the canopies and everything the pines hide.

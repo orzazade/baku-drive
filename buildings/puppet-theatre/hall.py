@@ -2,14 +2,15 @@
 x to the right along the front, y to the back, z = 0 the paving before the front; the same middle and turn as the first model."""
 import numpy as np
 from math import sin, cos, asin, ceil, pi, tau, sqrt, atan2, hypot
+import yard
 import mason as m, carve as c, painted as p, baroque as b, ornament as o
 from mason import window, boxes, box, flat, rib, tube, at, rect, arch, disc, lin
 from carve import arc, plate, edge, balls
 from painted import side, skin, deck, scales, gore, turned
 
 dice = np.random.default_rng(1910)
-Y, W = np.array([.690, .625, .462]), np.array([.765, .765, .720]); p.YELLOW, p.WHITE = Y, W; m.TRIM = W; m.MORTAR = W*.5
-STONE = np.array([.50, .415, .245]); WOOD = np.array([.150, .052, .030]); ZINC = np.array([.300, .337, .338]); SLATE = np.array([.40, .41, .40]); LAMP = np.array([.42, .43, .44]); PIPE = W*.93; BRASS = np.array([.30, .20, .06])
+Y, W = np.array([.665, .572, .382]), np.array([.765, .765, .720]); p.YELLOW, p.WHITE = Y, W; m.TRIM = W; m.MORTAR = W*.5
+STONE = np.array([.530, .425, .268]); WOOD = np.array([.135, .040, .020]); ZINC = np.array([.300, .337, .338]); SLATE = np.array([.40, .41, .40]); LAMP = np.array([.42, .43, .44]); PIPE = W*.93; BRASS = np.array([.30, .20, .06]); BRONZE = np.array([.040, .036, .030])
 PLINTH, HEAD, BEAM, FRIEZE, EDGE, LOW, RAIL = 1.75, 7.55, 7.88, 8.62, 9.32, 9.80, 10.62       # top of the stone foot, of the capitals, of the beam, of the frieze, of the cornice; foot and top of the balustrade
 DEEP = -3.; OUT = .15                                                          # how far the pilasters stand out
 
@@ -80,7 +81,7 @@ def narrow(q):
     with local('mid'):
         u = along('mid', q); hl = rect(u, .81, 1.88, 5.42); plate([(u - .70, PLINTH), (u + .70, PLINTH), (u + .70, 5.62), (u - .70, 5.62)], [hl], -.34, .06, .010, tone=W); hole('mid', m.grow(hl, .05)); sash(hl, -.20, kind=CURTAIN)
         edge(hl, [(0, .05), (.0, .085), (.05, .095), (.10, .085), (.14, .11), (.20, .11), (.20, .05)], 0, tone=W); box(u - .74, u + .74, 0, .105, PLINTH, 2.05, tone=W); box(u - .42, u + .42, -.3, .12, 1.80, 1.892, tone=W); box(u - .76, u + .76, 0, .13, 5.60, 5.68, tone=W)
-        plate(rect(u, 1.40, 5.66, 7.38), [], -.02, .045, .010, tone=W); [box(*sorted((u + g*.36, u + g*.74)), 0, .09, 6.32, 6.54, tone=W) for g in (-1, 1)]; m.flat([tuple(x) for x in arc((u, 6.45), .235, 0, 360, 32, rz=.29)[:-1]], .052, tone=Y*.93); b.put(o.shield(), u, .040, 6.47, tone=W, dirt=.55)
+        plate(rect(u, 1.40, 5.66, 7.38), [], -.02, .045, .010, tone=W); [box(*sorted((u + g*.36, u + g*.74)), 0, .09, 6.32, 6.54, tone=W) for g in (-1, 1)]; m.flat([tuple(x) for x in arc((u, 6.45), .235, 0, 360, 32, rz=.29)[:-1]], .052, tone=Y*.93); b.put(o.shield(), u, .024, 6.47, tone=W, dirt=.55)
 
 def portal():
     """The door in its round arch, the great wreath with the letters over it."""
@@ -96,8 +97,8 @@ def portal():
 
 def plaque(u, z, w, h):
     """A brass plate; its lines are only scratches, no words."""
-    box(u - w/2, u + w/2, OUT - .02, OUT + .035, z - h/2, z + h/2, mat='HeroPaint', tone=BRASS); g = np.random.default_rng(int(z*100))
-    for i in range(8): l = w*g.uniform(.25, .42); boxes([(u, OUT + .036, z + h*(.36 - .1*i))], (2*l, .004, .022), 'HeroPaint', BRASS*.35, bevel=0)
+    box(u - w/2, u + w/2, OUT - .02, OUT + .035, z - h/2, z + h/2, mat='HeroPaint', tone=BRONZE); g = np.random.default_rng(int(z*100))
+    for i in range(8): l = w*g.uniform(.25, .42); boxes([(u, OUT + .036, z + h*(.36 - .1*i))], (2*l, .004, .022), 'HeroPaint', BRONZE*3.2, bevel=0)
 
 def door(u, w, z0, z1, d, glass=0):
     """Two wings with panels, small panes on top."""
@@ -146,8 +147,8 @@ def modillions(l, spots, z=FRIEZE):
         a, e = a + (.24 if i else .02), e - (.24 if i < len(E) - 2 else .02); n = int(round((e - a)/.53)); 
         if n < 1: continue
         for k in range(n):
-            u = a + (e - a)*(k + .5)/n; q = [(u - .12, .12), (u + .12, .12), (u + .12, .50), (u - .12, .50)]; V = np.array([(x, d, zz) for zz, D in ((z + .42, .50), ) for x, d in q] + [(u - .095, .12, z + .13), (u + .095, .12, z + .13), (u + .095, .46, z + .25), (u - .095, .46, z + .25)]); block(V)
-            box(u - .135, u + .135, .10, .525, z + .375, z + .442, tone=W, bevel=.004)
+            u = a + (e - a)*(k + .5)/n; q = [(u - .105, .12), (u + .105, .12), (u + .105, .44), (u - .105, .44)]; V = np.array([(x, d, zz) for zz, D in ((z + .42, .44), ) for x, d in q] + [(u - .085, .12, z + .20), (u + .085, .12, z + .20), (u + .085, .41, z + .285), (u - .085, .41, z + .285)]); block(V)
+            box(u - .12, u + .12, .10, .465, z + .385, z + .442, tone=W, bevel=.004)
 
 def block(V):
     """Six faces from four corners on top and four below."""
@@ -224,7 +225,7 @@ def stoneblock(u0, u1, d, name):
     S = STONE; zs = [-.62, -.12, .36, .84, 1.30, PLINTH - .09]; g = .0016*(NAMES.index(name) % 5); box(u0 + .012, u1 - .012, -.07, d - .012, DEEP, PLINTH - .05, mat='HeroStep', tone=S*.6, bevel=0); box(u0 - .02, u1 + .02, -.05, d + .022, PLINTH - .088 - g, PLINTH + .004 + g, mat='HeroStep', tone=S*1.02, bevel=.006)
     for i, (a, e) in enumerate(zip(zs[:-1], zs[1:])):
         cut = u0 + (u1 - u0)*(.36 if i % 2 else .62) if (u1 - u0) > 1.2 else None; E = [u0, cut, u1] if cut else [u0, u1]
-        for x, y in zip(E[:-1], E[1:]): box(x + .0015, y - .0015, -.05, d + dice.uniform(-.0015, .0015), a + .0015, e - .0015, mat='HeroStep', tone=S*dice.uniform(.90, 1.08)*np.array([1, dice.uniform(.985, 1.01), dice.uniform(.94, 1.04)]), bevel=.004)
+        for x, y in zip(E[:-1], E[1:]): box(x + .0015, y - .0015, -.05, d + dice.uniform(-.0015, .0015), a + .0015, e - .0015, mat='HeroStep', tone=S*dice.uniform(.965, 1.03)*np.array([1, dice.uniform(.99, 1.01), dice.uniform(.97, 1.02)]), bevel=.0015)
 
 def slabs():
     """The slabs between the blocks."""
@@ -240,7 +241,7 @@ def slabs():
                     n = max(1, round((x1 - x0)/1.0)); X = np.linspace(x0, x1, n + 1); X[1:-1] += (.18 if r % 2 else -.18) + dice.uniform(-.08, .08, n - 1)
                     for s0, s1 in zip(X[:-1], X[1:]):
                         if k in DOORS and z1 > DOORS[k][2] and s1 > along(k, DOORS[k][0]) - DOORS[k][1] and s0 < along(k, DOORS[k][0]) + DOORS[k][1] or k == 'last' and z1 > .5 and any(s1 > along('last', y) - .47 and s0 < along('last', y) + .47 for y in (12.40, 14.45)): continue
-                        box(s0 + .0015, s1 - .0015, -.02, .075 + dice.uniform(-.0015, .0015), z0 + .0015, z1 - .0015, mat='HeroStep', tone=STONE*dice.uniform(.90, 1.08)*np.array([1, dice.uniform(.985, 1.01), dice.uniform(.94, 1.04)]), bevel=.004)
+                        box(s0 + .0015, s1 - .0015, -.02, .075 + dice.uniform(-.0015, .0015), z0 + .0015, z1 - .0015, mat='HeroStep', tone=STONE*dice.uniform(.965, 1.03)*np.array([1, dice.uniform(.99, 1.01), dice.uniform(.97, 1.02)]), bevel=.0015)
 
 
 # --- openings of the sides -----------------------------------------------------------------------------------------------------------------------------------------
@@ -298,7 +299,7 @@ def run(k, l, us):
     f, r = .10, -.20; w = .37; RAIL = globals()['RAIL'] + .002*(NAMES.index(k) % 4); full = lambda x0, x1, z0, z1, t=Y, a=0., bev=.008: box(x0, x1, r - a, f + a, z0, z1, tone=t, bevel=bev)
     x0, x1 = (-.10 if k in CONVEX0 else 0.), (l + .10 if k in CONVEX1 else l); x0, x1 = x0 + .006, x1 - .006
     if k == 'mid': x0, x1 = .006, l - .006
-    box(x0 + .004, x1 - .004, r - .004, f + .004, LOW - .02 - .002*(NAMES.index(k) % 4), LOW + .03, tone=Y, bevel=.008); E = sorted(us)
+    box(x0 + .004, x1 - .004, r - .004, f + .004, LOW - .02 - .002*(NAMES.index(k) % 4), LOW + .03 + .0017*(NAMES.index(k) % 5), tone=Y, bevel=.008); E = sorted(us)
     ends = [x0] + [q for u in E for q in (u - w, u + w)] + [x1]
     for u in E: full(u - w, u + w, LOW, RAIL + .10); box(u - .33, u + .33, r + .02, f + .015, RAIL + .09, RAIL + .16, tone=W); b.put(o.cushion(), u, (f + r)/2, RAIL + .15, (1., .82, 1.), tone=W, dirt=.45); b.put(o.drop(), u, f - .005, RAIL - .04, tone=W, dirt=.5)
     for x, y in zip(ends[::2], ends[1::2]):
@@ -385,12 +386,13 @@ def pipe(x, y):
 
 
 def build(parts=None):
-    todo = dict(openings=openings, walls=walls, plinth=plinth, slabs=slabs, parapet=parapet, roofs=roofs, steps=steps)
+    todo = dict(openings=openings, walls=walls, plinth=plinth, slabs=slabs, parapet=parapet, roofs=roofs, steps=steps, yard=yard.build)
     for k, f in todo.items():
         if not parts or k in parts or k == 'openings': f()
 
 def hull():
     B = m.hull_box; B(XL - .76, XR + .76, YF - .76, YP, 9., RAIL); B(XL - .42, XR + .42, YF - .42, YP, DEEP, RAIL); B(-3., 8.3, YC - .42, YF, DEEP, RAIL); B(XSL - .42, XS + .42, YP, YEL, DEEP, RAIL); B(-7.92, XS + .42, YEL, YE, DEEP, RAIL); B(-7.92, XT + .42, YE, 14.66, DEEP, RAIL); B(-3.36, XT + .42, 14.66, YT + .42, DEEP, RAIL); B(-3.36, 8.17, YT + .42, 18.82, DEEP, RAIL)
     m.hull_prism([(-4.4, YF), (.6, -22.77), (4.6, -22.77), (9.6, YF)], DEEP, .5); B(XS, XD + 2.4, -7.6, -.5, DEEP, .6)
+    B(yard.X0 - .1, yard.X1 + .1, yard.FENCE - .14, yard.FENCE + .42, DEEP, 1.)
     B(3.55, 6.15, 18.4, 20.05, DEEP, .33)
     for x in (-6.11, 11.40): B(x - 1.5, x + 1.5, -17.5, -14.5, RAIL - 1, 13.7)

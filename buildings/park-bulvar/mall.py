@@ -9,7 +9,7 @@ from slats import beams
 import shape
 from shape import EGG, FIN1, FIN2, FIN2S, FOOT, COURSE
 
-STONE = lin('e4e1da'); ROOF = np.array([.41, .465, .465]); SOFFIT = lin('6a6f70'); STEEL = lin('9aa09f'); LINE = (.050, .075, .078); BLACK = (.012, .017, .018); STRIPE = (.020, .034, .034); PALE = lin('a9c4c3'); BLUE = lin('44545c')
+STONE = lin('e4e4e1'); ROOF = np.array([.335, .375, .400]); SOFFIT = lin('6a6f70'); STEEL = lin('9aa09f'); LINE = (.050, .075, .078); BLACK = (.012, .017, .018); STRIPE = (.020, .034, .034); PALE = lin('a9c4c3'); BLUE = lin('44545c')
 THICK = 1.15; dice = np.random.default_rng(2010)
 
 
@@ -91,7 +91,7 @@ class Shell:
     def lay(self):
         f = self.face; X = np.arange(np.floor(min(self.a, self.b)), np.ceil(max(self.a, self.b)) + 1.); T = np.concatenate([np.linspace(0, 2, 24, False), np.linspace(2, self.n, self.n*3 - 5)]); tone = ROOF
         for back, flip, mat, c in ((0., 1., 'Roof', tone), (THICK, -1., 'Roof', SOFFIT)): sheet_on(f, X, T, back, flip, mat, c)
-        A = np.arange(np.ceil(X[0]*2)/2 + .25, X[-1], .5); A = A[np.abs(A - self.a) > .3]; lattice.uprights(f, A, T[:-1], T[1:], .035, .055, .02, mat='Roof', tone=tone*.92)
+        A = np.arange(np.ceil(X[0]*2)/2 + .25, X[-1], .5); A = A[np.abs(A - self.a) > .3]; lattice.uprights(f, A, T[:-1], T[1:], .018, .014, .03, mat='Roof', tone=tone*.50)          # flat sheets, a thin dark joint every half metre
         t = self.t[::3]; edge = lambda q, k: np.interp(t, self.t, q)
         for q, side in ((self.hi, self.s), (self.lo, -self.s)):
             k = t; x = np.interp(k, self.t, q); G, N, _ = f.frame(x, k); d = unit(np.gradient(G, axis=0)); e = np.cross(d, N); e = np.where(e[:, :1]*side < 0, -e, e); self.rim(G, e, N)

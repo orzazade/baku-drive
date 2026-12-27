@@ -4,7 +4,8 @@ import sys, os
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(here), 'kit'))
 import view
 from view import eye
-GAME, GREY, REAR = ((-.78, .62, 33.), 5.2, (1, .97, .93), -.75), ((-.6, .4, 60.), 1.0, (1, 1, 1), .10), ((.7, .6, 33.), 5.2, (1, .97, .93), -.75)
+GAME, GREY, REAR = ((-.78, .62, 33.), 11.0, (1, .97, .92), -1.75), ((-.6, .4, 60.), 1.0, (1, 1, 1), .10), ((.7, .6, 33.), 11.0, (1, .97, .92), -1.75)
+SIDE = ((-.25, .8, 45.), 11.5, (1, .97, .92), -1.75)                     # the sun of the long view from the left
 T = lambda x, y, z: (y - 13.3, 1.8 - x, z)                               # from the drawing (x along the front, y to the back) to the model
 V = {
     'street': eye(T(2., -28.5, 1.6), T(0, 0, 12.), 84, (1700, 1600), GAME),
@@ -21,6 +22,11 @@ V.update({k: ((x, y, z, a, b, c, l), wh, (0, 0, *wh), GREY) for k, x, y, z, a, b
     ('photo13', -38.25, 1.976, 1.588, 1.5863, .4365, -.0029, 1059.4, (1920, 1285)), ('photo12', -38.43, 1.814, 1.451, 1.5869, .4122, -.0031, 844.6, (1920, 1285)),
     ('photo5', -41.53, 24.70, 2.838, 2.1453, .1017, -.0163, 1768.4, (1920, 2868)), ('photo7', -34.51, -25.07, 2.180, .8432, .1058, -.0225, 1209.1, (1920, 2868)),
     ('photoside', -17.45, 79.65, 4.046, 2.8900, .2001, -.0027, 3111.9, (1920, 1747)))})
+
+
+V['photoside'] = V['photoside'][:3] + (SIDE,)
+# drivers' eyes, 1.3 over the street: behind the gate, along the wall, from the park side
+V.update({'crown': eye(T(-75., 15., 8.), T(0, 15.85, 18.2), 17.5, (1600, 1000), SIDE), 'drive': eye(T(-34., 78., 2.8), T(-6, 20, 11.), 58, (1700, 1200), REAR), 'lane': eye(T(24., 62., 2.8), T(2, 22, 10.), 62, (1700, 1200), REAR), 'south': eye(T(70., 4., -.5), T(12, 13, 10.), 46, (1700, 1200), ((.35, -.8, 33.), 11., (1, .97, .92), -1.75))})
 
 
 def ground(plain):

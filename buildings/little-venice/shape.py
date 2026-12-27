@@ -17,7 +17,7 @@ NORTH = [(-11.8, 43.1), (2.7, 43.3), (7., 68.9), (-11.8, 68.6)]                 
 MIDDLE = [(-10.8, 3.2), (6.5, 3.2), (6.5, 11.5), (.6, 11.5), (.7, 26.5), (-10.8, 26.5)]                         # the restaurant with the white gate
 FIRST, EAVE, TOP = 4.35, 8.9, 10.0                                                                              # middle of the band between the floors, underside and top of the roofs
 # colours, light sent back, linear
-STONE, SLAB, WHITE, STEEL, BLACK = np.array((.565, .485, .365)), np.array((.165, .161, .152)), np.array((.52, .515, .49)), np.array((.42, .43, .44)), np.array((.018, .018, .020))
+STONE, SLAB, WHITE, STEEL, BLACK = np.array((.560, .482, .392)), np.array((.165, .161, .152)), np.array((.52, .515, .49)), np.array((.42, .43, .44)), np.array((.018, .018, .020))
 GLASS, POOLBLUE, GRASS, SOIL = np.array((.50, .66, .60)), np.array((.105, .33, .285)), np.array((.060, .095, .022)), np.array((.070, .062, .034))
 FASCIA = np.array((.36, .355, .33))                          # the grey edge of the roofs
 WOOD, RED, GOLD = np.array((.20, .115, .06)), np.array((.42, .018, .020)), np.array((.62, .40, .03))

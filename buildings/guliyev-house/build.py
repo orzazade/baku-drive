@@ -14,7 +14,7 @@ if 'keep' not in opt: print('buried faces taken away:', mason.bury(), 'in', roun
 ao = glb.shade(S, opt.get('gpu'), quick); print('shade', round(time.time() - t0), 's')
 
 G = os.path.join(os.path.dirname(here), 'government-house', 'textures')      # stone, roof and window pictures are those of Government House
-LOOK = {'HeroStone': ('stone', 1., 1.), 'HeroStep': ('step', 1., 1.), 'HeroRoof': ('roof', 1., 1.), 'HeroPane': ('pane', 1., 1.), 'HeroWood': (None, .50, 0.), 'HeroPaint': (None, .50, 0.), 'HeroGold': (None, .38, .75)}
+LOOK = {'HeroStone': ('stone', 1., 1.), 'HeroStep': ('step', 1., 1.), 'HeroRoof': ('roof', 1., 1.), 'HeroPane': ('../../guliyev-house/textures/pane', 1., 1.), 'HeroWood': (None, .50, 0.), 'HeroPaint': (None, .50, 0.), 'HeroGold': (None, .38, .75)}
 for k, s in S.items():
     P, N, C, a = s['V'].astype(float), s['N'], s['C'].astype(float), np.clip(ao[k], 0, 1)
     if k in ('HeroStone', 'HeroStep', 'HeroRoof'):
@@ -27,5 +27,5 @@ for k, s in S.items():
     s['C'] = np.clip(np.where(s['J'][:, None], s['C'], C), 0, 1)
 mason.weld(); glb.count(S, int(opt.get('heavy', 12)))
 out = opt.get('out', os.path.join(here, 'GuliyevHouse.glb'))
-print(out, glb.write(out, 'GuliyevHouse', S, LOOK, G, flat=('pane',))//1000000, 'MB', 'in', round(time.time() - t0), 's')
+print(out, glb.write(out, 'GuliyevHouse', S, LOOK, G, flat=('../../guliyev-house/textures/pane',))//1000000, 'MB', 'in', round(time.time() - t0), 's')
 house.hull(); glb.write_hull(out, 'GuliyevHouse')

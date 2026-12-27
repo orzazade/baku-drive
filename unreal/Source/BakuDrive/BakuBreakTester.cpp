@@ -25,7 +25,7 @@ namespace
 	const FTry Tries[] = { { TEXT("LampTwin"), 70.0f, 0.80f, 0.0f }, { TEXT("LampRoad"), 100.0f, 0.80f, 0.0f }, { TEXT("PoleWood"), 60.0f, 0.75f, 0.0f }, { TEXT("OliveA"), 60.0f, 0.70f, 0.0f }, { TEXT("PlaneA"), 80.0f, 0.60f, 0.0f }, { TEXT("EldarPineC"), 50.0f, 0.65f, 0.0f },
 		{ TEXT("Bench"), 60.0f, 0.80f, 0.0f }, { TEXT("Bench"), 50.0f, 0.80f, 0.85f }, { TEXT("YardBench"), 40.0f, 0.75f, 0.9f }, { TEXT("LightBox"), 60.0f, 0.75f, 0.9f }, { TEXT("PlanterStone"), 60.0f, 0.65f, 0.85f },
 		{ TEXT("LightPost"), 60.0f, 0.80f, 0.0f }, { TEXT("SignStop"), 50.0f, 0.85f, 0.0f }, { TEXT("HedgePiece"), 50.0f, 0.80f, 0.0f }, { TEXT("MulberryA"), 20.0f, 0.55f, 0.0f } };
-	constexpr double Before = 2200.0;
+	constexpr double Run = 2200.0;
 }
 
 UBakuBreakTester::UBakuBreakTester()
@@ -41,12 +41,17 @@ bool UBakuBreakTester::Place(const FString& Name)
 	const FVector2D Half = Car->GetBreaks()->Half(Name);
 	const double Aside = Tries[Part].Aside;
 	// The faster it comes, the further it rolls on: 12 m behind the thing at 20 km/h, 30 m at 80.
-	const double After = 600.0 + 30.0 * Tries[Part].Speed;
 	if (Feet.IsEmpty()) { return false; }
 	FCollisionQueryParams Rule(NAME_None, false, Car);
 	FRandomStream Dice(7);
-	for (int32 i = 0; i < FMath::Min(40000, Feet.Num() * 8); i++)
+	const int32 Each = FMath::Min(40000, Feet.Num() * 200);
+	int32 Holes = 0, Steep = 0, Taken = 0, Posts = 0;	// why not
+	for (int32 i = 0; i < Each * 4; i++)
 	{
+		// Some things only stand where there is little room: then a shorter run has to do.
+		const double Room = i < Each ? 1.0 : i < Each * 2 ? 0.7 : i < Each * 3 ? 0.5 : 0.3;
+		// It brakes 12 m past the thing: a slow one still rolls 2 m and is half a car long, so 600 let a wall stand right there.
+		const double Before = Run * Room, After = (1000.0 + 30.0 * Tries[Part].Speed) * Room;
 		const FTransform& One = Feet[Dice.RandRange(0, Feet.Num() - 1)];
 		Foot = Stood = One.GetLocation();
 		// Of the poles only one with wires is worth a try: they must go with it.
@@ -64,32 +69,45 @@ bool UBakuBreakTester::Place(const FString& Name)
 		// Flat ground from the start to well behind it, and nothing else in the way but the thing itself.
 		bool bFree = true;
 		double Low = 1e9, High = -1e9;
+		TArray<double> Ground;
 		for (double d = -Before; d <= After && bFree; d += 200.0)
 		{
 			// Not over the thing itself, that is what stands there.
-			if (FMath::Abs(d) < 150.0) { continue; }
+			if (FMath::Abs(d) < 150.0) { Ground.Add(Foot.Z); continue; }
 			FHitResult Hit;
 			const FVector At = Foot + Way * d;
 			bFree = GetWorld()->LineTraceSingleByChannel(Hit, At + FVector(0.0, 0.0, 300.0), At - FVector(0.0, 0.0, 300.0), ECC_Vehicle, Rule);
+			Ground.Add(Hit.ImpactPoint.Z);
 			Low = FMath::Min(Low, Hit.ImpactPoint.Z); High = FMath::Max(High, Hit.ImpactPoint.Z);
 		}
-		if (!bFree || High - Low > 35.0) { continue; }
-		const FCollisionShape Box = FCollisionShape::MakeBox(FVector(120.0, 120.0, 35.0));
-		const FVector Up(0.0, 0.0, 65.0 + High - Foot.Z);
+		if (!bFree) { Holes++; continue; }
+		// Planters stand in streets that climb: there a slope of one in twenty-five will do.
+		if (High - Low > (Room > 0.9 ? 35.0 : 75.0)) { Steep++; continue; }
+		// Whoever hits a bench at its end turns a little: more room to the sides behind it.
+			const FCollisionShape Box = FCollisionShape::MakeBox(FVector(120.0, 120.0, 35.0)), Wide = FCollisionShape::MakeBox(FVector(120.0, 170.0, 35.0));
+		int32 Nth = 0;
 		for (double d = -Before; d <= After && bFree; d += 200.0)
 		{
+			const FVector Up(0.0, 0.0, 65.0 + (Room > 0.9 ? High : Ground[Nth]) - Foot.Z);
+			Nth++;
 			TArray<FOverlapResult> There;
-			GetWorld()->OverlapMultiByChannel(There, Foot + Way * d + Up, Way.ToOrientationQuat(), ECC_Vehicle, Box, Rule);
+			GetWorld()->OverlapMultiByChannel(There, Foot + Way * d + Up, Way.ToOrientationQuat(), ECC_Vehicle, d > 150.0 && Aside > 0.0 ? Wide : Box, Rule);
 			for (const FOverlapResult& Other : There)
 			{
 				const ABakuCrowd* Crowd = Cast<ABakuCrowd>(Other.GetActor());
+				if (Crowd && !Crowd->Copies->GetStaticMesh()) { continue; }	// a box near the car: asked for further down
 				bFree &= FMath::Abs(d) < 150.0 && Crowd && Crowd->Copies->GetStaticMesh()->GetName().StartsWith(Name);
 			}
 		}
-		if (!bFree) { continue; }
-		From = Foot - Way * Before; From.Z = High + 45.0;
+		if (!bFree) { Taken++; continue; }
+		// The physics knows only the lamps and trees near the car.
+		bFree = bFree && Car->GetBreaks()->Clear(Foot - Way * Before, Foot + Way * After, Aside > 0.0 ? 170.0 : 120.0, &Stood);
+		if (!bFree) { Posts++; continue; }
+		bTight = Room < 0.4;	// something stands 7 m behind it, further it need not come
+		From = Foot - Way * Before; From.Z = (Room > 0.9 ? High : FMath::Max(Ground[0], Ground[1])) + 45.0;
 		return true;
 	}
+	Text += FString::Printf(TEXT("%s: %d of them; %d tries without ground, %d too steep, %d with something in the way, %d with a post or a tree\n"), *Name, Feet.Num(), Holes, Steep, Taken, Posts);
 	return false;
 }
 
@@ -163,9 +181,9 @@ void UBakuBreakTester::TickComponent(float Delta, ELevelTick TickType, FActorCom
 	const int32 Crashes = Car->GetCrash()->Count - CrashesThen, Broken = Car->GetBreaks()->Count - BrokenThen;
 	// The very thing it aimed at is gone, drawn and solid, and one heard it.
 	const bool bGone = !Car->GetBreaks()->Stands(Try.Name, Stood) && Car->GetBreaks()->Tied(Stood) == 0, bHeard = BakuSounds::Played > SoundsThen;
-	const bool bGood = Broken >= 1 && bGone && bHeard && Crashes == 0 && Past >= 11.0 && Slowest > Top * Try.Keeps * 0.93f && Slowest < Top * 1.01f;
+	const bool bGood = Broken >= 1 && bGone && bHeard && Crashes == 0 && Past >= (bTight ? 6.0 : 11.0) && Slowest > Top * Try.Keeps * 0.93f && Slowest < Top * 1.01f;
 	Good += bGood ? 1 : 0;
-	Text += FString::Printf(TEXT("%s%s at %.0f km/h: %d broke (last %s), %s, %d crashes, %.0f km/h left, %s, came %.0f m past it: %s\n"), Try.Name, Try.Aside > 0.0f ? TEXT(" at its end") : TEXT(""), Top * 3.6f, Broken, *Car->GetBreaks()->Last,
-		bGone ? TEXT("it is gone") : TEXT("IT STILL STANDS"), Crashes, Slowest * 3.6f, bHeard ? TEXT("heard") : TEXT("NO SOUND"), Past, bGood ? TEXT("good") : *(TEXT("BAD, every half second:") + Trail));
+	Text += FString::Printf(TEXT("%s%s at %.0f km/h: %d broke (last %s), %s, %d crashes, %.0f km/h left, %s, came %.0f m past it, at x %.1f y %.1f towards %.2f %.2f: %s\n"), Try.Name, Try.Aside > 0.0f ? TEXT(" at its end") : TEXT(""), Top * 3.6f, Broken, *Car->GetBreaks()->Last,
+		bGone ? TEXT("it is gone") : TEXT("IT STILL STANDS"), Crashes, Slowest * 3.6f, bHeard ? TEXT("heard") : TEXT("NO SOUND"), Past, Foot.X / 100.0, -Foot.Y / 100.0, Way.X, -Way.Y, bGood ? TEXT("good") : *(TEXT("BAD, every half second:") + Trail));
 	Next();
 }

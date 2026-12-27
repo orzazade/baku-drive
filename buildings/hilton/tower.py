@@ -5,10 +5,10 @@ from math import hypot, pi, tau, cos, sin, radians, ceil
 import mason as m, carve as c, painted as P, lattice, curtain as cw
 from mason import lin, put
 from slats import beams
-import shape
+import shape, clipped as green
 from shape import front, XL, XLs, XR, XRs, NB, SB, SBx, BACK, BASE, STRIP, BAND, GLASS, ROOF, SLOT, end_x, cone_edge
 
-CREAM = lin('dcc79d'); PALE = lin('d8d2c2'); LINE = (.018, .030, .048); BLACK = (.010, .013, .018); BROWN = (.030, .024, .020)
+CREAM = lin('d6c4a0'); PALE = lin('d8d2c2'); LINE = (.024, .030, .036); BLACK = (.010, .013, .018); BROWN = (.030, .024, .020)
 dice = np.random.default_rng(2011)
 
 
@@ -175,12 +175,11 @@ def crown():
     """The cream band with the square lattice windows, the pale edge of the roof."""
     T = CREAM; z0, z1 = BAND; rows = [(-.36, z0, T), (.20, z0 + .012, T), (.20, z0 + .24, T), (.12, z0 + .30, T), (.12, z0 + .50, T), (.05, z0 + .58, T), (0, z0 + .74, T), (0, z1 - .62, T), (.08, z1 - .55, T), (.08, z1 - .44, T), (.24, z1 - .32, T), (.24, z1 - .06, T*.9), (-.36, z1, T)]
     o = .30; f = lambda x: (x, float(front(x)) - o); mid = 76.28; sq = lambda w, h=.95, half=None: [('lattice', w/2 - (half or h), w/2 + (half or h), mid - h, mid + h, 32)]; thin = lambda w: [('sunk', w/2 - .18, w/2 + .18, 75.1, 77.5)] if w < 1.2 else []
-    plain = lambda w: [('sunk', .35, .71, 75.1, 77.5), ('sunk', w - .71, w - .35, 75.1, 77.5)] if w > 3 else thin(w)
     R, L = shifted(right_side(), o), shifted(left_side(), o)
-    a = cone_edge(front, z0, 1); w = Walk(f(a)); w.bays(f, a, XRs + o*0, [7.75, 11.2, 30.8, 34.7, 38.6], 2.7, sq, plain); w.to(*R[1:3])
+    a = cone_edge(front, z0, 1); w = Walk(f(a)); w.bays(f, a, XRs + o*0, [7.75, 11.1, 14.4, 17.7, 21.0, 24.3, 27.6, 30.9, 34.75, 38.6], 2.7, sq, thin); w.to(*R[1:3])
     g, l = straight(R[2], R[3]); w.bays(g, 0, l, [l/2 - 1.15, l/2 + 1.15], 1.9, lambda q: sq(q, .62), thin); w.to(*R[4:7]); g, l = straight(R[6], R[7]); w.bays(g, 0, l, [l/2 - 3.1, l/2, l/2 + 3.1], 2.7, sq, thin)
     e = cone_edge(back_line, z0, 1); b = lambda s: (-s, BACK + o); w.bays(b, -R[7][0], -e, [-37.2, -33.75, -30.3, -26.8, -23.35, -19.9], 2.7, sq, thin); w.lay(rows, caps=True, step=3.)
-    e = cone_edge(back_line, z0, -1); w = Walk((e, BACK + o)); w.bays(b, -e, -L[0][0], [18.1, 21.4, 24.7, 28.0], 2.6, sq, thin); w.to(*L[1:3]); g, l = straight(L[2], L[3]); w.bays(g, 0, l, [2.9, 5.3, 9.0, 11.4, 15.6], 2.2, lambda q: sq(q, .95, .85), thin); w.to(*L[4:7])
+    e = cone_edge(back_line, z0, -1); w = Walk((e, BACK + o)); w.bays(b, -e, -L[0][0], [18.1, 21.4, 24.7, 28.0], 2.6, sq, thin); w.to(L[1]); g, l = straight(L[1], L[2]); w.bays(g, 0, l, [2.0, 5.7, 9.4, 13.1], 2.7, sq, thin); w.to(L[2]); g, l = straight(L[2], L[3]); w.bays(g, 0, l, [2.9, 5.3, 9.0, 11.4, 15.6], 2.2, lambda q: sq(q, .95, .85), thin); w.to(*L[4:7])
     g, l = straight(L[6], L[7]); w.bays(g, 0, l, [l/2 - 1.2, l/2 + 1.2], 2.2, lambda q: sq(q, .95, .85), thin); w.to(L[8]); e = cone_edge(front, z0, -1); w.bays(f, XLs, e, -40.98 + 3.456*np.arange(10), 2.7, sq, thin); w.lay(rows, caps=True, step=3.)
     edge = [(-.40, GLASS, PALE), (.40, GLASS + .012, PALE), (.40, GLASS + .32, PALE), (.50, GLASS + .36, PALE), (.50, ROOF - .02, PALE), (-.40, ROOF, PALE*.9)]
     for q in halves(ROOF, 0.): skin(q, edge, caps=True)
@@ -242,8 +241,16 @@ def box_(x0, x1, y0, y1, z, z0):
 
 
 # --- the cream foot -----------------------------------------------------------------------------------------------------------------------------------
+def plinth(top, o=.14, T=CREAM*.88):
+    """The foot of the wall in level courses; it goes on the same way where the ground falls."""
+    return [(x + o, z, t) for x, z, t in P.rust(-3., top, .57, T, .012, .012)] + [(o, top, T)]
+def joints(line, top, o=.14, step=1.24):
+    """Upright joints of the plinth."""
+    for a, b in zip(line[:-1], line[1:]):
+        l = hypot(b[0] - a[0], b[1] - a[1]); n = round(l/step)
+        with P.side(a, b): [m.box(u - .006, u + .006, o - .02, o + .003, -2.98, top - .01, tone=CREAM*.42, bevel=0) for u in (np.arange(1, n)*l/n if n > 1 else ())]
 def foot_rows():
-    T = CREAM; R = [(.14, -3., T*.8), (.14, .42, T*.8), (.06, .50, T), (0, .52, T)]
+    T = CREAM; R = plinth(.42) + [(.06, .50, T), (0, .52, T)]
     for z in (6.25, 11.0, 15.62): h = 2.05 if z < 7 else 1.75 if z < 12 else 1.62; R += [(0, z, T), (.08, z + .02, T), (.08, z + .14, T), (.20, z + .22, T), (.20, z + .42, T*.9), (.05, z + .50, T), (.05, z + h - .52, T), (.10, z + h - .46, T), (.20, z + h - .34, T), (.20, z + h - .14, T*.9), (0, z + h - .05, T)]
     return R + [(0, 20.15, T), (.08, 20.18, T), (.08, 20.34, T), (.20, 20.46, T), (.20, 20.62, T), (.40, 20.76, T), (.40, 21.02, T*.9), (.36, 21.06, T)]
 
@@ -262,7 +269,7 @@ def foot():
     a, b = (SB[0] - .45, SB[1] + .6), (end_x(-10.0, True) - .45, -10.0); g, l = straight(a, b); k = l/6; w.bays(g, 0, l, k*(np.arange(6) + .5), 3.4, bay(1.6), gap(.12)); p = (end_x(-10.0, True), -10.0); q = (XL, y1 + .25); w.to(p)
     g, l = straight(p, q); w.bays(g, 0, l, [l/2], 1.1, lambda q: [('sunk', q/2 - .25, q/2 + .25, a, b) for a, b in (*H.values(), (17.62, 19.8))]); w.to((XLs - .15, y1 + .25), f(XLs - .15)); n = 10; d = (-7.95 + 43.4)/n
     X = -43.4 + d*(np.arange(n) + .5); w.bays(f, XLs - .15, -7.6, X, 2.75, [bay(1.17, hide='B' if x > near[0] else '') for x in X], gap(.13))
-    w.to((-7.6, f(-7.6)[1] + .6)); w.lay(foot_rows()); P.deck(P.cut(w.p, .36), 21.06, CREAM*.8); cw.slab(outline(.30), BASE - .25, BASE + .045, 'HeroStone', CREAM*.8)          # the ledge behind the edge, under the glass
+    w.to((-7.6, f(-7.6)[1] + .6)); w.lay(foot_rows()); joints(w.p, .42); P.deck(P.cut(w.p, .36), 21.06, CREAM*.8); cw.slab(outline(.30), BASE - .25, BASE + .045, 'HeroStone', CREAM*.8)          # the ledge behind the edge, under the glass
 
 
 CX, CY, CR = .5, -10., 13.
@@ -284,7 +291,14 @@ def canopy():
     x0, x1 = -7.7, 12.1; f = lattice.Face(lambda a, z: np.stack([a, front(a) - .05, np.broadcast_to(z, a.shape)], -1), (0, -1., 0)); lay_glass(f, np.linspace(x0, x1, 15), [(.10, 2.7, 'bare'), (2.7, 6.25, 'bare')], tone=(.95, .80, .66))
     y = float(front(1.)); k = np.linspace(-90, 90, 9); g = [(1. + 1.7*sin(radians(b)), y - .9*0 - 1.5*cos(radians(b)) - .1) for b in k]; glass(g, [(.10, 2.75, 'bare')], .8, tone=(.95, .80, .66)); s = [(1. + 1.85*sin(radians(b)), y - 1.65*cos(radians(b)) - .1) for b in k] + [(2.85, y + .4), (-.85, y + .4)]; cw.slab(s, 2.72, 3.05, 'Metal', PALE*.5)
     cw.slab([(1. + 1.45*sin(radians(b)), y - 1.25*cos(radians(b)) - .1) for b in k] + [(2.4, y + .4), (-.4, y + .4)], .0, 2.8, 'Dark', BLACK)
-    step = [(x, float(front(x)) - 4.) for x in np.linspace(-7., 11., 7)]; q = step + [(11.8, -12.), (-7.4, -10.)]; P.skin(q, [(0, -3., PALE*.55), (0, .10, PALE*.55), (-.02, .13, PALE*.55), (-.05, .14, PALE*.55)], None, True); P.deck(P.cut(q, -.05), .14, PALE*.55)
+    step = [(x, float(front(x)) - 4.) for x in np.linspace(-7., 11., 7)]; q = step + [(11.8, -12.), (-7.4, -10.)]; P.skin(q, plinth(.10, 0.) + [(-.02, .13, CREAM*.88), (-.05, .14, CREAM*.88)], None, True); joints(q[:7], .10, 0.); P.deck(P.cut(q, -.05), .14, PALE*.72)
+
+
+def planter():
+    """Along the avenue, before the south end: a low wall of red-brown stone with a clipped hedge and low green in it."""
+    x0, x1, y0, y1 = -50.9, -48.4, -13.8, 13.0; t = np.array((.205, .110, .080)); top = lambda u: .46
+    for a, q, k in (((x0, y1), (x0, y0), 3), ((x1, y0), (x1, y1), 1), ((x0 + .27, y0), (x1 - .27, y0), 0), ((x1 - .27, y1), (x0 + .27, y1), 2)): green.low_wall(a, q, k, (lambda u: .458) if k % 2 == 0 else top, -3., .26, .03, tone=t)
+    q = np.array([[(x, y, .36) for y in np.linspace(y0 + .1, y1 - .1, 40)] for x in (x0 + .1, -50.2, -49.2, x1 - .1)]); green.cover(q, np.broadcast_to([0, 0, 1.], q.shape), (.085, .115, .035)); green.hedge([(-49.0, y, .34) for y in np.linspace(y0 + .4, y1 - .4, 14)], .75, .54)
 
 
 def disc(x, y, z, r, n=10):
@@ -292,7 +306,7 @@ def disc(x, y, z, r, n=10):
     w = np.arange(n)*tau/n; cw.lay('Lamp', np.stack([x + r*np.cos(w), y + r*np.sin(w), np.full(n, z)], 1), np.tile([0, 0, -1.], (n, 1)), [[0, i, i + 1] for i in range(1, n - 1)], np.zeros((n, 2)), (.95, .86, .70))
 
 
-PARTS = (inside, fronts, ribs, crown, piers, drum, roofs, foot, canopy)
+PARTS = (inside, fronts, ribs, crown, piers, drum, roofs, foot, canopy, planter)
 def build(parts=None):
     with m.at(0, 0, 2):              # half a turn: see shape.py
         for p in PARTS:
@@ -307,3 +321,4 @@ def hull():
     h([tuple(x) for x in P.ellipse(CX, CY, CR + .2, CR + .2, np.linspace(-86, 86, 13))], 6.2, 12.9); w = np.linspace(0, tau, 17)[:-1]; h([(shape.AX + 12.6*cos(a), shape.AY + 12.6*sin(a)) for a in w], 24., [shape.rim(shape.AX + 12.6*cos(a), shape.AY + 12.6*sin(a)) for a in w])
     for a in np.radians([-75., -50, -25, 0, 25, 50, 75]): x, y = CX + 11.7*sin(a), CY - 11.7*cos(a); h([(x - .5, y - .5), (x + .5, y - .5), (x + .5, y + .5), (x - .5, y + .5)], -3., 6.2)
     h([(-37., -7.5), (-10., -7.), (-10., 3.5), (-37., 3.5)], ROOF, 86.); h([(10., -9.5), (34., -11.), (34., 3.5), (10., 3.5)], ROOF, 86.)
+    h([(-50.9, -13.8), (-48.4, -13.8), (-48.4, 13.), (-50.9, 13.)], -3., 1.1)

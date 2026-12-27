@@ -1,24 +1,37 @@
-"""Pictures from the spots where the photographers stood, found by the solver, and a few of our own.
+"""Pictures from the spots where the photographers stood, and a few of our own. The street lies where the photographs have it, flat.
 blender -b -t 5 --factory-startup -P view.py -- <glb> <out folder> <view ...> sky=<some .hdr> [scale=.5] [samples=48]"""
 import sys, os
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(here), 'kit'))
 import view
 # where the sun came from (x, y, height in degrees), its strength and colour, the exposure
-GAME, SIDE, SOFT = ((-.62, -.70, 33.), 12, (1, .97, .93), -1.75), ((-.75, -.55, 45.), 12., (1, .96, .9), -1.75), ((-.3, -.9, 55.), 5., (1, .97, .94), -1.1)
-E = view.eye
+GAME, SIDE, NOON = ((-.62, -.70, 33.), 12, (1, .97, .93), -1.75), ((-.75, -.55, 45.), 12., (1, .96, .9), -1.75), ((-.42, -.85, 47.), 12., (1, .97, .93), -1.75)
+E = view.eye; LIFT, ROAD = 8.45, -5.90
+
+
+def shot(at, turn, f, size, shift, light):
+    """A photo: spot, yaw, pitch and roll, focal length and size in pixels, how far its middle lies from the middle of the picture."""
+    (W, H), (a, b) = size, shift; return (*at, *turn, f), (W + 2*abs(a), H + 2*abs(b)), (abs(a) - a, abs(b) - b, W, H), light
+
+
 V = {
-    'gate': ((30.9703, -240.8596, -7.7736, -.1419, .1412, -.0012, 1884.81), (1280, 848), (300, 230, 680, 380), SIDE),
-    'oldcity': ((296.6455, -129.2469, 8.0812, -1.2822, .0952, .0059, 1909.01*2), (2560, 2206), (1400, 920, 700, 600), SIDE),
-    'azneft': ((65.4965, -476.9535, -28.7988, -.5229, .1817, .056, 869.39*4), (5120, 3840), (3520, 1960, 920, 560), SOFT),
-    'street': E((-30., -52., 1.7), (4., -13., 21.), 74., (1700, 1300), GAME),
-    'door': E((3., -36., 1.7), (-1., -13., 7.), 70., (1500, 1300), GAME),
-    'corner': E((82., -52., 1.7), (30., -8., 22.), 60., (1300, 1500), SIDE),
-    'near': E((8., -62., 34.), (18., -13., 38.), 40., (1500, 1300), GAME),
-    'hill': E((-40., 90., 30.), (0., 4., 24.), 56., (1600, 1200), ((-.7, .5, 35.), 12, (1, .97, .93), -1.75)),
-    'above': E((-70., -95., 95.), (0., -2., 18.), 46., (1700, 1300), GAME)}
+    'photo': shot((64.24, -147.94, .02), (-.33, .27, .01), 2449.7, (1562, 1100), (167, -185), NOON),      # the photograph of the whole front, solved
+    'cross': E((58., -84., ROAD + 1.5), (24., -13., 3.), 60., (1400, 1050), NOON),                         # from the crossing by the Philharmonic, as a driver
+    'far': E((66., -118., ROAD + 1.5), (12., -13., 12.), 64., (1500, 1100), NOON),
+    'corner': E((60., -70., ROAD + 1.6), (40., -14., -1.), 58., (1400, 900), NOON),
+    'street': E((-34., -62., ROAD + 1.3), (6., -14., 8.), 74., (1500, 1200), GAME),
+    'door': E((3., -44., ROAD + 1.7), (1., -13., 3.), 72., (1500, 1200), GAME),
+    'near': E((14., -36., -4.95 + 1.7), (30., -13., 6.), 76., (1500, 1200), GAME),
+    'side': E((56., -34., ROAD + 1.6), (46., 2., 6.), 84., (1100, 1400), SIDE),
+    'fins': E((60., -30., ROAD + 1.6), (45., -2., 0.), 50., (1300, 1100), SIDE),
+    'band': E((14., -40., -4.), (8., -14., 6.), 34., (1500, 900), NOON),
+    'hill': E((-40., 90., 30.), (0., 4., 20.), 56., (1500, 1100), ((-.7, .5, 35.), 12, (1, .97, .93), -1.75)),
+    'above': E((60., -105., 75.), (4., -8., 10.), 50., (1600, 1200), GAME)}
+
+
 def ground(plain):
-    """The city lies lower than the house: for the far photographs (gate, azneft, oldcity) the land is taken 31 m down. Call those apart from the others."""
-    import bpy
-    z = -31. if set(sys.argv) & {'gate', 'azneft', 'oldcity'} else -.02
-    bpy.ops.mesh.primitive_plane_add(size=4000, location=(0, 0, z)); bpy.context.object.data.materials.append(plain('land', (.10, .10, .10), .8))
+    """The ground.json of this folder on flat land at the height of the street; trees=<Trees.glb from trees/build.py> plants the trees."""
+    import json, surround
+    k = json.load(open(os.path.join(os.path.dirname(here), 'first-outlines.json')))['PresidentOffice']; surround.show(plain, here, k['at'], k['turn'], level=ROAD, under=(.085, .085, .088))
+
+
 if __name__ == '__main__': view.main(V, ground)

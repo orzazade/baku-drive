@@ -152,8 +152,8 @@ fn plot(t: &mut Tiles, pieces: &mut Vec<Piece>, g: &Ground, a: P, b: P, street: 
     1
 }
 
-/// `hard`: road or pavement. `house`: in a house. `soft`: a park, a path, water. `known`: the walls the map has. Gives metres of wall and how many gates.
-pub fn build(t: &mut Tiles, pieces: &mut Vec<Piece>, standing: &mut Taken, known: &Taken, g: &Ground, m: &Map, heights: &[f64], net: &Net, wide: &[Vec<f64>], hard: &dyn Fn(P) -> bool, house: &dyn Fn(P) -> bool, soft: &dyn Fn(P) -> bool) -> (f64, usize) {
+/// `rows`: where the tall stone walls go that hide low houses from a big road; without it those roads have none. `hard`: road or pavement. `house`: in a house. `soft`: a park, a path, water. `known`: the walls the map has. Gives metres of wall and how many gates.
+pub fn build(t: &mut Tiles, pieces: &mut Vec<Piece>, standing: &mut Taken, mut rows: Option<&mut Vec<(&'static str, Vec<P>)>>, known: &Taken, g: &Ground, m: &Map, heights: &[f64], net: &Net, wide: &[Vec<f64>], hard: &dyn Fn(P) -> bool, house: &dyn Fn(P) -> bool, soft: &dyn Fn(P) -> bool) -> (f64, usize) {
     let low = Low::new(m, heights);
     let shut = |p: P| house(p) || soft(p);
     // How far on the next house stands, if the wall can go on up to it.
@@ -165,7 +165,16 @@ pub fn build(t: &mut Tiles, pieces: &mut Vec<Piece>, standing: &mut Taken, known
     };
     let (mut long, mut gates, mut mine) = (0.0, 0, Taken::default());
     for ((r, l), w) in m.roads.iter().zip(&net.roads).zip(wide) {
-        if r.level != 0 || l.len() < 3 || !matches!(r.kind.as_str(), "residential" | "living_street" | "unclassified" | "tertiary" | "secondary" | "service") { continue }
+        // The wall of one road is of one kind.
+        let luck = r.name.bytes().fold(7u32, |n, b| n.wrapping_mul(31).wrapping_add(b as u32)) % 100;
+        let tall = match r.kind.as_str() {
+            _ if rows.is_none() => None,
+            "motorway" | "trunk" | "motorway_link" | "trunk_link" => Some(if luck < 65 { "WallPillar" } else { "WallDiamond" }),
+            "primary" | "primary_link" => Some(["WallPillar", "WallDiamond", "WallFrame"][luck as usize % 3]),
+            "secondary" if luck < 40 => Some(["WallFrame", "WallPillar"][luck as usize % 2]),
+            _ => None,
+        };
+        if r.level != 0 || l.len() < 3 || tall.is_none() && !matches!(r.kind.as_str(), "residential" | "living_street" | "unclassified" | "tertiary" | "secondary" | "service") { continue }
         let mut spots: Vec<(P, P, f64)> = vec![];
         for k in 1..l.len() {
             let (a, b) = (net.p[l[k - 1]], net.p[l[k]]);
@@ -226,6 +235,13 @@ pub fn build(t: &mut Tiles, pieces: &mut Vec<Piece>, standing: &mut Taken, known
                     long += far;
                     let k = (far / 0.8).ceil();
                     for j in 0..=k as usize { new.push(mix(at, q, j as f64 / k)) }
+                }
+                if let (Some(kind), Some(rows)) = (tall, rows.as_mut()) {
+                    rows.push((kind, l.clone()));
+                    for s in l.windows(2) { let k = (dist(s[0], s[1]) / 0.8).ceil().max(1.0); for j in 0..=k as usize { new.push(mix(s[0], s[1], j as f64 / k)) } long += dist(s[0], s[1]) }
+                    for p in new { mine.add(p, 0.1); standing.add(p, 0.2) }
+                    new = vec![];
+                    continue;
                 }
                 for s in l.windows(2) {
                     let d = dist(s[0], s[1]);

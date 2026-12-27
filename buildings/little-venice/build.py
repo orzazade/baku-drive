@@ -15,8 +15,8 @@ if 'keep' not in opt: print('buried faces taken away:', mason.bury(-1.6), 'in', 
 for k, j in before.items(): S[k]['J'] = j
 ao = glb.shade(S, opt.get('gpu'), quick); print('shade', round(time.time() - t0), 's')
 
-T = '../city-hall/textures/'          # the same stone, paving and window pictures as City Hall: nothing twice in the repo
-LOOK = {'HeroStone': (T + 'stone', 1., 0.), 'HeroStep': (T + 'step', 1., 0.), 'HeroPane': (T + 'pane', 1., 1.), 'HeroWood': (None, .60, 0.), 'HeroPaint': (None, .42, 0.), 'HeroPool': (None, .35, 0.), 'HeroGrass': (None, .95, 0.)}
+T = '../city-hall/textures/'          # the same paving and window pictures as City Hall: nothing twice in the repo
+LOOK = {'HeroStone': ('textures/stone', 1., 0.), 'HeroStep': (T + 'step', 1., 0.), 'HeroPane': (T + 'pane', 1., 1.), 'HeroWood': (None, .60, 0.), 'HeroPaint': (None, .42, 0.), 'HeroPool': (None, .35, 0.), 'HeroGrass': (None, .95, 0.), 'HeroLeaf': (None, .85, 0.)}
 def lift(s, a):
     """A stone whose corner is tucked behind a frame or a ledge would turn dark right across: such a corner takes most of the light of the brightest corner of its face."""
     a = np.clip(a, 0, 1); f = a[s['F']].max(1); top = np.zeros(len(a)); [np.maximum.at(top, s['F'][:, i], f) for i in range(3)]; return np.maximum(a, .84*top)
@@ -30,7 +30,7 @@ for k, s in S.items():
         C = mason.soiled(C, np.clip(left*.94, .2, 1.05))
     elif k == 'HeroGrass': C = C*(1 + .9*(small - .45) + .6*(big - .4))[:, None]*np.stack([1 + .5*(big - .45), np.ones(len(P)), 1 + 0*big], 1)
     elif k == 'HeroPool': C = C*(1 + .35*(small - .45) + .5*(big - .45))[:, None]
-    elif k in ('HeroWood', 'HeroPaint'): C = C*(.70 + .30*a[:, None])*(1 - .10*np.clip(small, 0, 1)*(N[:, 2] > .5))[:, None]
+    elif k in ('HeroWood', 'HeroPaint', 'HeroLeaf'): C = C*(.70 + .30*a[:, None])*(1 - .10*np.clip(small, 0, 1)*(N[:, 2] > .5))[:, None]
     s['C'] = np.clip(C, 0, 1)
 mason.weld(); glb.count(S, int(opt.get('heavy', 12))); size = glb.write(out, NAME, {k: S[k] for k in sorted(S)}, LOOK, here, flat=(T + 'pane',)); print(out, f'{size/1e6:.1f} MB in', round(time.time() - t0), 's')
 house.hull(); glb.write_hull(out, NAME)

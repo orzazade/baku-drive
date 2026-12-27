@@ -122,7 +122,7 @@ protected:
 	float SeaLevel = -1000000.0f;
 
 public:
-	ABakuDrivePawn();
+	ABakuDrivePawn(const FObjectInitializer& Made = FObjectInitializer::Get());
 
 	// Begin Pawn interface
 
@@ -225,9 +225,20 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Input")
 	void DoResetVehicle();
 
+	/** Key R: back on the road, and the dents are gone. */
+	void Renew();
+
+	/** V: like another of Epic's cars. */
+	void OtherDriving();
+
 private:
 
 	class UBakuTraffic* Traffic = nullptr;	// one of the parts of this car, which holds it
+	class UBakuBody* Body = nullptr;		// the same
+	class UBakuPeople* People = nullptr;	// the same
+	TWeakObjectPtr<class ABakuWalker> Walker;	// the player, while he is out of the car
+	TSharedPtr<struct FStreamableHandle> WalkerComes;	// what he needs, fetched at the start and kept
+	void Door();
 
 protected:
 
@@ -256,6 +267,23 @@ public:
 	class UBakuMap* GetMap() const { return Map; }
 	/** The other cars. None before the game has begun. */
 	class UBakuTraffic* GetTraffic() const { return Traffic; }
+	/** Who walks on the pavements. */
+	class UBakuPeople* GetPeople() const { return People; }
+	/** What car it is just now. */
+	class UBakuBody* GetBody() const { return Body; }
+	/** The player: this car, or he himself while he is on foot. */
+	const AActor* Here() const;
+	bool IsDriven() const { return !Walker.IsValid(); }
+	class ABakuWalker* OnFoot() const { return Walker.Get(); }
+	float SeaAt() const { return SeaLevel; }
+	/** A floor below and something overhead: a passage under the street may lie lower than the sea. */
+	bool IsIndoors(const FVector& At) const;
+	/** The player gets out and stands beside the car. Not while it rolls, and not where there is no room: false then. */
+	bool GetOut();
+	/** Is there room for somebody to stand at `Try` beside a car: ground that is no car's roof, nothing in the way, no wall between. `Also` is looked through. */
+	bool RoomBeside(const FTransform& Stands, const FVector& Try, FVector& Place, const AActor* Also = nullptr) const;
+	/** He gets in again: into this car as it stands, or into another one of the street, which this one then becomes. */
+	void Enter(const void* Found);
 	/** Returns the front spring arm subobject */
 	FORCEINLINE USpringArmComponent* GetFrontSpringArm() const { return FrontSpringArm; }
 	/** Returns the front camera subobject */

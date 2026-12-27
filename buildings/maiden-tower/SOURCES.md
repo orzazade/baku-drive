@@ -19,5 +19,17 @@ Photographs were only looked at and measured. None is in the repo and none is in
 - `Maiden Tower - 54632676630.jpg`, `Jomfrutårnet - Maiden Tower.jpg` (old walls), `Maiden towers top old city baku azerbaijan.jpg` (terrace)
 - `Jungfrauenbastei.jpg`, a drawing of the plan (CC BY-SA 3.0); sizes were read from it, the drawing is not copied
 
-Direction of the spur and what stands around: OpenStreetMap (© OpenStreetMap contributors, ODbL), only looked at.
+Direction of the spur: OpenStreetMap. The outlines in `ground.json` follow OpenStreetMap too (© OpenStreetMap contributors, ODbL).
 Height and width: the page of the reserve, https://icherisheher.gov.az/en/monuments/show/qiz-qalasi
+
+Round 3 (27 Dec 2026), Wikimedia Commons, looked at and measured only:
+
+| Photograph | Licence |
+| --- | --- |
+| [Qız qalası.jpg](https://commons.wikimedia.org/wiki/File%3AQ%C4%B1z_qalas%C4%B1.jpg) | CC BY-SA 3.0 |
+| [Baku Maiden Tower 004 1257.jpg](https://commons.wikimedia.org/wiki/File%3ABaku_Maiden_Tower_004_1257.jpg) | CC BY-SA 4.0 |
+| [Maiden Tower - 54632374416.jpg](https://commons.wikimedia.org/wiki/File%3AMaiden_Tower_-_54632374416.jpg) | CC BY 4.0 |
+| [Maiden Tower from Nefticlar Avenue.jpg](https://commons.wikimedia.org/wiki/File%3AMaiden_Tower_from_Nefticlar_Avenue.jpg) | CC BY-SA 4.0 |
+| [Baku Walled City.jpg](https://commons.wikimedia.org/wiki/File%3ABaku_Walled_City.jpg) | CC BY 4.0 |
+| [Maiden Tower.jpg](https://commons.wikimedia.org/wiki/File%3AMaiden_Tower.jpg) | CC BY-SA 3.0 |
+| [Maiden Tower of Baku 2.jpg](https://commons.wikimedia.org/wiki/File%3AMaiden_Tower_of_Baku_2.jpg) | CC BY-SA 4.0 |

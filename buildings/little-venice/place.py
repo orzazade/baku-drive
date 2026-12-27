@@ -2,22 +2,27 @@
 Local axes as in kit/mason.py: u to the right, d out of the wall, z up. Everything stands on the askew grid of shape.py."""
 import numpy as np
 from math import sin, cos, pi, tau, radians, hypot, atan2
-import mason as m, carve, baroque as b, finestone as fs, painted
+import mason as m, carve, baroque as b, finestone as fs, painted, clipped
 from mason import at, rect, arch, moulding, box, boxes, turned, tube, solid, put
 from plaster import quad
 import shape as S
 
-rng = np.random.default_rng(2012); ROWS = S.KERB + .40*np.arange(-12, 30)
+rng = np.random.default_rng(2012); ROW, GROOVE = (S.DECK - .12 - S.KERB)/9, .032          # nine rows from the kerb to the cap of a bridge, a groove above each, as counted on the photographs
+ROWS = np.sort(np.r_[S.KERB + ROW*np.arange(-14, 34), S.KERB + ROW*np.arange(-14, 34) - GROOVE])
 def T(c=S.STONE, e=.05): return np.asarray(c)*(1 + rng.normal(0, e))
 def askew(): return at(0, 0, -S.ASKEW/90)
 def wall(a, c): a, c = np.array(a), np.array(c); return at(*a, atan2(c[1] - a[1], c[0] - a[0])/(pi/2)), float(np.linalg.norm(c - a))
 
 
 # --- stone ---------------------------------------------------------------------------------------------------------------------------------------------------------
-def travertine(tone=1.):
-    def look(n, u, z, r): k = (1 + r.normal(0, .085, n))*(1 - .10*(r.random(n) < .2)); return S.STONE*tone*k[:, None]*np.stack([np.ones(n), 1 + r.normal(0, .010, n), 1 + r.normal(0, .030, n)], 1), r.normal(0, .003, n)
+DEEP = .026
+def blocks_(tone=1.):
+    """Small blocks in level rows, a groove between the rows: the stones of the wall stand DEEP before the groove."""
+    def look(n, u, z, r):
+        up = (z - S.KERB) % ROW < ROW - GROOVE; k = (1 + r.normal(0, .060, n))*(1 - .13*(r.random(n) < .22)); C = S.STONE*tone*k[:, None]*np.stack([np.ones(n), 1 + r.normal(0, .008, n), 1 + r.normal(0, .022, n)], 1); return np.where(up[:, None], C, S.STONE*tone*.42), np.where(up, DEEP, 0.)
     return look
-def courses(u0, u1, z0, z1, holes=(), d=0., seed=1, tone=1., **k): fs.wall(u0, u1, z0, z1, d, holes=holes, zs=ROWS, look=travertine(tone), length=(1.0, 2.3), seed=abs(int(seed)), bevel=.014, sink=.012, **k)
+def courses(u0, u1, z0, z1, holes=(), d=0., seed=1, tone=1., **k): fs.wall(u0, u1, z0, z1, d - DEEP, holes=holes, zs=ROWS, look=blocks_(tone), length=(.42, .95), seed=abs(int(seed)), bevel=.004, sink=.004, **k)
+def arch_ring(h, d=0.): carve.edge(h, [(-.012, d - .06), (-.012, d + .016), (.21, d + .016), (.21, d - .06)], 0., tone=T(S.STONE*1.04, .02))          # the smooth band round an arch
 
 def rounded(P, r, n=5):
     """The outline with round corners."""
@@ -70,21 +75,23 @@ def block(u0, u1, w, arches=(), z1=S.DECK, seed=1):
     H = [arch(c, r, S.FLOOR - .2, S.SPRING, 28) for c, r in arches]
     with at(0, -w): courses(u0, u1, S.FOOT, z1 - .12, H, seed=seed)
     with at(0, w, 2): courses(-u1, -u0, S.FOOT, z1 - .12, [arch(-c, r, S.FLOOR - .2, S.SPRING, 28) for c, r in arches], seed=seed + 1)
+    with at(0, w, 2): [arch_ring(arch(-c, r, S.FLOOR - .2, S.SPRING, 28)) for c, r in arches]
     with at(u1, 0, 1): courses(-w, w, S.FOOT, z1 - .12, seed=seed + 2)
     with at(u0, 0, 3): courses(-w, w, S.FOOT, z1 - .12, seed=seed + 3)
     with at(0, -w):
-        for h in H: carve.edge(h, [(.014, -2*w - .004), (-.007, -2*w - .003), (-.007, -1.5*w), (-.007, -w), (-.007, -.5*w), (-.007, .003), (.014, .004)], 0., tone=T(S.STONE*.8))
+        for h in H: carve.edge(h, [(.014, -2*w - .004), (-.007, -2*w - .003), (-.007, -1.5*w), (-.007, -w), (-.007, -.5*w), (-.007, .003), (.014, .004)], 0., tone=T(S.STONE*.8)); arch_ring(h)
+    for u, y in ((u0, w), (u1, w), (u1, -w), (u0, -w)): i, j = np.sign([u0 + u1 - 2*u, -y]); box(*sorted((u + .0125*i, u + .055*i)), *sorted((y + .0125*j, y + .055*j)), S.FOOT + .01, z1 - .13, tone=S.STONE*.6, bevel=0.)          # closes the corner where two grooves meet, half as deep as they are
     with at(0, 0): moulding([(u0, w), (u1, w), (u1, -w), (u0, -w)], [(-.10, z1 - .14), (.05, z1 - .135), (.055, z1 - .01), (.04, z1 + .01), (-.30, z1 + .02), (-.31, z1 - .06)], True, stone=1.6, even=.06, tint=TINT); painted.deck([(u0 + .2, -w + .2), (u1 - .2, -w + .2), (u1 - .2, w - .2), (u0 + .2, w - .2)], z1, S.STONE*.62, 'HeroStep', step=.8)
 
 def flight(run=S.RUN, w=S.FLIGHT, z1=S.DECK, seed=1, sides=(True, True)):
-    """Stairs that climb to the right along the wall, w deep with their two stone sides."""
+    """Stairs that climb to the right along the wall, w deep with their two stone sides, which reach into the bridge as deep as its grooves."""
     n = round((z1 + .0)/.16); h, t = z1/n, run/n; e = .32; k = z1/run
     boxes([((i + .5)*t + .015, -w/2, (i + 1)*h - .30) for i in range(n)], (t + .03, w - 2*e + .06, .60), tone=[T(S.STONE*.92, .06) for _ in range(n)], bevel=.012)
     for j, y in enumerate((0., -w + e)):
         cap = [(-.42, -.3), (-.42, .60), (.10, .60), (run + .0, z1 + .42), (run + .0, z1 - .30), (.45, -.3)]; solid(cap, y - e, y, tone=T(e=.03), bevel=0.)
         with at(0, 0) if j == 0 else at(0, w, 2):
             cut = [(-.5, .06), (.35, .06), (run + .3, z1 - .30 + .32*k), (run + .3, 9.), (-.5, 9.)] if j == 0 else [(-(run + .3), z1 - .30 + .32*k), (-.35, .06), (.5, .06), (.5, 9.), (-(run + .3), 9.)]
-            courses(*((.0, run) if j == 0 else (-run, .0)), S.FOOT, z1 - .12, [cut], d=-.025, seed=seed + j)
+            courses(*((.0, run + DEEP + .01) if j == 0 else (-run - DEEP - .01, .0)), S.FOOT, z1 - .12, [cut], d=-.025, seed=seed + j)
         if sides[j]: rail([(-.30, y - e/2, .60), (.10, y - e/2, .60), (run, y - e/2, z1 + .42)], h=.72)
 
 def lion(u, z, r):
@@ -139,7 +146,7 @@ def gate(w, l):
             boxes([(x, .0, z) for x, z in keep], (.055, .012, .055), mat='HeroPaint', tone=(.10, .11, .115), bevel=0.)
             for i in range(1, 4): column((i - 2)*P, -.15, z0, z0 + 1.44, .085, W)
     for s in (-1, 1):          # the ends, open for the way across
-        with at(s*(l - .15), 0, 1): [box(a, c, -.13, .13, z0, z1 - .004, tone=T(W, .02), bevel=0.) for a, c in ((-w + .30, -.95), (.95, w - .30))]; box(-.96, .96, -.13, .13, z0 + 2.35, z1 - .004, tone=T(W, .02), bevel=0.)
+        with at(s*(l - .15), 0, 1): [box(a, c, -.13, .13, z0, z1 - .004, tone=T(W, .02), bevel=0.) for a, c in ((-w + .30, -.95), (.95, w - .30))]; box(-.96, .96, -.127, .127, z0 + 2.35, z1 - .006, tone=T(W, .02), bevel=0.)
 
 def column(u, d, z0, z1, r, tone=None):
     """A round column with a leafy head."""
@@ -148,13 +155,13 @@ def column(u, d, z0, z1, r, tone=None):
 
 def tunnel(p, q, r1=3.6, r0=1.68, deep=3., zc=.25):
     """A half round ring of stone over the western canal."""
-    Z = np.r_[S.FOOT, np.arange(S.KERB - .4, zc + r1 - .25, .40), zc + r1 - .02]; half = lambda z, r: np.sqrt(max(r*r - max(z - zc, 0)**2, 0.))
+    Z = np.r_[S.FOOT, np.arange(S.KERB - ROW, zc + r1 - .25, ROW), zc + r1 - .02]; half = lambda z, r: np.sqrt(max(r*r - max(z - zc, 0)**2, 0.))
     with at(p, q):
         for i, (z0, z1) in enumerate(zip(Z[:-1], Z[1:])):
             for s in ((-1, 1) if z0 < zc + r0 else (0,)):
-                zs = np.linspace(z0, z1 - .012, 5); zi = zc + r0*np.sin(np.linspace(np.arcsin(max(z0 - zc, 0)/r0), pi/2, 9)) if s and z1 > zc + r0 else zs
+                zs = np.linspace(z0, z1 - .026, 5); zi = zc + r0*np.sin(np.linspace(np.arcsin(max(z0 - zc, 0)/r0), pi/2, 9)) if s and z1 > zc + r0 else zs
                 P = [(half(z, r1), z) for z in zs]
-                if s: Q = [(max(half(z, r0), .004), z) for z in zi] + ([(.004, z1 - .012)] if zi is not zs else []); L = P + Q[::-1]; solid([(s*x, z) for x, z in L], -deep/2, deep/2, tone=T(e=.06), bevel=0.)
+                if s: Q = [(max(half(z, r0), .004), z) for z in zi] + ([(.004, z1 - .026)] if zi is not zs else []); L = P + Q[::-1]; solid([(s*x, z) for x, z in L], -deep/2, deep/2, tone=T(e=.06), bevel=0.)
                 else: solid(P + [(-x, z) for x, z in P[::-1]], -deep/2, deep/2, tone=T(e=.06), bevel=0.)
         y = [z for z in Z[:-1] if z > zc + r0 + .1]; y[0] -= .03; solid([(x*.985, z) for x, z in [(half(z, r1), z) for z in y] + [(-half(z, r1), z) for z in y[::-1]]], -deep/2 + .02, deep/2 - .02, tone=S.STONE*.35, bevel=0.)
 
@@ -351,10 +358,22 @@ def pier():
     box(-1.1, 4.6, -89.25, -88.95, -.4, .06, mat='HeroStep', tone=S.SLAB*.7, bevel=.01); box(6.6, 29., -89.25, -88.95, -.4, .06, mat='HeroStep', tone=S.SLAB*.7, bevel=.01)
 
 
+def beds():
+    """What grows close to the ground on the six beds: wild low shrubs that hide the soil, a few in flower along the kerb. The trees come from the map (ground.json), they stand on these beds."""
+    green = np.array([(.052, .080, .026), (.070, .100, .034), (.060, .078, .045), (.095, .112, .038), (.040, .062, .024)]); bloom = np.array([(.42, .022, .028), (.46, .10, .20), (.55, .52, .46), (.24, .06, .26)]); r = clipped.rng
+    for i, P in enumerate(S.BEDS):
+        (p0, q0), (p1, q1) = P[0], P[2]; got = []
+        for _ in range(1500):
+            p, q = r.uniform(p0 + .75, p1 - .75), r.uniform(q0 + .75, q1 - .75); e = min(p - p0, p1 - p, q - q0, q1 - q); c = min(np.hypot(p - a, q - b_) for a in (p0, p1) for b_ in (q0, q1))
+            if (e < 1.5 and c < 1.5) or any((p - a)**2 + (q - b_)**2 < 1.0 for a, b_ in got): continue
+            got.append((p, q)); near = e < 1.5; k = r.uniform(.5, .72) if near else r.uniform(.62, 1.0); h = k*r.uniform(.55, .9)*(1.5 if i in (3, 4) and not near else 1.); clipped.ball(p, q, .10, k, h, green[r.integers(5)]*r.uniform(.8, 1.2)*1.45, 95, .125, .15, 11, 6, .15)
+            if near and r.random() < (.40 if i in (2, 3) else .12):
+                c = bloom[r.choice(4, p=[.5, .2, .2, .1])]; [clipped.ball(p + r.normal(0, .3), q + r.normal(0, .3), .10 + h*.55, .20, .30, c, 170, .085, .1, 8, 5, .1) for _ in range(3)]
+
 def build(parts=None):
     global TINT, ROOFTINT
     TINT = S.STONE/m.TRIM*1.; ROOFTINT = S.FASCIA/m.TRIM; m.TILE = 2.2
-    todo = dict(basin=basin, bridges=bridges, north=house_north, middle=house_middle, ceilings=ceilings, kiosk=kiosk, lamps=lamps, terrace=terrace, boats=boats, pier=pier)
+    todo = dict(basin=basin, bridges=bridges, north=house_north, middle=house_middle, ceilings=ceilings, kiosk=kiosk, lamps=lamps, terrace=terrace, boats=boats, pier=pier, beds=beds)
     with askew():
         for k, g in todo.items():
             if not parts or k in parts: g()

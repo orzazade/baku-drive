@@ -62,7 +62,18 @@ fn spot(l: &[P], s: f64, o: f64) -> P {
 }
 
 const WHITE: [f32; 3] = [0.72, 0.72, 0.68];
-const YELLOW: [f32; 3] = [0.62, 0.36, 0.03];
+const YELLOW: [f32; 3] = [0.44, 0.29, 0.055];
+
+/// What is painted on a lane, drawn for a driver who looks ahead: x forward, y to the right, 4.6 m long in all.
+pub fn arrow(of: &str) -> Vec<Vec<(f64, f64)>> {
+    if of == "bus" || of == "text" || of == "bike" { return vec![vec![(-0.9, -0.7), (-0.6, -0.7), (-0.6, 0.7), (-0.9, 0.7)], vec![(0.6, -0.7), (0.9, -0.7), (0.9, 0.7), (0.6, 0.7)]] }
+    let mut v = if of.contains("ahead") { vec![vec![(-2.3, -0.08), (0.7, -0.08), (0.7, 0.08), (-2.3, 0.08)], vec![(0.7, -0.32), (2.3, 0.0), (0.7, 0.32)]] } else { vec![vec![(-2.3, -0.08), (0.5, -0.08), (0.5, 0.08), (-2.3, 0.08)]] };
+    for (word, y) in [("left", -1.0), ("right", 1.0), ("uturn", -1.0)] { if of.ends_with(word) {
+        v.push(vec![(-0.3, 0.0), (0.1, 0.0), (1.0, 0.55 * y), (0.75, 0.62 * y)]);
+        v.push(vec![(0.35, 0.72 * y), (1.35, 0.42 * y), (1.75, 1.15 * y)]);
+    } }
+    v
+}
 
 impl Real {
     /// `folder`: mapdata/roads with sheets.jsonl and read/. To be read before the net is changed.
@@ -203,9 +214,9 @@ impl Real {
         (text(&q.doc["see"]) == "good" || lines) && (!lines || q.side(0.0, s - q.from).is_some())
     }) }
 
-    /// Paints what the readers saw. Gives metres of line, arrows, crossings.
-    pub fn paint(&self, t: &mut Tiles, pieces: &mut Vec<Piece>, g: &Ground, up: f64) -> (f64, usize, usize) {
-        let (mut metres, mut arrows, mut zebras) = (0.0, 0, 0);
+    /// Paints what the readers saw. Gives metres of line and arrows, and adds the crossings to `zebras`.
+    pub fn paint(&self, t: &mut Tiles, pieces: &mut Vec<Piece>, g: &Ground, up: f64, zebras: &mut Vec<crate::walks::Zebra>) -> (f64, usize) {
+        let (mut metres, mut arrows) = (0.0, 0);
         for q in &self.all {
             let l = &self.lines[q.line];
             // A spot whose place is not known is not a number, and `shape` leaves out what has such a corner.
@@ -261,7 +272,10 @@ impl Real {
             }
             for o in list(&q.doc["zebra"]) {
                 let (Some(s), Some(w)) = (two(&o["s"]), two(&o["o"])) else { continue };
-                zebras += 1;
+                // From the first stripe to the last, over the middle of them.
+                let (a, b) = (on((s.0 + s.1) / 2.0, w.0), on((s.0 + s.1) / 2.0, w.1));
+                let wide = dist(a, b);
+                if wide > 2.0 { zebras.push(crate::walks::Zebra { mid: crate::mix(a, b, 0.5), across: [(b[0] - a[0]) / wide, (b[1] - a[1]) / wide], half: wide / 2.0 }) }
                 let n = ((w.1 - w.0) / 1.0).round().max(1.0) as usize;
                 let step = (w.1 - w.0) / n as f64;
                 for k in 0..n {
@@ -288,14 +302,7 @@ impl Real {
                 let (Some(s), Some(w), way) = (num(&o["s"]), num(&o["o"]), if num(&o["way"]) == Some(-1.0) { -1.0 } else { 1.0 }) else { continue };
                 let of = text(&o["of"]);
                 arrows += 1;
-                // Drawn for a driver who looks ahead: x forward, y to the right, 4.6 m long in all.
-                let put = |p: &[(f64, f64)]| p.iter().map(|(x, y)| on(s + x * way, w + y * way)).collect::<Vec<P>>();
-                if of == "bus" || of == "text" || of == "bike" { shape(&put(&[(-0.9, -0.7), (-0.6, -0.7), (-0.6, 0.7), (-0.9, 0.7)]), WHITE, up); shape(&put(&[(0.6, -0.7), (0.9, -0.7), (0.9, 0.7), (0.6, 0.7)]), WHITE, up); continue }
-                if of.contains("ahead") { shape(&put(&[(-2.3, -0.08), (0.7, -0.08), (0.7, 0.08), (-2.3, 0.08)]), WHITE, up); shape(&put(&[(0.7, -0.32), (2.3, 0.0), (0.7, 0.32)]), WHITE, up) } else { shape(&put(&[(-2.3, -0.08), (0.5, -0.08), (0.5, 0.08), (-2.3, 0.08)]), WHITE, up) }
-                for (word, y) in [("left", -1.0), ("right", 1.0), ("uturn", -1.0)] { if of.ends_with(word) {
-                    shape(&put(&[(-0.3, 0.0), (0.1, 0.0), (1.0, 0.55 * y), (0.75, 0.62 * y)]), WHITE, up);
-                    shape(&put(&[(0.35, 0.72 * y), (1.35, 0.42 * y), (1.75, 1.15 * y)]), WHITE, up);
-                } }
+                for p in arrow(of) { shape(&p.iter().map(|(x, y)| on(s + x * way, w + y * way)).collect::<Vec<P>>(), WHITE, up) }
             }
             for o in list(&q.doc["hump"]) {
                 let Some(s) = num(&o["s"]) else { continue };
@@ -312,7 +319,7 @@ impl Real {
                 pieces.push(things::piece(if text(&o[0]) == "drain" { "StreetDrain" } else { "ManholeLid" }, p, g.at(p), [(b[0] - a[0]) / d, (b[1] - a[1]) / d]));
             }
         }
-        (metres, arrows, zebras)
+        (metres, arrows)
     }
 
     /// What stands on the pavements: the word, the spot, and the way it looks (to the road).
@@ -365,9 +372,6 @@ impl Real {
             (ring.len() == 10).then_some((ring, green))
         })).collect()
     }
-
-    /// Whether the whole stretch was seen clearly: what no reader wrote down is not there.
-    pub fn clear(&self, road: usize, s: f64) -> bool { self.at(road, s).is_some_and(|q| text(&q.doc["see"]) == "good" && list(&q.doc["stand"]).next().is_some()) }
 
     /// The map's streets as they were before anything moved, for the tool that makes the sheets.
     pub fn line(&self, road: usize) -> &[P] { &self.lines[road] }

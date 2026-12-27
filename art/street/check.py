@@ -43,7 +43,7 @@ assert 1<=len(g['images'])<=6 and all('bufferView' in im for im in g['images'])
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(root/'Street.glb'))
 for im in bpy.data.images:
-    assert im.size[0]==im.size[1] and im.size[0] in [1024,2048,4096],im.name
+    assert tuple(im.size)==(2048,4096) if im.name.startswith('Ads') else im.size[0]==im.size[1] and im.size[0] in [1024,2048,4096],im.name
 
 def winding(mesh):
     # UV, material and hard-normal seams split glTF vertices. Weld by position

@@ -17,3 +17,12 @@ Photographs were only looked at and measured. None is in the repo and none is in
 - `Outside - panoramio.jpg` (CC BY-SA 3.0, 2012): office house and tower 1 from the north-east
 - `Entrata centro commerciale Port Baku - panoramio.jpg` (CC BY-SA 3.0): the entrance hall at night
 - `Crescent Mall.jpg`, `Dənizçilər evi və Crescent Mall.jpg` (CC BY-SA 4.0, March 2024): the front mirrored in the mall opposite
+
+Second round, only looked at and measured, all rights with their owners:
+
+- Photograph of tower 2 with its hall, seen from the park (2023), on the page of the wind engineers: https://rwdi.com/en_ca/projects/port-baku-tower-2 (`p2023`)
+- Pictures of the planned tower on the page of its engineers: https://www.hilsonmoran.com/projects/port-baku-towers-phase-2/
+- The shop row at night and tower 1, on Wikipedia ("Port Baku Towers") and https://www.skyscrapercenter.com/building/port-baku-business-center/13855
+- Streets, lawns and green strips for `ground.json`: OpenStreetMap (ODbL), ways named in `ground.py`
+
+The four large pictures and the names of the shops are our own.

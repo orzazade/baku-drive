@@ -1,5 +1,7 @@
 #include "BakuMap.h"
 #include "BakuDrive.h"
+#include "BakuDrivePawn.h"
+#include "BakuTraffic.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
@@ -23,6 +25,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SLeafWidget.h"
 #include "Widgets/Text/STextBlock.h"
+#include "BakuNight.h"
 
 namespace
 {
@@ -49,10 +52,10 @@ public:
 		Paint.ImageSize = FVector2D(Size, Size);
 	}
 
-	/** Metres east and north of the middle of the city; the way the car looks; how many metres show from the middle to the edge. */
-	void Show(const FVector2D& InAt, const FVector2D& InWay, float InAround, const FVector2D& InCorner, const FVector2D& InWhole)
+	/** Metres east and north of the middle of the city; the way the car looks; how many metres show from the middle to the edge; where his own car waits, if he is not in it. */
+	void Show(const FVector2D& InAt, const FVector2D& InWay, float InAround, const FVector2D& InCorner, const FVector2D& InWhole, const TOptional<FVector2D>& InOwn)
 	{
-		At = InAt; Way = InWay; Around = InAround; Corner = InCorner; Whole = InWhole;
+		Own = InOwn; At = InAt; Way = InWay; Around = InAround; Corner = InCorner; Whole = InWhole;
 		Invalidate(EInvalidateWidgetReason::Paint);
 	}
 
@@ -101,6 +104,16 @@ public:
 		FSlateDrawElement::MakeBox(Out, Layer + 2, Geometry.ToPaintGeometry(FVector2f(22.0f, 22.0f), FSlateLayoutTransform(North - FVector2f(11.0f, 11.0f))), &Dot, ESlateDrawEffect::None, Asphalt);
 		FSlateDrawElement::MakeText(Out, Layer + 3, Geometry.ToPaintGeometry(Wide, FSlateLayoutTransform(North - Wide / 2.0f)), FString(TEXT("N")), Font, ESlateDrawEffect::None, FLinearColor::White);
 
+		// His own car, while he walks or drives another: a dot at its place, or on the rim on the side where it stands.
+		if (Own)
+		{
+			const FVector2D To = Own.GetValue() - At;
+			FVector2f Off = Car + FVector2f(FVector2D::DotProduct(To, Side), -FVector2D::DotProduct(To, Way)) / Metres - Middle;
+			if (Off.Size() > R - 11.0f) { Off *= (R - 11.0f) / Off.Size(); }
+			static const FSlateRoundedBoxBrush Mark(Pomegranate, 8.0f, FLinearColor::White, 2.5f);
+			FSlateDrawElement::MakeBox(Out, Layer + 3, Geometry.ToPaintGeometry(FVector2f(16.0f, 16.0f), FSlateLayoutTransform(Middle + Off - FVector2f(8.0f, 8.0f))), &Mark, ESlateDrawEffect::None, FLinearColor::White);
+		}
+
 		// The car.
 		const FVector2f Shape[4] = { Car + FVector2f(0.0f, -13.0f), Car + FVector2f(9.0f, 10.0f), Car + FVector2f(0.0f, 5.0f), Car + FVector2f(-9.0f, 10.0f) };
 		Points.Reset();
@@ -115,6 +128,7 @@ private:
 
 	FSlateBrush Paint;
 	FVector2D At = FVector2D::ZeroVector, Way = FVector2D(0.0, 1.0), Corner = FVector2D::ZeroVector, Whole = FVector2D(1.0, 1.0);
+	TOptional<FVector2D> Own;
 	float Around = 130.0f;
 };
 
@@ -188,9 +202,17 @@ void UBakuMap::BeginPlay()
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(FMargin(0.0f, 0.0f, 0.0f, 12.0f))
 		[
-			SAssignNew(Plate, SBorder).BorderImage(&Blue).Padding(FMargin(13.0f, 6.0f, 13.0f, 7.0f)).Visibility(EVisibility::Hidden)
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().Padding(FMargin(0.0f, 0.0f, 12.0f, 0.0f))
 			[
-				SAssignNew(Words, STextBlock).Font(Letters(17.0f)).ColorAndOpacity(FLinearColor::White)
+				SAssignNew(Plate, SBorder).BorderImage(&Blue).Padding(FMargin(13.0f, 6.0f, 13.0f, 7.0f)).Visibility(EVisibility::Collapsed)
+				[
+					SAssignNew(Words, STextBlock).Font(Letters(17.0f)).ColorAndOpacity(FLinearColor::White)
+				]
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SAssignNew(Clock, STextBlock).Font(Letters(17.0f)).ColorAndOpacity(FLinearColor::White).ShadowOffset(FVector2D(0.0, 1.5)).ShadowColorAndOpacity(FLinearColor(0.0f, 0.0f, 0.0f, 0.75f))
 			]
 		]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
@@ -211,7 +233,7 @@ void UBakuMap::TickComponent(float Delta, ELevelTick TickType, FActorComponentTi
 {
 	Super::TickComponent(Delta, TickType, Tick);
 	if (Parts.IsEmpty()) { return; }
-	const AActor* Car = GetOwner();
+	const AActor* Car = CastChecked<ABakuDrivePawn>(GetOwner())->Here();
 	const FVector Place = Car->GetActorLocation() / 100.0, Ahead = Car->GetActorForwardVector().GetSafeNormal2D();
 	// Unreal counts south, the map counts north.
 	const FVector2D At(Place.X, -Place.Y), Way(Ahead.X, -Ahead.Y);
@@ -223,10 +245,21 @@ void UBakuMap::TickComponent(float Delta, ELevelTick TickType, FActorComponentTi
 	{
 		Street = Next;
 		if (Words && !Street.IsEmpty()) { Words->SetText(FText::FromString(Street)); }
-		if (Plate) { Plate->SetVisibility(Street.IsEmpty() ? EVisibility::Hidden : EVisibility::HitTestInvisible); }
+		if (Plate) { Plate->SetVisibility(Street.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible); }
+	}
+	// In steps of five minutes, ten seconds each: a clock that ticks draws the eye off the road.
+	if (const UBakuNight* Night = GetWorld()->GetSubsystem<UBakuNight>(); Night && Clock)
+	{
+		const int32 Five = Night->Clock() < 0.0 ? -1 : int32(Night->Clock() * 12.0) % 288;
+		if (Five != Told) { Told = Five; Clock->SetText(Five < 0 ? FText::GetEmpty() : FText::FromString(FString::Printf(TEXT("%02d:%02d"), Five / 12, Five % 12 * 5))); }
 	}
 	if (!Disc) { return; }
 	const float Speed = Car->GetVelocity().Size() / 100.0f;
 	Around = FMath::FInterpTo(Around, FMath::GetMappedRangeValueClamped(FVector2f(5.0f, 28.0f), FVector2f(130.0f, 260.0f), Speed), Delta, 0.8f);
-	Disc->Show(At, Way, Around, Corner, Whole);
+	TOptional<FVector2D> Own;
+	const UBakuTraffic* Traffic = CastChecked<ABakuDrivePawn>(GetOwner())->GetTraffic();
+	if (const FTransform* Waits = Traffic ? Traffic->OwnCar() : nullptr) { Own = FVector2D(Waits->GetLocation().X, -Waits->GetLocation().Y) / 100.0; }
+	// On foot it is the car he got out of last that he looks for.
+	if (const ABakuDrivePawn* His = CastChecked<ABakuDrivePawn>(GetOwner()); Car != His) { Own = FVector2D(His->GetActorLocation().X, -His->GetActorLocation().Y) / 100.0; }
+	Disc->Show(At, Way, Around, Corner, Whole, Own);
 }

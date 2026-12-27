@@ -41,8 +41,8 @@ def upper():
     with side((-16.0, e - .7), (-7., e - .7)) as L: finestone.wall(0, L, -1.2, 1.0, 0, look=look('rough', 707), seed=707)
     run([(-16.4, e), (-7.05, e)][::-1], [1.0, 1.0], [(-.34, -.004), (.05, -.004), (.05, .14), (-.75, .14), (-.75, -.004), (-.36, -.004)], seed=708)
     portal_ = [(PX, PY[0]), (12.2, PY[0]), (12.2, PY[1]), (PX, PY[1])]; pool = poly(4., 6.1, 2.3, 8, pi/8)
-    pave([(-13.2, 16.52), (-9.75, -5.35), (12.3, -5.35), (12.3, 16.58)], 0., [portal_, pool], 710, size=(.5, .95), row=(.42, .62)); pave([(-9.75, -5.35), (-9.4, -7.6), (-6.1, -10.15), (-1.1, -13.9), (-.3, -13.9), (-.3, -5.35)], 0., [], 725, size=(.5, .95), row=(.42, .62))
-    pave([(-16.2, 38.5), (-13.1, 16.1), (-6.9, 16.1), (-6.9, 38.5)], -.6, [], 730, size=(.5, .95), row=(.42, .62)); steps((-7., 16.5), (-13.0, 16.5), -.6, 0., 4); basin(4., 6.1, 2.3, 0., .55, seed=735, water=np.array([.05, .07, .07]))
+    pave([(-13.2, 16.52), (-9.75, -5.35), (12.3, -5.35), (12.3, 16.58)], 0., [portal_, pool], 714, size=(.62, 1.15), row=(.50, .74)); pave([(-9.75, -5.35), (-9.4, -7.6), (-6.1, -10.15), (-1.1, -13.9), (-.3, -13.9), (-.3, -5.35)], 0., [], 725, size=(.62, 1.15), row=(.50, .74))
+    pave([(-16.2, 38.5), (-13.1, 16.1), (-6.9, 16.1), (-6.9, 38.5)], -.6, [], 730, size=(.62, 1.15), row=(.50, .74)); steps((-7., 16.5), (-13.0, 16.5), -.6, 0., 4); basin(4., 6.1, 2.3, 0., .55, seed=735, water=np.array([.05, .07, .07]))
     lawn([(-6.6, .2), (-2.4, .2), (-2.1, 12.4), (1.7, 12.35), (1.7, 16.1), (-6.6, 16.1)], 0., 736); lawn([(4.1, 12.3), (11.8, 12.2), (11.8, 16.0), (4.1, 16.1)], 0., 737)          # a way stays free to the door of the Divankhana's court
 
 
@@ -76,20 +76,20 @@ def mausoleum():
     with side(tuple(b - n*2.7), tuple(a - n*2.7)) as L: m.box(-.02, L + .02, -2.8, -.02, top - .147, top + .02, tone=GOLD*.7, bevel=.02); m.boxes(np.stack([u, -q, h], 1), sz, tone=GOLD*.80*r.uniform(.75, 1.15, k)[:, None], bevel=.035, turn=r.uniform(0, 3, k))
 
 
-def ruin(P, th, foot, tops, seed, holes={}, closed=False):
+def ruin(P, th, foot, tops, seed, holes={}, closed=False, low=.16, high=.30, length=(.25, .62)):
     """A broken wall of rough stone; its top climbs and falls, with loose stones on it."""
-    fence(P, th, foot, tops, 'rough', seed, cope=False, holes=holes, low=.16, high=.30, length=(.25, .62), bevel=.012, sink=.02, deep=None, closed=closed); on_top(P, th, tops, GOLD*.72, closed)
+    fence(P, th, foot, tops, 'rough', seed, cope=False, holes=holes, low=low, high=high, length=length, bevel=.012, sink=.02, deep=None, closed=closed); on_top(P, th, tops, GOLD*.72, closed)
 
 
 def south():
     """Paving, lawn and pool of the south court and the garden in the east."""
-    S, E = SOUTH, EASTG; pave([(1.35, -21.1), (2.39, -24.2), (4.4, -24.2), (4.4, -18.62)], S, [], 795, size=(.5, .95), row=(.42, .62)); pave([(4.4, -24.2), (12.3, -24.2), (12.3, -13.1), (9.3, -13.1), (4.4, -18.5)], S, [], 797, size=(.5, .95), row=(.42, .62))
+    S, E = SOUTH, EASTG; pave([(1.35, -21.1), (2.39, -24.2), (4.4, -24.2), (4.4, -18.62)], S, [], 795, size=(.62, 1.15), row=(.50, .74)); pave([(4.4, -24.2), (12.3, -24.2), (12.3, -13.1), (9.3, -13.1), (4.4, -18.5)], S, [], 797, size=(.62, 1.15), row=(.50, .74))
     mz = poly(*MAUS, 2.4, 8, radians(23) + pi/8); pool = poly(16.5, -33.0, 2.9, 8, pi/8)
-    pave([(2.39, -24.2), (8.92, -44.5), (31.3, -40.1), (31.3, -24.2)], S, [mz, pool], 800, size=(.5, .95), row=(.42, .62)); pave([(31.3, -40.1), (53.6, -28.0), (53.8, -24.2), (31.3, -24.2)], S, [], 830, size=(.5, .95), row=(.42, .62))
+    pave([(2.39, -24.2), (8.92, -44.5), (31.3, -40.1), (31.3, -24.2)], S, [mz, pool], 800, size=(.62, 1.15), row=(.50, .74)); pave([(31.3, -40.1), (53.6, -28.0), (53.8, -24.2), (31.3, -24.2)], S, [], 833, size=(.62, 1.15), row=(.50, .74))
     fence([(4.45, -18.35), (.75, -20.95)], .45, -6.9, [S + .9]*2, 'rough', 798, inner=S - .6, deep=None)          # it holds the south court over the way along the terrace
     racks()
     # the garden, some steps higher
-    pave([(25.3, -24.2), (53.45, -24.2), (53.55, -20.), (25.3, -20.)], E, [], 840, size=(.5, .95), row=(.42, .62)); pave([(11.9, -24.2), (25.3, -24.2), (25.3, -20.6), (11.9, -20.6)], E, [], 845, size=(.5, .95), row=(.42, .62)); pave([(25.2, -20.), (45., -20.), (45., -10.), (30., -10.), (25.2, -16.)], E, [], 850, size=(.5, .95), row=(.42, .62)); pave([(35., -10.), (45., -10.), (45., 3.2), (36., 15.5)], E, [], 855, size=(.5, .95), row=(.42, .62)); pave([(45., -19.6), (53.5, -19.6), (53.5, -15.4), (45., -15.4)], E, [], 860, size=(.5, .95), row=(.42, .62))
+    pave([(25.3, -24.2), (53.45, -24.2), (53.55, -20.), (25.3, -20.)], E, [], 840, size=(.62, 1.15), row=(.50, .74)); pave([(11.9, -24.2), (25.3, -24.2), (25.3, -20.6), (11.9, -20.6)], E, [], 845, size=(.62, 1.15), row=(.50, .74)); pave([(25.2, -20.), (45., -20.), (45., -10.), (30., -10.), (25.2, -16.)], E, [], 850, size=(.62, 1.15), row=(.50, .74)); pave([(35., -10.), (45., -10.), (45., 3.2), (36., 15.5)], E, [], 855, size=(.62, 1.15), row=(.50, .74)); pave([(45., -19.6), (53.5, -19.6), (53.5, -15.4), (45., -15.4)], E, [], 860, size=(.62, 1.15), row=(.50, .74))
     lid([(44.8, -15.7), (53.6, -15.7), (53.8, -9.4), (44.8, 2.67)], E + .012, GRASS); lid([(44.9, -20.1), (53.5, -20.1), (53.5, -19.5), (44.9, -19.5)], E + .008, PALE*.8)
     steps((11.9, -24.2), (53.4, -24.2), S, E, 5); basin(16.5, -33.0, 2.9, S, .95, grid=True, rim=.45, seed=870)
     # the way from the lower court up along the terrace, and the corner before the south court
@@ -110,9 +110,11 @@ def racks():
 def outer_walls():
     """The wall round the south court and the garden, with the gate of Murad in the east."""
     P = [(-11.9, -20.8), (.8, -21.2), (8.4, -44.8), (31.4, -40.3), (53.9, -28.1), (54.25, -19.25)]; top = [-3.0, -1.0, .9, 2.0, 2.4, 2.4]; o = through(3.2, -6.3, 1.5, 2.3, .8)
-    fence(P, .8, [-10.1, -9.8, -8.8, -7.4, -5.0, -4.7], top, 'rough', 901, slits=(2.1, 1.75), hole=(.36, .45), inner=[-9.2, -5.8, -5.8, -5.8, -5.8, -5.8], holes={0: [o]}); Q = [(54.42, -15.75), (54.7, -9.3), (36.0, 16.2)]; fence(Q, .8, [-4.8, -4.6, -1.6], [2.4, 2.6, 5.0], 'rough', 921, slits=(2.3, 1.3), inner=-5.)
+    SMALL = dict(low=.13, high=.25, length=(.22, .58), sink=.026)          # thin, short stones, as on photograph 034
+    with old_face():
+        fence(P, .8, [-10.1, -9.8, -8.8, -7.4, -5.0, -4.7], top, 'rough', 901, **SMALL, slits=(2.1, 1.75), hole=(.36, .45), inner=[-9.2, -5.8, -5.8, -5.8, -5.8, -5.8], holes={0: [o]}); Q = [(54.42, -15.75), (54.7, -9.3), (36.0, 16.2)]; fence(Q, .8, [-4.8, -4.6, -1.6], [2.4, 2.6, 5.0], 'rough', 921, **SMALL, slits=(2.3, 1.3), inner=-5.)
     # the paved corner between the galleries and the north wall
-    g = NORTHG; pave([(18., 16.3), (36., 16.3), (18., 38.9)], g, [], 940, size=(.5, .95), row=(.42, .62)); run([(36.1, 16.35), (18.05, 39.1)], [g, g], [(.02, -4.), (.02, .02), (-.35, .02), (-.35, -.3)], seed=945)
+    g = NORTHG; pave([(18., 16.3), (36., 16.3), (18., 38.9)], g, [], 940, size=(.62, 1.15), row=(.50, .74)); run([(36.1, 16.35), (18.05, 39.1)], [g, g], [(.02, -4.), (.02, .02), (-.35, .02), (-.35, -.3)], seed=945)
 
 
 RUINS = [  # the baths: paths of broken walls with their heights over the pit
@@ -136,11 +138,11 @@ def stair():
 def baths():
     """The dug-out baths in the west: a pit with broken walls, the ledge under the court wall with a wooden rail, steps of wood."""
     edge = [(-46.0, 8.6), (-41.4, -16.8), (-53.2, -23.4), (-58.1, -16.7), (-64.6, 6.6), (-50.2, 9.6)]; Z = BATH
-    fence([(-46.0, 9.35), (-50.2, 10.3), (-65.2, 7.2), (-58.7, -16.9), (-53.4, -24.2), (-41.0, -17.3)], .7, Z - 3.6, [LOW + .6, LOW + .4, Z + 1.1, Z + 1.1, Z + 1.6, LOW + .5], 'rough', 951, inner=Z - 3.8, deep=(2.4, 1.2))
+    fence([(-46.0, 9.35), (-50.2, 10.3), (-65.2, 7.2), (-58.7, -16.9), (-53.4, -24.2), (-41.0, -17.3)], .7, Z - 3.6, [LOW + .6, LOW + .4, Z + 1.1, Z + 1.1, Z + 1.6, LOW + .5], 'rough', 951, low=.27, high=.44, length=(.45, 1.1), inner=Z - 3.8, deep=(2.4, 1.2))
     a, b, c, d = (-46.0, 8.6), (-41.4, -16.8), (-44.4, -18.3), (-48.9, 8.8); pave([a, d, c, b], Z, [], 960)
     with side(d, c) as L: finestone.wall(0, L, PIT - .5, Z, 0, look=look('rough', 962), seed=962, low=.17, high=.32, length=(.3, .7))
     lid([(-48.9, 8.9), (-50.2, 9.7), (-64.7, 6.7), (-58.2, -16.7), (-53.2, -23.5), (-44.3, -18.4)], PIT, GOLD*.62)
-    for i, (P, h) in enumerate(RUINS): ruin(P, .85, PIT - .4, [PIT + x for x in h], 970 + 3*i)
+    for i, (P, h) in enumerate(RUINS): ruin(P, .85, PIT - .4, [PIT + x for x in h], 970 + 3*i, low=.28, high=.46, length=(.5, 1.1))          # deep in the pit, no street sees them: larger stones
     t = lin('5a3324'); A, B = np.array(d) + [.25, -.3], np.array(c) + [.25, .6]; L = np.linalg.norm(B - A); n = 13
     with side(tuple(A), tuple(B), Z) as L:
         for i in range(n + 1): m.box(i*L/n - .045, i*L/n + .045, -.045, .045, 0, 1.05, mat='HeroWood', tone=t, bevel=0)
@@ -152,7 +154,7 @@ def baths():
 def lower():
     """Paving of the lower court, the broken fountain, the bench along its east side, the frame for the vines."""
     from palace import TOMB, BLOCK, HALL, TEETH
-    L = LOW; h = [HALL[0], HALL[1], (-11.9, -22.1), HALL[5]]; f = poly(-29.4, -12.9, 1.75, 8, 0.); k = dict(size=(.5, .95), row=(.42, .62)); pave([(-44.2, 0.), (-41.15, -15.5), (-12.62, -15.5), (-13.4, .1), (-15.1, 12.1), (-43.3, 7.5)], L, [TOMB, BLOCK, h, f], 990, **k); pave([(-43.3, 7.5), (-45.7, 8.3), (-44.2, 0.)], L, [], 1010, **k); pave([(-39.3, -15.5), (-35.7, -21.8), (-12.3, -22.0), (-12.62, -15.5)], L, [BLOCK, h, f], 1020, **k); basin(-29.4, -12.9, 1.75, L, .38, turn=0., rim=.30, seed=991)
+    L = LOW; h = [HALL[0], HALL[1], (-11.9, -22.1), HALL[5]]; f = poly(-29.4, -12.9, 1.75, 8, 0.); k = dict(size=(.62, 1.15), row=(.50, .74)); pave([(-44.2, 0.), (-41.15, -15.5), (-12.62, -15.5), (-13.4, .1), (-15.1, 12.1), (-43.3, 7.5)], L, [TOMB, BLOCK, h, f], 990, **k); pave([(-43.3, 7.5), (-45.7, 8.3), (-44.2, 0.)], L, [], 1010, **k); pave([(-39.3, -15.5), (-35.7, -21.8), (-12.3, -22.0), (-12.62, -15.5)], L, [BLOCK, h, f], 1020, **k); basin(-29.4, -12.9, 1.75, L, .38, turn=0., rim=.30, seed=991)
     from palace import NG
     e = np.array([-33.2, -5.4]); e /= np.linalg.norm(e); steps(tuple(NG - e*1.6 + [.15, -.95]), tuple(NG + e*1.6 + [.15, -.95]), L, L + 1.2, 7)
     t = lin('4a2a1e'); a, b = np.array([-15.6, 5.6]), np.array([-16.3, 10.7])          # the pergola between the inner gate and the north wall

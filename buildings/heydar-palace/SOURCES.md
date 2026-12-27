@@ -1,6 +1,6 @@
 # Sources
 
-Photographs were only looked at and measured. None is in this folder. The stone pictures in `textures/` are made by `textures.py` from noise; the granite of stairs and floors and the rooms behind the back windows are pictures of `../government-house/textures` (step, pane).
+Photographs were only looked at and measured. None is in this folder. The stone pictures in `textures/` are made by `textures.py` from noise; the granite of stairs and floors and the rooms behind the back windows are pictures of `../government-house/textures` (step, pane). The dark window panes (`pane_*`) are computed by `kit/darkpanes.py`, also from numbers only.
 
 ## Photographs a camera was solved from
 

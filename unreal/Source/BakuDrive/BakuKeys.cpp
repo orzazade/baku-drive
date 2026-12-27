@@ -4,7 +4,7 @@
 bool FBakuKeys::Pass(FSlateApplication& App, const FKeyEvent& Event, bool bDown)
 {
 #if PLATFORM_MAC
-	// Where the keys are, as macOS counts them (kVK_ANSI_*).
+	// Where the keys are, as the system counts them (kVK_ANSI_*).
 	static const TMap<uint32, FKey> Places = { { 13, EKeys::W }, { 0, EKeys::A }, { 1, EKeys::S }, { 2, EKeys::D }, { 15, EKeys::R }, { 37, EKeys::L } };
 #elif PLATFORM_WINDOWS
 	static const TMap<uint32, FKey> Places;	// Windows gives virtual keys, which stay the same for Azeri and Russian.

@@ -20,4 +20,4 @@ The catalogue and shop wall use separate example colours for stone, iron, cloth,
 
 ## Rebuild
 
-Run `zsh -f run.zsh` here on the project Mac. It uses Blender's bundled Python and NumPy, the front kit's mesh and PNG helpers, Blender Cycles and the system Python with Pillow. Use `zsh -f run.zsh check` to inspect just the saved kit. The comparison sheets use the local photo cache listed in [SOURCES.md](SOURCES.md).
+Run `zsh -f run.zsh` here. It uses Blender's bundled Python and NumPy, the front kit's mesh and PNG helpers, Blender Cycles and the system Python with Pillow. Use `zsh -f run.zsh check` to inspect just the saved kit. The comparison sheets use the local photo cache listed in [SOURCES.md](SOURCES.md).

@@ -11,6 +11,7 @@ special to that building. Government House must build to the same checksum after
 - `hull_box`, `hull_ramp`, `hull_prism`, `write_hull` make the hull for cars.
 
 `glb.py` shades the corners, gives smooth noise in space and writes the `.glb`. `pictures.py` has the tools for tiling pictures of stone.
+`hlsl.py` runs the body of a material's function on the processor, to check it without the game.
 `check.py` is the proof (limits, footprint, open edges, holes, twins, hull); a building calls `check.main` with its numbers and, if it needs, checks of its own.
 `view.py` renders the test pictures; a building gives the eyes and, if it wants, the ground.
 
@@ -56,6 +57,8 @@ heights: draw with `leaf`, `ribbon`, `curl`, `mask`, `fruit`, `dome` and set the
 what the names say, `carved`, `vine` and `labyrinth` fields of relief, `swirl` and `trefoil_light` tracery, `terrace` round steps, `shingles` and `slates` diamond tiles of zinc on any flat or bent roof side. An example is `happiness-palace/`.
 `moorish.py` is for striped Moorish fronts: `bulb` is the outline of a horseshoe opening with its neck, `reveal` its cut edge, `ring` the wedge stones in two colours, `strip` a raised band along
 any line, `teeth` a stepped parapet with half teeth at the corners, `star` the bars in a round window, `scales` metal scales, `drainpipe` a pipe with its head.
+`darkpanes.py` paints window pictures that are dark by day and mirror the sky (ROUND2.md, 4); single cells can be lit shops or a public hall. A building's `textures.py` calls `make()`. `cloths=` lets a building choose blinds and curtains by window (3 a pale blind all the way down, 4 white curtains drawn shut); without it chance decides, as before. `frost=` names windows of ground glass.
+
 `folded.py` is for metal fronts of the 1970s: `fold` and `fascia` lay folded plates with dark diamonds, `panels` flat plates with open joints, `glasswall` tall panes behind thin posts, `window` a flat office window,
 `letters` a sign of standing letters (also Ə, İ, Ğ).
 
@@ -69,6 +72,9 @@ any line, `teeth` a stepped parapet with half teeth at the corners, `star` the b
 from a profile of rows (how far out, height, colour), with any holes cut exactly; `rust`, `string`, `cornice` give the rows for grooved courses, bands and cornices, `side(a, b)` the local axes of one wall.
 Also `deck`, `body`, `dentils`, `rail` and `balusters`, `pier`, `lattice`, `ionic`, `urn`, `bowl`, `rosette`; roofs of scales with `scales`, `gore`, `roof`; `swag`, `roses`, `wave` as heights for `carve.relief`.
 `letters.py` writes a line of standing letters between two points: `writing`. It knows A to Z without G, W and X, and Ə, İ, Ü, Ö; more go into `GLYPH`.
+
+`fonttext.py` writes closed letters in the typeface that comes with Blender, all Azerbaijani letters included: `write`. An example is `green-bazaar/`.
+`barwork.py` has bars and plates on flat, round and bulging walls (`ribbon`, `plate`, `face` on `flat`, `tangent`, `wrapped`) and round walls and domes of single stones (`shell`). An example is `press-house/`.
 
 `girih.py` draws star patterns as the old builders did (polygons side by side, straps from the middles of their sides) and cuts them in stone. `cells` gives the fields
 of a pattern inside any outline, for eight, twelve or six points (`NETS`), with holes for signs; `carve` makes a relief of them, `fret` a pierced screen.
@@ -112,3 +118,19 @@ Clothes: `trousers`, `coat` (any length, open or closed, or a cloak on the back 
 
 `panelled.py` is for houses clad with square panels, with glass between, 2000 to 2020. `panels` lays a wall in straight rows and columns with dark joints round its windows (`blockhouse.win`); the joints have a material of their own, which `joints_out` takes away before the shade is worked out and `joints_in` adds to the stone afterwards.
 `bay` is one field of glass between two points with frames, a room behind it and now and then an open sash, `arc` a flat curve, `rail` a railing along a line. Look at `qafqaz-hotel/`. Behind windows that can stand open, put a `blockhouse.back`.
+`clipped.py` is green for raised beds and planters, where the map cannot plant: `hedge` along any line, `ball` (clipped bush), `shrub` (large, loose), `cover` (low green over soil), each a dark closed body with small leaves on it,
+and `low_wall`, the edge of a bed in blocks with a coping, that goes down below the ground and may climb with a street. Material `HeroLeaf`, colour on the corners, no picture.
+A new file here needs a name that no building's folder uses: `kit/` comes first on the path, and a `place.py` in it once took the place of three others, a `yard.py` that of four. `tools/heroes.zsh` in baku-drive stops when that happens.
+
+`bays.py` is for offices and shops with rows of windows that are not all alike, on the lines of `way.py`: `panes` lays many panes at once, each with its own room, `divide` cuts a length into bays by dice, `field` is a wall
+closed round its windows with frames and sills, `rods` long thin bars, `loop` a closed outline whose first corner is mitred too, `core` the dark body inside a house, `holed` a wall with holes only, `sheet` glass between given bars, `run` a moulding along the line or round the whole house (`univermaq/`). First used by `landmark/`. Stone houses of 1890 to 1950: `blocks` rough cut stone, `head`, `hoop` and `fan` round arches with their glass, `balusters`, `lace` iron rails, `pediment`, `prism` any flat plate, `words` letters on a wall.
+
+`onmap.py` turns metres of a model into the `ground.json` of ROUND2.md; its numbers for a degree are the ones of the game (0.25 % off already puts a tree 2 m wrong 800 m from the zero). Examples: `hilton/plan.py`, `philharmonic/ground.py`.
+
+`printed.py`, posters and lit signs (for `textures.py`, and one step after the build):
+`Page` is a sheet to draw on: `rect`, `disc`, `ring`, `poly`, `line`, `fade`, and `text` in the fonts that come with Blender (all Azerbaijani letters). `glowing` lets one material of a finished .glb shine
+in the colours of its own picture. First used by the Carpet Museum and 28 Mall.
+
+`plot.py`: `write` does the same as `place.write`, with place and turn from first-outlines.json, and counts the 80 m from the box of the building. Plain python3, no Blender.
+
+`surround.py`: `write` is `plot.write` for buildings without a box or an entry in first-outlines.json, with trees that stand on a raised court (`up`); `show` lays a finished ground.json with the trees of `trees/` under the model in the test pictures. Used by `airport-terminal/`, `little-venice/`, `park-bulvar/`.

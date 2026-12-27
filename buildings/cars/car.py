@@ -30,6 +30,7 @@ class Car:
         self.arch = k.get('arch', self.R + .045)
         self.paint = k.get('paint', 'paint')
         self.lines, self.regions, self.glass_lines, self.glass_regions = [], [], [], []
+        self.prints = {1: [], -1: []}               # writing and bands on the paint, for the left and the right half
         self.top = smooth(k['top'])                 # height of bonnet, belt and boot over y
         self.roof = smooth(k['roof'])
         self.skins()
@@ -489,7 +490,7 @@ class Car:
         self.draw()
         S = self.low.S
         for i, side in enumerate((1, -1)):
-            carve(self.low, self.lines + self.k.get('only', {}).get(side, []), self.regions, self.bag, side, default=dict(tile=self.paint, uv=self.skin_uv()))
+            carve(self.low, self.lines + self.k.get('only', {}).get(side, []), self.regions, self.bag, side, default=dict(tile=self.paint, uv=self.skin_uv()), prints=self.prints[side])
         for i, side in enumerate((1, -1)):
             rg = [(p, {**sp, 'tile': self.side_names[i] if sp['tile'] == 'SIDE' else sp['tile']}) for p, sp in self.glass_regions]
             carve(self.cab, self.glass_lines, rg, self.bag, side, default=dict(tile=self.paint, uv=self.cab_uv()))

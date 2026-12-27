@@ -8,4 +8,4 @@ Looked at and measured; nothing of them is in the model or in this repo.
 - The academy's own site, musicacademy.edu.az: left wing and porch by day and by night, no date. No free licence: used to look at and measure only.
 - Map: © OpenStreetMap contributors, ODbL. Outline, courts, streets, neighbours.
 
-Pictures in the model: `textures/pane_*` are computed by `textures.py`. Stone, steps and roof are `../government-house/textures/`, see the sources there.
+Pictures in the model: `textures/pane_*` and `textures/pave_*` are computed by `textures.py`. The plaster is `../hilton/textures/stone`, computed too. Steps and roof are `../government-house/textures/`, see the sources there.

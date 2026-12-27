@@ -20,6 +20,32 @@ From Wikimedia Commons, to judge proportions and details:
 
 For these kinds no fitting free photograph was fetched, so they are drawn from general knowledge of the type and from the sizes in the task: small and budget saloon, executive saloon, hatchback, small city car, small crossover, estate, Soviet off-roader, five-door off-roader, people carrier, delivery van, cab and white taxi.
 
+## Road police, looked at on 26 December 2026
+
+Commons pictures by title and licence, news pictures by page. Nothing was copied; Mapillary was not looked at.
+
+| What | Where | What it shows |
+|---|---|---|
+| BMW 3 of about 2008 to 2010 | Commons: [Baku police car](https://commons.wikimedia.org/wiki/File:Baku_police_car.jpg) (CC BY-SA 3.0), [Azerbaijan Road Patrol Service car](https://commons.wikimedia.org/wiki/File:Azerbaijan_Road_Patrol_Service_car.jpg) (CC BY-SA 3.0), [Police car 403](https://commons.wikimedia.org/wiki/File:Police_car_403.jpg) (public domain) | right side and back in full sun: band, number, web address, words on boot lid and tail, all-blue light box, whip aerial |
+| BMW 3 of 2015 | Commons: [Azerbaijani traffic police car in Baku](https://commons.wikimedia.org/wiki/File:Azerbaijani_traffic_police_car_in_Baku.jpg) (CC BY-SA 4.0) | left side in full: every measure of the band comes from here; white bar with camera window, blue on the right side of the car, red on the left |
+| New BMW 3 and 5 on the square | [report.az](https://report.az/hadise/azerbaycan-polisleri-ucun-yeni-avtomobiller) | front, back, bars; one 5 series with white flash lamps in the grille and in the lower opening |
+| KIA Sorento, August 2013 | [oxu.az](https://oxu.az/ru/obshestvo/dorozhnaya-politsiya-poluchila-novye-avtomobili-foto) | five crossovers in a row from the front right: band, bar with red on the right side of the car and blue on the left, bright middle, roof rails |
+| Mercedes C and E, 2018 | [1news.az](https://1news.az/news/20180820105609803-Dorozhnaya-politsiya-Baku-menyaet-BMW-na-Mercedes-FOTO-VIDEO), [turan.az](https://turan.az/en/politics/new-mercedes-for-traffic-police), [kolesa.kz](https://kolesa.kz/content/news/dorozhnaya-politsiya-peresyadet-s-bmw-na-mercedes-v-baku/) | YPX on bonnet and boot, "POLİS" below the band, flat dark bar |
+| Volvo S60 and S90, October 2023 | [qafqazinfo.az](https://qafqazinfo.az/news/detail/yol-polisi-ucun-alinmis-yeni-masinlar-bu-alaya-verildi-foto-417072), [lent.az](https://lent.az/xeber/sosial/yeni-ypx-avtomobilleri-istifadeye-verildi-foto-40589386), [caliber.az](https://caliber.az/post/novye-volvo-dorozhnoj-policii-azerbajdzhana-aktivno-nesut-sluzhbu) | "POLİS" on the bonnet, feet and clamps of the bar, camera in its middle |
+
+What all of them have in common, and what the models follow:
+
+- White car. One royal blue band on each side: from the head lamp over the front wheel, down behind it, straight along the doors, over the rear wheel to the tail lamp. It keeps about 4 cm clear of the wheel openings, and a thin white line stays open along every joint of the doors.
+- White on the band, narrow heavy capitals: `YOL PATRUL XİDMƏTİ` (road patrol service) across the joint of the doors, the number of the car on the front wing, `www.dyp.gov.az` small in front of the tail lamp. The words "YOL POLİSİ" and "DYP" by themselves were on none of these cars.
+- Blue on the white, broad letters with feet: `YPX` on bonnet and boot (BMW, Mercedes), `POLİS` on the bonnet (Volvo), `POLİS` on the doors below the band (Mercedes and Volvo, not on the BMW). The number again on the left of the tail.
+- The arms of the state on the front door. Ours has a plain round badge with the letters DYP there.
+- Roof: a flat bar, blue and red with a dark or bright middle, on short feet with clamps. Before about 2010 a box with only blue ends. Side of the colours: red on the driver's side on BMW, Mercedes and Volvo, the other way round on the Sorento.
+- Lamps in the grille: on one car only, so ours have none. Aerial: a thin whip on the back of the roof on the BMW.
+- Plates 90-YP, 10-YP and 99-YP with the number of the car. Ours are 10-YW: no real plate has a W.
+- Common today: BMW 3 and 5, Mercedes C and E, and Volvo for the main roads outside Baku; the Sorento went mostly to the regions. By the news; nobody counted cars in the street, and no picture of 2025 or 2026 with a road police car was found.
+
+Guessed: the back of the crossover (`YPX` and plate), its bonnet word (from the Volvo; none can be seen on the Sorento), its `POLİS` below the band, the back of both light bars, all measures in centimetres (read from pictures against the size of the car).
+
 ## Shares and colours
 
 The project survey: vehicle counts in section C, bus colour in section A11.

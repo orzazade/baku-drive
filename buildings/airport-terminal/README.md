@@ -5,9 +5,9 @@ tunnel to the buses, without cranes or scaffolding. The newest photographs are o
 
 | | |
 | --- | --- |
-| Files | `AirportTerminal.glb` (43.5 MB), `AirportTerminalHit.glb` (what cars bump into, 1,436 triangles) |
-| Triangles, materials, pictures | 534,241, 10, 15 |
-| Build | about 26 s with 5 threads, 1.0 GB |
+| Files | `AirportTerminal.glb` (58.2 MB), `AirportTerminalHit.glb` (what cars bump into, 1,556 triangles) |
+| Triangles, materials, pictures | 720,649, 10, 15 |
+| Build | about 32 s with 6 threads, 1.0 GB |
 | Size | 290 m wide, 282 m deep, roof about 35 m high in the middle |
 | Zero | the pavement before the front doors |
 | Front | towards -y: car park, loop roads and taxis |
@@ -19,7 +19,7 @@ blender -b --factory-startup -P view.py -- AirportTerminal.glb <folder> street d
 ```
 
 `shape.py` holds the sizes, `shell.py` the glass and the roof, `front.py` canopies, doors, tunnel, signs, paving and beds, `piers.py` the
-arms towards the aircraft. `hall.py` builds the rooms behind the glass and photographs them into `textures/` (10 minutes, only needed when the
+arms towards the aircraft, `forecourt.py` islands, kerbs, hedges, planters, signs and lamps before the house. `ground.py` writes `ground.json` (`blender -b -P ground.py`). `hall.py` builds the rooms behind the glass and photographs them into `textures/` (10 minutes, only needed when the
 rooms change); `textures.py` makes roof, paving and lawn. Sources and licences: `SOURCES.md`.
 
 ## The drop-off road is not raised
@@ -27,6 +27,17 @@ rooms change); `textures.py` makes roof, paving and lawn. Sources and licences: 
 There is no upper road, no ramp and no bridge in front. The road lies at ground level, 12 to 15 cm (estimated from the kerb in the photographs)
 below the pavement. The paving in the model lies at +4 cm and ends at the kerb, y about -101.4 to -99.2.
 The map's road should therefore lie at about -0.10 m.
+
+## Round 2: glass shells and forecourt
+
+- **Shells.** They were lilac: the panes had blue twice as strong as red and were only .60 metal, so the sun lit them like paint. Now nearly grey (blue 1.3 times red), .92 metal, roughness .07:
+  a mirror that takes its blue from the sky, with thin dark lines between the panes as in the photographs of 2025. The glass front of the hall is as before.
+- **Forecourt**, after the photograph from the air (2018), the ones from the pavement (2025) and OpenStreetMap. In the model: eight kerbed islands between the roads (wide and paved on the curves, narrow
+  before the doors), kerbs round both gardens, a knee-high clipped hedge along them, the high hedge towards the aprons, dark planters with hedges at the bus tunnel (solved with the camera of 2025:
+  they stand at x 39, across the paving, and beside the crossing), yellow signs, six lamps. In `ground.json`: roads, car park, aprons, 91 white stripes of the three crossings, four lawns, 109 plants.
+- Everything stands on 3 m of wall. The islands are 13 cm high; if the map's road lies at -0.10, that is a kerb of 23 cm.
+- **No palms**: no photograph shows one. Cypresses at the two signs, wild shrubs, oleander and a few olives, as seen.
+- `ground.json` ends 80 m before the front (y -163). The car park goes on to y -264: the map should lay asphalt there.
 
 ## First model
 
@@ -71,7 +82,10 @@ Linear, red / green / blue, against the white rim of the canopy in the same pict
 | --- | --- | --- |
 | Front glass | .133 / .205 / .172 | .088 / .120 / .108 |
 | Front glass, another part | .111 / .173 / .150 | .093 / .139 / .107 |
-| Side canopy | .521 / .714 / .908 | .530 / .675 / .901 |
+| Side canopy | .521 / .714 / .908 | .530 / .675 / .901 (round 1, lilac in the game) |
+
+Round 2, the side canopy as the picture says it (0 to 255), average with its lines: photo 2025 under a bright sky 147 / 177 / 206 where it mirrors the sky, 110 / 131 / 140 where it mirrors the hall;
+photo under cloud 93 / 107 / 114. Our picture 80 / 91 / 109 and 55 / 62 / 71 (round 1: 106 / 117 / 154 and 87 / 96 / 123); our test sky is much darker than the one in the photo. Base colour of the panes, linear: .36 / .43 / .47.
 
 ## What still differs from the photographs
 
@@ -80,11 +94,14 @@ Linear, red / green / blue, against the white rim of the canopy in the same pict
 - The bus tunnel is shorter and has fewer white rings than the real one. Its place is right to about a metre or two (estimated).
 - Guessed: the doors under the canopies, the rooms behind the back and side glass (their pictures repeat), the undersides of the arms.
 - Under the canopies it is darker than in the photographs, because the lamps there do not shine in the test pictures.
-- It has not been seen in Unreal.
+- The stripes of the crossings are areas of their own, .55 m wide; whether the map can draw so narrow a strip was not tried.
+- The state of round 2 has not been seen in Unreal.
 
 ## What the map needs around it, within 60 m
 
 Metres in the model's own directions: x to the right when you stand in the car park and look at the front doors, y from the car park towards the aircraft.
+
+Laid by `ground.json` since round 2; this list stays for what lies outside it.
 
 - **Before the doors**: the dark granite paving with white dots is in the model. Then the kerb, and a taxi lane along it.
 - **Roads**: asphalt, level, no ramps. Middles at y about -105, -117 and -130, with narrow kerbed islands between. Three wide zebra crossings, at x about
@@ -101,6 +118,6 @@ Metres in the model's own directions: x to the right when you stand in the car p
 
 ## Proof
 
-- Two builds of the same state give the same two files (sha256 `d229060877c2203b…` and `65f845fdeeac7230…`).
+- Two builds of the same state gave the same two files in round 1; not repeated in round 2.
 - `check.py` ends with 0: no open edges, no holes in 152,768 looks, no doubled faces in 120,000 samples.
 - A copy with two mistakes on purpose (the glass edge 2 m too high, the rounded rim left out) fails: open edges, holes, wrong heights.

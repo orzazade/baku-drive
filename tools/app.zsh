@@ -4,6 +4,23 @@
 #   tools/app.zsh code       only the program inside the app is new: when nothing but unreal/Source changed. Two minutes, and none of the memory
 set -eu; setopt extendedglob
 root=${0:A:h:h}; ue=${UE:-/Users/Shared/Epic Games/UE_5.8}; out=$root/target/app; log=$root/target/app.log
+# The city before the new one and what a stopped pack left go first, or the room it takes stops the pack that would have taken it away. room.zsh does it when it is
+# this tool's turn: another pack may be at work on the same folders.
+# Unreal's own store (Zen) keeps the pack before for ever, 7 GB of it: this game's old packs go out of it. Nothing else in there is touched, and nobody else's Unreal may be running.
+old_cook() {
+  local store="$HOME/Library/Application Support/Epic/UnrealEngine/Common/Zen"; local zen=$store/Install/zen
+  [[ -x $zen && -d $store/Data ]] && ! pgrep -x zenserver > /dev/null || return 0
+  "$store/Install/zenserver" --port 8558 --data-dir "$store/Data" --owner-pid $$ > /dev/null 2>&1 &
+  repeat 20; do "$zen" project ls > /dev/null 2>&1 && break; sleep 0.5; done
+  forget; sleep 5; "$zen" down > /dev/null 2>&1 || true
+}
+# What this game has in the store that runs now.
+forget() {
+  local p zen="$HOME/Library/Application Support/Epic/UnrealEngine/Common/Zen/Install/zen"
+  for p in ${(f)"$("$zen" project ls 2> /dev/null | awk -v at="$root/" 'index($0, at) { print $1 }')"}; do "$zen" project drop $p --dryrun=false > /dev/null 2>&1 || true; done
+  "$zen" gc --smallobjects > /dev/null 2>&1 || true
+}
+[[ ${1:-} == code || ! -f $root/unreal/Content/City/Baku.umap ]] || make_room() { rm -rf $root/target/city-before $root/unreal/Saved/StagedBuilds; old_cook }
 source $root/tools/room.zsh
 [[ -f $root/unreal/Content/City/Baku.umap ]] || { print "The city is not made yet. Run: zsh -f $root/tools/unreal-city.zsh"; exit 1 }
 # Starts the game once, without pictures. The very first start of a new program is slow, and then Unreal's own memory counter sometimes falls (FLLMTracker, not
@@ -14,7 +31,7 @@ done; return 1 }
 if [[ ${1:-} == code ]]; then
   app=$out/BakuDrive.app; packed=$app/Contents/UE/BakuDrive/Content/Paks/BakuDrive-Mac.ucas
   [[ -f $packed ]] || { print "APP FAILED: there is no app yet, run it without 'code' first"; exit 1 }
-  for f in $root/unreal/Content/**/*.(umap|uasset)(.N) $root/unreal/Config/**/*(.N); do [[ $f -nt $packed ]] && { print "APP FAILED: ${f#$root/} is newer than the city in the app, run it without 'code'"; exit 1 }; done
+  for f in $root/unreal/Content/**/*.(umap|uasset)(.N) $root/unreal/Content/City/Data/**/*(.N) $root/unreal/Content/(Driving|Sounds)/**/*(.N) $root/unreal/Config/**/*(.N); do [[ $f -nt $packed ]] && { print "APP FAILED: ${f#$root/} is newer than the city in the app, run it without 'code'"; exit 1 }; done
   $ue/Engine/Build/BatchFiles/Mac/Build.sh BakuDrive Mac Development -project=$root/unreal/BakuDrive.uproject -waitmutex > $log 2>&1 || { grep -aE "error|Error" $log | head -20 | cut -c1-300; print "APP FAILED, see $log"; exit 1 }
   new=$root/unreal/Binaries/Mac/BakuDrive
   [[ -x $new ]] || { print "APP FAILED: no program came out, see $log"; exit 1 }
@@ -26,11 +43,12 @@ if [[ ${1:-} == code ]]; then
   trap 'back; print "APP FAILED: stopped"; exit 1' INT TERM HUP
   cp $new $app/Contents/MacOS/BakuDrive || { back; print "APP FAILED: no room for the new program"; exit 1 }
   touch $app/Contents/MacOS/BakuDrive
-  codesign --force --sign - --entitlements $root/target/app.rights $app >> $log 2>&1 || { back; print "APP FAILED: macOS does not take the new program, see $log"; exit 1 }
+  codesign --force --sign - --entitlements $root/target/app.rights $app >> $log 2>&1 || { back; print "APP FAILED: the system does not take the new program, see $log"; exit 1 }
   # The packed city knows the members of our classes by their order: a new UPROPERTY in one of them and the game falls at the start.
   starts $app && { trap - INT TERM HUP; print "APP OK, new program, same city"; exit 0 }
   back; print "APP FAILED: the new program falls at the start, see $root/target/app-start.log. Did a class get a new UPROPERTY? Then run it without 'code'"; exit 1
 fi
+zsh -f $root/tools/paint-check.zsh || { print "APP FAILED: a paint"; exit 1 }
 stage=$root/unreal/Saved/StagedBuilds
 rm -rf $stage
 # Every piece of ground is named here, so Unreal takes one after the other and forgets it again: the main level does not name them.
@@ -52,9 +70,11 @@ family() { local c; for c in $(pgrep -P $1); do family $c; print $c; done }
 stop() { local p left; kill $@ 2> /dev/null || true; repeat 10; do left=; for p; do kill -0 $p 2> /dev/null && left=1; done; [[ -n $left ]] || return 0; sleep 1; done; kill -9 $@ 2> /dev/null || true }
 pack() {
   $ue/Engine/Build/BatchFiles/RunUAT.sh BuildCookRun -project=$root/unreal/BakuDrive.uproject -platform=Mac -clientconfig=Development -target=BakuDrive -installed -nop4 -utf8output -unattended \
-    -skipbuild -skipcook -stage -pak -iostore -XcodeBuildOptions="UE_SKIP_STAGEDDATA_SYNC=1" >> $log 2>&1 & local me=$! size=0 now=0 still=0
+    -skipbuild -skipcook -stage -pak -iostore -XcodeBuildOptions="UE_SKIP_STAGEDDATA_SYNC=1" >> $log 2>&1 & local me=$! size=0 now=0 still=0 dropped=
   while kill -0 $me 2> /dev/null; do
-    sleep 3; now=$(stat -f %z $log); if (( now == size )); then (( still += 3 )); else still=0; size=$now; fi
+    # Once the city is in its one big file the store's copy is only 8 GB that the last step lacks (28 Dec 2026: the guard stopped two packs there, 50 MB short).
+    [[ -n $dropped ]] || ! grep -aq "FinalCopyMac_UFSFiles" $log || { forget; dropped=1 }
+    sleep 1; now=$(stat -f %z $log); if (( now == size )); then (( still += 1 )); else still=0; size=$now; fi
     if (( still >= 90 )) && [[ "$(tail -1 $log)" == "Reading oplog from http"* ]]; then
       print "the store gave no answer for 90 seconds, asked again"; stop $(family $me) $me; wait $me 2> /dev/null; return 75
     fi
@@ -74,7 +94,7 @@ if [[ -d $app && ! -d $app/Contents/UE/BakuDrive ]]; then
   rm -f $root/target/app.rights; codesign -d --entitlements $root/target/app.rights --xml $app 2>> $log
   mkdir -p $app/Contents/UE
   for f in $stage/Mac/*(DN); do case ${f:t} in Info.plist|Manifest_*|*.app) ;; *) mv $f $app/Contents/UE/ ;; esac; done
-  codesign --force --sign - --entitlements $root/target/app.rights $app >> $log 2>&1 || { print "APP FAILED: macOS does not take the app, see $log"; exit 1 }
+  codesign --force --sign - --entitlements $root/target/app.rights $app >> $log 2>&1 || { print "APP FAILED: the system does not take the app, see $log"; exit 1 }
 fi
 [[ -n $app/Contents/UE/BakuDrive/Content/Paks/BakuDrive-Mac.ucas(#qNLm+1000) ]] || { print "APP FAILED: there is no city in the app, see $log"; exit 1 }
 told=

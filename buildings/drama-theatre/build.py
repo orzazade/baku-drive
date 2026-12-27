@@ -19,7 +19,8 @@ for k, s in S.items():
         streak = np.clip((glb.noise3(P*[1, 1, .12], .5, 4) - .57)/.25, 0, 1)*np.clip(1 - np.abs(N[:, 2]), 0, 1); left *= 1 - .09*streak
         left *= 1 - .18*np.clip(N[:, 2] - .5, 0, 1)*2*(.4 + big)*(k == 'HeroStone'); left *= 1 - .16*np.exp(-np.clip(P[:, 2] - .1, 0, 9)/.45)*(.4 + small)
         C = mason.soiled(C, np.clip(left, .2, 1.))*np.clip(left, 1., 1.12)[:, None]
-    elif k != 'HeroPane': C = C*(.65 + .35*a[:, None])
+    elif k == 'HeroPane': C = C*.62
+    else: C = C*(.65 + .35*a[:, None])
     if k == 'HeroRoof': C = C*(1 + .20*(glb.noise3(P*[.4, .4, 1], .9, 6) - .5) + .10*(glb.noise3(P, 7., 7) - .5))[:, None]
     s['C'] = np.clip(C, 0, 1)
 mason.weld(); glb.count(S, int(opt.get('heavy', 14))); out = opt.get('out', os.path.join(here, 'DramaTheatre.glb'))

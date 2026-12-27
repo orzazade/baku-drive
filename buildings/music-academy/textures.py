@@ -1,5 +1,5 @@
 """Makes textures/pane_*.jpg: 32 windows. 0 to 11 white upright slats, 12 to 17 pale curtains, 18 to 31 bare panes before dark rooms, some with a lamp far inside.
-nice blender -b --factory-startup -P textures.py          (everything is computed, no source needed; stone, steps and roof are those of government-house/)"""
+nice blender -b --factory-startup -P textures.py          (everything is computed, no source needed; stone is that of hilton/, steps and roof are those of government-house/)"""
 import sys, os
 import numpy as np
 from math import tau
@@ -20,3 +20,12 @@ for k in range(32):
     F0 = .055 + .02*r.random(); L = D.mean(2); q = np.clip(((F0 + L) - np.sqrt(np.maximum((F0 + L)**2 - .16*L*np.minimum(1, (F0 + L)**2/np.maximum(.16*L, 1e-6)), 0)))/.08, .02, 1); b = np.clip(D/q[..., None], 0, 1); metal = np.clip(1 - q, 0, 1)
     dust = np.clip(.5*np.exp(-v/.05) + .3*np.exp(-np.minimum(u, 1 - u)/.03), 0, 1); rough = .06 + .10*dust + .03*r.random(); j, i = 3 - k//8, k % 8; col[j*H:j*H + H, i*W:i*W + W] = b; mr[j*H:j*H + H, i*W:i*W + W] = np.stack([np.ones_like(u), rough, metal], 2)
 pictures.save(os.path.join(here, 'textures'), 'pane_color', enc(col)[::-1], 86); pictures.save(os.path.join(here, 'textures'), 'pane_orm', mr[::2, ::2][::-1], 84)
+
+# Paving of the forecourt: one piece of 2.95 x 3.40 m that repeats. Small pale slabs, pink lines through (0, 0) and the middle that cross at a slant, a diamond on each crossing.
+n = 1024; CX, CY = 2.95, 3.40; y, x = (np.mgrid[:n, :n] + .5)/n; x, y = x*CX, y*CY; r = np.random.default_rng(1949)
+row = (y/(CY/16)).astype(int); q = x + (row % 2)*CX/16; brick = (q/(CX/8)).astype(int) % 8; e = lambda t, s: np.minimum(t % s, s - t % s); gap = np.minimum(e(q, CX/8), e(y, CY/16)); tone = r.normal(0, .045, (16, 8))[row, brick]
+a, b = x/(CX/2) + y/(CY/2), x/(CX/2) - y/(CY/2); away = lambda t: np.abs((t + 1) % 2 - 1); band_ = np.minimum(away(a), away(b))/np.hypot(2/CX, 2/CY); ring = np.maximum(away(a), away(b)); pink = (band_ < .062) | (ring < .27); pink &= ~(ring < .15)
+seam = np.minimum(np.abs(band_ - .062)*np.where(ring < .27, 9., 1.), np.minimum(np.abs(ring - .27), np.abs(ring - .15))*.9); seam = np.where(pink | (ring < .3), np.minimum(seam, 1.), 1.)
+grain, cloud = pictures.band(n, 60, 380, 51), pictures.band(n, 2, 7, 52); dark = np.exp(-(gap/.0035)**2)*~pink*(ring >= .15); dark = np.maximum(dark, np.exp(-(seam/.0035)**2)*.8)
+base = np.where(pink[..., None], np.array([.42, .272, .236]), np.array([.41, .385, .355]))*(1 + np.where(pink, 0, tone) + .035*grain + .03*cloud)[..., None]*(1 - .45*dark[..., None])
+F = os.path.join(here, 'textures'); pictures.save(F, 'pave_color', enc(np.clip(base, 0, 1)), 88); pictures.save(F, 'pave_normal', pictures.normal(.04*grain - .8*dark, .5), 86); pictures.save(F, 'pave_orm', pictures.orm(np.ones((n, n)), np.clip(.62 + .05*grain + .15*dark, 0, 1)), 84)

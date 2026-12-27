@@ -1,7 +1,7 @@
 """The surfaces of the city: every material that is not part of a model from art/. Used by unreal_city.py.
 The grounds are photo scans from Poly Haven (art/surfaces, CC0). The code on top adds what a scan can't know: wheel tracks, dust in the
 gutter, patches, cracks where a street is old, and the colour the street has in real life (mapdata/streets.json)."""
-import hashlib, os, unreal as ue
+import hashlib, math, os, unreal as ue
 root = os.environ["BAKU_ROOT"]
 e, lib = ue.MaterialEditingLibrary, ue.EditorAssetLibrary
 P, S, T = ue.MaterialProperty, ue.MaterialSamplerType, ue.TextureCompressionSettings
@@ -21,6 +21,7 @@ float px = max(D * .0013, .004);
 """
 # Name of the scan: metres it covers, mean colour (measured, linear). The code divides by the mean, so a street gets exactly its own colour.
 SCANS = {
+    "quay_paving": (3.0, (.4076, .3998, .3748)),
     "asphalt_01": (2.08, (.1014, .0809, .0628)), "asphalt_02": (3.0, (.1156, .1137, .1014)), "asphalt_04": (4.04, (.2429, .2272, .2151)),
     "hexagonal_concrete_paving": (1.6, (.4110, .3357, .2430)), "patterned_cobblestone": (2.5, (.0848, .0741, .0596)), "square_cobblestone": (2.0, (.1556, .1228, .0736)),
     "concrete_pavers_02": (2.0, (.1712, .1195, .0821)), "concrete_pavement": (1.8, (.2171, .1791, .1373)), "concrete_pavement_02": (1.8, (.2448, .2037, .1641)),
@@ -52,10 +53,12 @@ def fresh(name):
     if lib.does_asset_exist("/Game/City/" + name): lib.delete_asset("/Game/City/" + name)
     return ue.AssetToolsHelpers.get_asset_tools().create_asset(name, "/Game/City", ue.Material, ue.MaterialFactoryNew())
 
-def paint(name, code, scans=()):
+def paint(name, code, scans=(), climbs=False, turn=0):
     """A material from a few lines of shader code. The code gets W, D, UV, C (painted colour) and for each scan its colour divided by its
     mean (A, B, E, F), its bumps (AN, BN, ...) and its shade and roughness (AR, BR, ...: x and y). It gives back colour and roughness and may set N, the
-    bumps. Roughness below zero means: this spot is a mirror, like metal or tinted glass. A scan is a name, or a name and its size in metres."""
+    bumps. Roughness below zero means: this spot is a mirror, like metal or tinted glass. A scan is a name, or a name and its size in metres.
+    `climbs`: where the ground goes up like a wall, its stones stand on it as on a wall and are not drawn long. `turn`: the rows of stones run this many
+    degrees east of north, whatever the way beside them does."""
     m = fresh("M_" + name)
     links = []
     def node(cls, **props):
@@ -66,6 +69,11 @@ def paint(name, code, scans=()):
     x = node(ue.MaterialExpressionCustom, output_type=ue.CustomMaterialOutputType.CMOT_FLOAT4)
     place = node(ue.MaterialExpressionWorldPosition); small = node(ue.MaterialExpressionTruncateLWC); join(place, "", small, "")
     uv = node(ue.MaterialExpressionTextureCoordinate)
+    if climbs:
+        inputs = []
+        for n in "UWS": k = ue.CustomInput(); k.set_editor_property("input_name", n); inputs.append(k)
+        lies = node(ue.MaterialExpressionCustom, output_type=ue.CustomMaterialOutputType.CMOT_FLOAT2, inputs=inputs, code=f"return S.z > .74 ? float2(U.x * {math.cos(math.radians(turn)):.4f} - U.y * {math.sin(math.radians(turn)):.4f}, U.x * {math.sin(math.radians(turn)):.4f} + U.y * {math.cos(math.radians(turn)):.4f}) : float2(abs(S.x) > abs(S.y) ? W.y : W.x, -W.z) / 100;")
+        join(uv, "", lies, "U"); join(small, "", lies, "W"); join(node(ue.MaterialExpressionVertexNormalWS), "", lies, "S"); uv = lies
     pins = [("W", small, ""), ("D", node(ue.MaterialExpressionPixelDepth), ""), ("UV", uv, ""), ("C", node(ue.MaterialExpressionVertexColor), "")]
     means = ""
     for letter, one in zip("ABEF", scans):
@@ -98,20 +106,22 @@ def paint(name, code, scans=()):
     e.recompile_material(m); lib.save_loaded_asset(m)
     return m
 
-def paving(name, scan_name, code=""):
+def paving(name, scan_name, code="", much=1., turn=0):
     """Stones underfoot in the colour of their street, with spots, old gum and dirt that gathers along walls and kerbs."""
     return paint("Pave" + name.capitalize(), """
 float big = T.n(W.xy / 5.3), mid = T.n(W.xy / 1.3 + 9), fine = T.n(W.xy * 3.1);
 // The colours were read from photos taken in warm light, and the sun here is warm again: a part of it is taken out.
 float3 own = lerp(dot(C.rgb, float3(.3, .6, .1)), C.rgb, .72);
-float3 c = own * .74 * A * lerp(1, AR.x, .7) * (.72 + .32 * big + .22 * mid);
-float gum = smoothstep(.80, .86, T.n(W.xy * 7.3)) * step(.55, T.h(floor(W.xy / 2))) * saturate(1.6 - D / 14);
-c *= 1 - .35 * gum;
+float3 c = own * .74 * lerp(1, A, MUCH) * lerp(1, AR.x, .7) * (.72 + .32 * big + .22 * mid);
+// Old gum: round dots of 3 to 5 cm, many in one place and none in the next.
+float2 gq = W.xy * 5, gi = floor(gq);
+float gum = step(.80, T.h(gi)) * smoothstep(.12, .08, length(frac(gq) - .5 - .6 * float2(T.h(gi + 17) - .5, T.h(gi + 71) - .5)) * (.8 + .5 * T.h(gi + 5))) * step(.55, T.h(floor(W.xy / 2))) * saturate(1.6 - D / 9);
+c *= 1 - .28 * gum;
 float dirt = smoothstep(.52, .86, T.n(W.xy / 2.1 + 31) * .7 + fine * .3);
 c = lerp(c, c * float3(.60, .57, .53), dirt * .75);
 float r = saturate(AR.y * .9 + .08 - .1 * gum);
 N = AN; N.xy *= .9;
-""" + code + "return float4(c, r);", [scan_name])
+""".replace("MUCH", str(much)) + code + "return float4(c, r);", [scan_name], climbs=True, turn=turn)
 
 WEAR = """struct Tools {
   float h(float2 p) { float3 q = frac(float3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return frac((q.x + q.y) * q.z); }
@@ -123,9 +133,11 @@ float near = saturate(1.4 - D / 3000), dull = smoothstep(.25, .5, R);
 float a = T.n(Q / 5.5), b = T.n(float2(Q.x * 1.9, Q.y * .28)), s = T.n(Q * .7 + 9);
 // Far away a streak is narrower than a dot of the screen and would flicker: there it is its own average.
 b = lerp(b, .5, smoothstep(8000, 30000, D)); s = lerp(s, .5, smoothstep(20000, 60000, D));
-float dirt = smoothstep(.42, .86, a * .50 + b * .42 + s * .22) * lerp(.35, 1, T.n(Q / 19 + 3)) * dull;
+// Thin runs inside the wide ones, and a rough edge: with the wide ones alone a plain wall wears army camouflage.
+b = lerp(b, .5 + .55 * (b - .5) + .45 * (T.n(float2(Q.x * 7.3 + 5, Q.y * .4)) - .5), 1 - smoothstep(2500, 9000, D));
+float dirt = smoothstep(.38, .94, a * .50 + b * .40 + s * .14 + T.n(Q * 3.1) * .12) * lerp(.28, 1, T.n(Q / 19 + 3)) * dull;
 OLD = lerp(OLD * lerp(1, """ + DAYLIGHT + """, dull), dot(OLD, .333), .45 * dirt);
-return OLD * lerp(1, lerp(dot(A, .333), A, .5), .6 * near * dull) * lerp(1.05, .55, dirt) * lerp(1, float3(1.03, .99, .93), s * dull);"""
+return OLD * lerp(1, lerp(dot(A, .333), A, .5), .6 * near * dull) * lerp(1.03, lerp(.68, .80, smoothstep(2500, 9000, D)), dirt) * lerp(1, float3(1.03, .99, .93), s * dull);"""
 # Place: metres along the wall and up it; on a ledge or a sill, metres on the ground.
 WORDS = {"Wear": WEAR, "Place": "W /= 100; float2 d = float2(-G.y, G.x); return abs(G.z) > .7 ? W.xy : float2(dot(W.xy, d / max(length(d), .01)), W.z);",
     "Size": f"return Q / {SCANS['white_plaster_02'][0]};", "Grain": "OLD.xy += A.xy * .8 * saturate(1.4 - D / 2000) * smoothstep(.25, .5, R); return normalize(OLD);"}
@@ -242,20 +254,24 @@ def skin(kind):
     def join(a, out, b, into): links.append(e.connect_material_expressions(a, out, b, into))
     tint = node(ue.MaterialExpressionComponentMask, r=True, g=True, b=True, a=False); join(node(ue.MaterialExpressionVertexColor), "", tint, "")
     old = node(ue.MaterialExpressionCustom, output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3)
-    pins = [ue.CustomInput() for _ in range(4)]
-    for pin, name in zip(pins, "WCAD"): pin.set_editor_property("input_name", name)
+    pins = [ue.CustomInput() for _ in range(5)]
+    for pin, name in zip(pins, "WCADG"): pin.set_editor_property("input_name", name)
     old.set_editor_property("inputs", pins)
     old.set_editor_property("code", TOOLS.replace("D /= 100;", "").replace("float px = max(D * .0013, .004);", "") + """
-float a = T.n(float2(W.x + W.y, W.z) / 5.5), b = T.n(float2((W.x + W.y) * 1.9, W.z * .28)), c = T.n(float2(W.x - W.y, W.z) * .7);
+// Q: along the wall and up it. x + y stands still on a wall that runs from north-west to south-east, x - y on the other slant: G, the way the wall looks, tells which one runs.
+float2 Q = float2(G.x * G.y > 0 ? W.x - W.y : W.x + W.y, W.z);
+float a = T.n(Q / 5.5), b = T.n(float2(Q.x * 1.9, Q.y * .28)), c = T.n(Q * .7 + 9);
 // D: centimetres from the eye. Far away a streak is narrower than a dot of the screen and would flicker.
 b = lerp(b, .5, smoothstep(8000, 30000, D)); c = lerp(c, .5, smoothstep(20000, 60000, D));
 // Soot and rain: soft stains and long streaks, in some places none and in some a lot, greyer than the wall.
-float dirt = smoothstep(.42, .86, a * .50 + b * .42 + c * .22) * lerp(.35, 1, T.n(float2(W.x + W.y, W.z) / 19 + 3));
+// Thin runs inside the wide ones, and a rough edge: with the wide ones alone a plain wall wears army camouflage.
+b = lerp(b, .5 + .55 * (b - .5) + .45 * (T.n(float2(Q.x * 7.3 + 5, Q.y * .4)) - .5), 1 - smoothstep(2500, 9000, D));
+float dirt = smoothstep(.38, .94, a * .50 + b * .40 + c * .14 + T.n(Q * 3.1) * .12) * lerp(.28, 1, T.n(Q / 19 + 3));
 C = lerp(C * """ + DAYLIGHT + """, dot(C, .333), .45 * dirt);
 """ + ("""// The picture's peeled spots come back every four metres. They show only where the wall is worn, the rest is plain paint.
-A = lerp(float3(.83, .82, .79), A, saturate(T.n(float2(W.x + W.y, W.z) / 3.3 + 9) * 2.6 - 1.55));
-""" if kind == "plaster" else "") + """return C * A * lerp(1.05, .55, dirt) * lerp(float3(1, 1, 1), float3(1.03, .99, .93), c);""")
-    join(node(ue.MaterialExpressionWorldPosition), "", old, "W"); join(tint, "", old, "C"); join(node(ue.MaterialExpressionPixelDepth), "", old, "D")
+A = lerp(float3(.83, .82, .79), A, saturate(T.n(Q / 3.3 + 9) * 2.6 - 1.55));
+""" if kind == "plaster" else "") + """return C * A * lerp(1.03, lerp(.68, .80, smoothstep(2500, 9000, D)), dirt) * lerp(float3(1, 1, 1), float3(1.03, .99, .93), c);""")
+    join(node(ue.MaterialExpressionWorldPosition), "", old, "W"); join(tint, "", old, "C"); join(node(ue.MaterialExpressionPixelDepth), "", old, "D"); join(node(ue.MaterialExpressionVertexNormalWS), "", old, "G")
     folder = f"art/parts/stone/walls/{kind}"
     if os.path.exists(f"{root}/{folder}/color.jpg"):
         def picture(which, how): return node(ue.MaterialExpressionTextureSample, texture=bring("Skins/" + kind, which, f"{folder}/{which}.jpg", how), sampler_type=how)
@@ -277,21 +293,25 @@ def make():
     # C.r: how built up the place is. Between houses lies old pale asphalt with dust on it, further out dry earth and yellow grass.
     "ground": paint("Ground", """
 float a = T.n(W.xy / 14), b = T.n(W.xy / 2.3), c = T.n(W.xy * 1.7);
+// C.b: above a half how deep under a bridge, below a half how green the satellite saw it in August.
+float roof = saturate(C.b * 2 - 1), lush = saturate(1 - C.b * 2);
 // C: how built up, how near the next way. Yards are paved beside their ways; further off the old asphalt is broken and earth and dry grass come through.
 float town = saturate(C.r * 1.3 - .15 + (a - .5) * .5) * saturate(.30 + C.g * .85 + (T.n(W.xy / 7.3 + 31) - .5) * 1.1);
 A = lerp(dot(A, .333), A, .7); F = lerp(dot(F, .333), F, .3);
 float3 yard = lerp(dot(B, .333), B, .6) * F * float3(.135, .131, .123) * (.78 + .4 * b), earth = A * float3(.176, .154, .120) * (.72 + .5 * a), dry = E * float3(.150, .141, .080);
 // Empty ground is no beach: weeds stay green where water stays, over whole fields and in small patches, the rest is straw and dust.
 float field = T.n(W.xy / 47 + 19);
-dry = lerp(dry, E * float3(.074, .096, .038), smoothstep(.44, .68, field * .5 + a * .3 + b * .2) * .85);
+dry = lerp(dry, E * float3(.074, .096, .038), max(smoothstep(.44, .68, field * .5 + a * .3 + b * .2) * .85, lush * smoothstep(.12, .5, a * .4 + b * .6)));
 // Old asphalt splits along winding lines, dust fills them and weeds grow there.
 float split = smoothstep(.022 + px, .008, 3.7 * T.crack(W.xy / 3.7 + .11 * T.n(W.xy * 2.1))) * smoothstep(.48, .66, T.n(W.xy / 8.5 + 77));
 float weed = split * smoothstep(.55, .75, T.n(W.xy * 1.3 + 5));
 yard = lerp(yard, yard * .38, split * .8); yard = lerp(yard, float3(.060, .082, .030), weed * .8);
-float g = smoothstep(.36, .60, T.n(W.xy / 6 + 50) * .55 + c * .25 + field * .2);
+float g = smoothstep(.36, .60, T.n(W.xy / 6 + 50) * .55 + c * .25 + field * .2 + lush * .3);
 earth = lerp(earth, dry, g);
 float k = smoothstep(.3, .7, town + (b - .5) * .5 + (c - .5) * .25);
 N = normalize(lerp(lerp(AN, EN, g), BN, k)); N.xy *= .9;
+// Under a bridge no rain falls and nothing grows.
+earth = lerp(earth, A * float3(.150, .136, .114) * (.62 + .4 * b), roof);
 return float4(lerp(earth, yard, k), lerp(.96, BR.y, k));""", ["dirt_floor", "asphalt_04", "withered_grass", "aerial_asphalt_01"]),
     # UV: metres along the street and across it from the middle. C: how worn, how far from a crossing, half the width / 16.
     "roads": paint("Road", """
@@ -301,8 +321,8 @@ float field = step(.995, C.b) * step(C.g, .004);
 float big = T.n(W.xy / 11), mid = T.n(W.xy / 2.9 + 17), small = T.n(W.xy * 1.3);
 float age = saturate(worn * .85 + (big - .5) * .5 + .08);
 // Between fresh and old. In 115 stretches read from photos dry asphalt is a warm grey, rgb(136, 129, 122) on the photo.
-// The sun of the game makes it far warmer (rgb 142, 132, 114 came out of a grey paint), so the paint is bluish: 136, 130, 124 comes out.
-float3 base = lerp(float3(.036, .040, .051), float3(.104, .112, .142), age);
+// The sun of the game makes it warmer, so the paint is a little bluish. Only a little: more of it and every road in the shade is navy blue.
+float3 base = lerp(float3(.037, .040, .047), float3(.106, .112, .131), age);
 A = lerp(dot(A, .333), A, .25); B = lerp(dot(B, .333), B, .35); E = lerp(dot(E, .333), E, .3);
 // E: thirty metres of a real road from above, with its tyre marks and stains. Close by, single stones show in the tar.
 float3 c = base * lerp(1, A, .8) * lerp(1, E, .35) * (.93 + .14 * mid);
@@ -324,7 +344,7 @@ float inner = T.box(f, float2(.05, .06), float2(.05 + wide * .9, .06 + deep * .8
 c = lerp(c, c * .30, (outer - inner) * has * .8); c = lerp(c, c * lerp(.55, .8, who * 7 % 1), inner * has); r += .06 * inner * has;
 // Wheels polish two tracks in every lane, engines drip between them.
 float lane = abs(frac(UV.y / 3.2 + .5) - .5) * 3.2, track = exp(-pow((lane - .78) / .27, 2)), drip = exp(-lane * lane / .10);
-c *= 1 - open * (.15 * track + .16 * drip * (.4 + .6 * small)); r -= .13 * track * open;
+c *= 1 - open * (.15 * track + .16 * drip * (.4 + .6 * small)); r -= .04 * track * open;
 // Dust and sand lie in the gutter. Where two roads run into each other a spot can lie far beyond the edge of its own road: no gutter there.
 float dust = exp(-max(side, 0) / .38) * saturate(1 + (side + .15) * 3) * open * smoothstep(.15, .7, mid * .6 + small * .4 + worn * .3);
 c = lerp(c, float3(.205, .172, .128), .62 * dust); r = lerp(r, .95, dust); N.xy *= 1 - .5 * dust;
@@ -335,10 +355,12 @@ float a = T.n(W.xy / 7), b = T.n(W.xy / 1.7);
 float lane = abs(abs(UV.y) - .78), track = exp(-lane * lane / .12);
 float3 c = float3(.155, .160, .168) * A * (.78 + .3 * a + .15 * b) * (1 - .12 * track);
 N = AN; N.xy *= 1.15;
-return float4(c, saturate(AR.y * .8 + .05 - .12 * track));""", ["square_cobblestone"]),
+return float4(c, saturate(AR.y * .8 + .05 - .12 * track));""", ["square_cobblestone"], climbs=True),
     # Paint wears off where wheels roll, and the asphalt shows through.
     "lines": paint("Line", """
-float gone = smoothstep(.50, .74, T.n(W.xy * 2.3) * .5 + T.n(W.xy * 11) * .32 + T.n(W.xy / 4) * .3);
+// In small crumbs, not in big spots: those looked like camouflage. Far off the crumbs are finer than a dot of the screen and flicker, so they fade.
+float far = saturate(D / 22 - .15), crumb = lerp(T.n(W.xy * 31) * .55 + T.n(W.xy * 12) * .45, .5, far);
+float gone = smoothstep(.54, .66, crumb * .62 + T.n(W.xy / 2.7) * .38);
 float3 c = lerp(C.rgb * (.74 + .3 * T.n(W.xy * 3)) * lerp(1, A, .35), float3(.075, .073, .070) * A, gone * .85);
 N = AN; N.xy *= lerp(.35, 1, gone);
 return float4(c, lerp(.55, .85, gone));""", ["asphalt_01"]),
@@ -349,12 +371,23 @@ c = lerp(c, float3(.06, .055, .05), smoothstep(.62, .85, T.n(W.xy * 1.1 + 5)) * 
 N = AN; N.xy *= .6;
 return float4(c, .85);""", ["concrete_pavement"]),
     "grass": paint("Grass", """
-float a = T.n(W.xy / 9), b = T.n(W.xy / 1.9), dry = smoothstep(.50, .86, a * .62 + b * .38);
-float3 c = lerp(A * float3(.060, .086, .028), B * float3(.190, .155, .072), dry * .8) * (.8 + .35 * b);
+// C: how green the satellite saw it in August, the driest month: photos of the rest of the year are greener, so only .62 of the dryness counts. Some lawns get water, on others there is straw, dust and a few green tufts. C.b: under a bridge, where nothing grows.
+float wild = .62 * (1 - C.r), a = T.n(W.xy / 9), b = T.n(W.xy / 1.9), dry = smoothstep(.50 - .24 * wild, .86 - .22 * wild, a * .62 + b * .38);
+float3 c = lerp(A * float3(.060, .080, .030), B * float3(.190, .158, .082), dry * .85) * (.8 + .35 * b);
+float bare = max(C.b, .85 * wild * smoothstep(.56, .70, T.n(W.xy / 5.3 + 13) * .6 + T.n(W.xy / 1.1 + 7) * .4));
+c = lerp(c, lerp(dot(B, .333), B, .35) * float3(.168, .150, .122) * (.7 + .45 * T.n(W.xy * 1.9)), bare);
 N = normalize(lerp(AN, BN, dry));
-return float4(c, .93);""", ["leafy_grass", "withered_grass"]),
+// C.g: how near bare ground is. There the lawn frays out into the same earth and straw that "ground" has on the other side, so no line runs between them.
+float a14 = T.n(W.xy / 14), b2 = T.n(W.xy / 2.3), field = T.n(W.xy / 47 + 19), gone = smoothstep(.42, .72, C.g + (T.n(W.xy / 1.6 + 23) * .6 + T.n(W.xy * 1.9 + 3) * .4 - .5) * .7);
+float g = smoothstep(.36, .60, T.n(W.xy / 6 + 50) * .55 + T.n(W.xy * 1.7) * .25 + field * .2);
+float3 straw = lerp(B * float3(.150, .141, .080), B * float3(.074, .096, .038), smoothstep(.44, .68, field * .5 + a14 * .3 + b2 * .2) * .85);
+c = lerp(c, lerp(lerp(dot(E, .333), E, .7) * float3(.176, .154, .120) * (.72 + .5 * a14), straw, g), gone);
+N = normalize(lerp(N, lerp(EN, BN, g), gone));
+return float4(c, lerp(.93, .96, gone));""", ["leafy_grass", "withered_grass", "dirt_floor"]),
     "pavegranite": paving("granite", "concrete_pavement_02"), "pavehexagon": paving("hexagon", "hexagonal_concrete_paving"), "pavesetts": paving("setts", "square_cobblestone"),
-    "pavebrick": paving("brick", "concrete_pavers_02"), "pavecheck": paving("check", "checkered_pavement_tiles"), "paveslab": paving("slab", "concrete_pavement"), "pavetar": paving("tar", "asphalt_04"),
+    "pavebrick": paving("brick", "concrete_pavers_02"), "pavecheck": paving("check", "checkered_pavement_tiles", much=.42), "paveslab": paving("slab", "concrete_pavement"), "pavetar": paving("tar", "asphalt_04"),
+    # The Seaside Boulevard: its bands follow the compass and not the shore, measured on three photos. The bumps are turned back with the stones.
+    "pavequay": paving("quay", "quay_paving", "N.xy = float2(N.x * .951 + N.y * .309, N.y * .951 - N.x * .309);\n", turn=18),
     # Nizami Street and Fountain Square: dark setts with fish scales of white stone. A spot belongs to the first scale that covers it.
     "pavewaves": paving("waves", "patterned_cobblestone", """
 float R = 1.55, edge = 0;

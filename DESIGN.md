@@ -34,6 +34,7 @@ Fira Sans Bold for the plate and the N. Street names in Azerbaijani, as on the r
 - The map is round, 230 high on a screen of 1080. What is ahead of the car is up, so left on the map is left on the road. A small N on the edge shows north.
 - The car sits below the middle, so one sees more of what comes. Standing it shows 130 m around, at 100 km/h 260 m.
 - The plate stands above the map, on its left edge. No street with a name near: no plate.
+- The time of the day stands right of the plate, white letters without a box, in steps of five minutes. Without a plate it moves to the left edge.
 
 ## Never
 

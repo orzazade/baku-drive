@@ -25,6 +25,7 @@
   "name": "PresidentOffice",
   "lat": 40.36372031,
   "lon": 49.83012721,
+  "z": 10.305,
   "turn": 109.004,
   "replaces": [
    152302601
@@ -83,6 +84,92 @@
    249004049,
    373755972,
    373755986
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "Landmark",
+  "lat": 40.37600828,
+  "lon": 49.85101112,
+  "turn": 338.1,
+  "replaces": [
+   200195779,
+   200195781,
+   286017123,
+   200195772,
+   200195774
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "IsrPlaza",
+  "lat": 40.37245349,
+  "lon": 49.83729520,
+  "turn": 165,
+  "replaces": [
+   153876703
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "Univermaq",
+  "lat": 40.37114723,
+  "lon": 49.83450047,
+  "turn": 251,
+  "replaces": [
+   153876708
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "CityCenter",
+  "lat": 40.36927505,
+  "lon": 49.83406188,
+  "turn": 70,
+  "replaces": [
+   211461712
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "TaghiyevPalace",
+  "lat": 40.36946002,
+  "lon": 49.84011007,
+  "turn": 230,
+  "replaces": [
+   176305749,
+   176305746
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "ConstitutionalCourt",
+  "lat": 40.36909250,
+  "lon": 49.83656602,
+  "turn": 253,
+  "replaces": [
+   133641457
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "IcherPyramid",
+  "lat": 40.36597179,
+  "lon": 49.83171151,
+  "turn": 243.3,
+  "replaces": [
+   153520484
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "HighlandPark",
+  "lat": 40.3575993,
+  "lon": 49.8301371,
+  "z": 66.0,
+  "turn": 345.3,
+  "replaces": [
+   1082409253
   ],
   "clear_m": 0
  }

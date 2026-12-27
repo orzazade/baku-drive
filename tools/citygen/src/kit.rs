@@ -90,7 +90,7 @@ pub fn choose(height: f64, street: &str, p: P) -> usize {
 }
 
 /// The walls of a house that look at a street: at least two windows wide, with a road in front before any other house.
-pub fn street_walls(ring: &[P], clear: &Layer, houses: &Layer) -> Vec<(P, P)> {
+pub fn street_walls(ring: &[P], clear: &Layer, houses: &Layer, reach: i32) -> Vec<(P, P)> {
     let mut r = ring.to_vec();
     if osm::area(&r) < 0.0 { r.reverse() }
     (0..r.len()).map(|i| (r[i], r[(i + 1) % r.len()])).filter(|(a, b)| {
@@ -100,7 +100,7 @@ pub fn street_walls(ring: &[P], clear: &Layer, houses: &Layer) -> Vec<(P, P)> {
         // Most of the wall has to see the street, not only its middle.
         [0.2, 0.5, 0.8].iter().filter(|t| {
             let m = mix(*a, *b, **t);
-            for k in 1..=9 {
+            for k in 1..=reach {
                 let p = [m[0] + n[0] * k as f64 * 2.0, m[1] + n[1] * k as f64 * 2.0];
                 let hit = |l: &Layer| l.near(p, p).iter().any(|s| osm::inside(p, &rings(s)[0]));
                 if hit(clear) { return true }

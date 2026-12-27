@@ -33,20 +33,29 @@ BAKU_ROOT=$root BAKU_PROJECT=$shop BAKU_ONLY=${1:-} python3 $root/tools/unreal_k
 rm -f $shop/Content/City/Ground_*(N)
 # The load starts Unreal again and again, half an hour long: it reads its own copy, so nobody changes the script under its feet.
 own=$root/target/load-tools; mkdir -p $own; cp $root/tools/unreal_*.py $own/; script=$own/unreal_city.py
-fell=0
+paints() { PROJECT=$shop zsh -f $root/tools/paint-check.zsh "$@" || { print "UNREAL CITY FAILED: a paint"; exit 1 } }
+fell=0; checked=
 while true; do
 rm -f $answer $shop/Content/City/Baku.umap
 BAKU_TOOLS=$own BAKU_ROOT=$root BAKU_PROJECT=$shop BAKU_ONLY=${1:-} $ue/Engine/Binaries/Mac/UnrealEditor-Cmd $shop/BakuDrive.uproject /Engine/Maps/Entry -ExecutePythonScript=$script -unattended -nosplash -nullrhi -stdout > $log 2>&1 || true
 grep -ahoE 'LogPython: Error.*' $log | head -20 || true
 # Unreal falls over once in a while. What was brought in before that is noted, so the next start goes on from there; three times is too often.
+# A mistake in the script itself is there the next time too.
+[[ -f $answer ]] || ! grep -aq "Python script executed with errors" $log || { print "UNREAL CITY FAILED: a mistake in tools/unreal_city.py, see $log"; exit 1 }
 [[ -f $answer ]] || { cp $log $log.fell; (( ++fell <= 2 )) && { print "Unreal stopped by itself, again from there (see $log.fell)"; continue }; print "UNREAL CITY FAILED: no answer, see $log"; exit 1 }
 cat $answer
+# The models come first: does the graphics chip take their paints?
+grep -q 'files of models are in, 0 more' $answer && { paints; checked=1 }
 # It takes the tiles in some at a time, each time with a fresh memory.
 grep -q '^MORE' $answer || break
 [[ "$(<$answer)" != "${last:-}" ]] || { print "UNREAL CITY FAILED: no tile came in, see $log"; exit 1 }
 last=$(<$answer)
 done
 grep -q '^UNREAL CITY OK' $answer || exit 1
+# A load that went on after a stop had its models already, and one without a new tile brings none.
+[[ -n $checked ]] || paints
+# The paints that can bend come last, made out of the others.
+[[ ! -d $shop/Content/Dents ]] || paints /Game/Dents
 [[ -n ${1:-} ]] && { print "only a test: it stays in target/workshop, the game keeps its city"; exit 0 }
 # Change places only when nobody drives. The city before stays in target/city-before until tools/app.zsh packs the new one and needs the room.
 told=
@@ -56,8 +65,10 @@ while pgrep -f "$root/unreal/BakuDrive.uproject" > /dev/null; do
 done
 if [[ -d $now ]]; then rm -rf $root/target/city-before; mv $now $root/target/city-before; fi
 mv $shop/Content/City $now
+# What the evening and the dents need is made beside the city, and goes with it.
+for part in Night Dents; do [[ ! -d $shop/Content/$part ]] || { mkdir -p $root/unreal/Content/$part; cp -R $shop/Content/$part/ $root/unreal/Content/$part/ } done
 cp -c $shop/Content/Vehicles/SportsCar/PA_SportsCar.uasset $root/unreal/Content/Vehicles/SportsCar/PA_SportsCar.uasset
 rm -rf $shop
 # The plain files of the map are in the city now. The tool makes them again each time.
-find $root/target/city -maxdepth 1 \( -name '*.glb' -o -name '*.glb.mark' \) -delete
+find $root/target/city -maxdepth 1 \( -name '*.glb' -o -name '*.glb.mark' -o -name '*.small' \) -delete
 print "THE NEW CITY IS IN"

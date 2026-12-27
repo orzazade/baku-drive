@@ -131,7 +131,19 @@ fn write_new(path: &std::path::Path, origin: [f64; 2], parts: &[(&str, [f32; 3],
     let mut f = std::io::BufWriter::new(std::fs::File::create(path)?);
     f.write_all(&head)?;
     f.write_all(&bin)?;
-    f.flush()
+    f.flush()?;
+    drop(f);
+    squeeze(path);
+    Ok(())
+}
+
+/// The computer's own file squeezing: a tile waits for Unreal in a quarter of the room, and whoever reads it notices nothing. Where it does not work the file stays as it is.
+fn squeeze(path: &std::path::Path) {
+    if !cfg!(target_os = "macos") { return }
+    let small = path.with_extension("small");
+    let done = std::process::Command::new("ditto").args(["--noclone", "--hfsCompression"]).args([path, &small]).stderr(std::process::Stdio::null()).status();
+    let whole = done.is_ok_and(|s| s.success()) && std::fs::metadata(&small).is_ok_and(|a| std::fs::metadata(path).is_ok_and(|b| a.len() == b.len()));
+    if !whole || std::fs::rename(&small, path).is_err() { let _ = std::fs::remove_file(&small); }
 }
 
 #[cfg(test)]

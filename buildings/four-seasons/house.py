@@ -3,7 +3,7 @@ Sizes come from solved photographs (README.md). Walls are laid in local axes: u 
 import numpy as np
 from math import sin, cos, pi, tau, sqrt, atan2, radians, degrees, hypot
 from contextlib import contextmanager
-import mason as m, finestone as fs, carve as c
+import mason as m, finestone as fs, carve as c, clipped
 from mason import at, put, box, boxes, rect, arch
 
 dice = np.random.default_rng(2012)
@@ -87,8 +87,16 @@ def even(n, u, z, rng):
 def stones(u0, u1, z0, z1, holes=(), seed=1, ends=(1, 1), coarse=False, zs=None, drips=()):
     """ends: 1 where the wall ends at an outer corner, -1 at an inner one."""
     k = dict(look=even, seed=seed, holes=holes, drips=drips, core=(.04*ends[0], .04*ends[1]))
-    if coarse: fs.wall(u0, u1, z0, z1, zs=zs, length=(2.2, 4.2) if m.warp is None else (.40, .62), bevel=.020 if m.warp is None else .016, sink=.022, **k)
-    else: fs.wall(u0, u1, z0, z1, zs=zs, length=(1.05, 1.90) if m.warp is None else (.45, .70), low=.40, high=.50, bevel=.0035, sink=.005, **k)
+    if coarse or m.warp is not None:                                   # the photographs show grooves that run through and no upright joint in them
+        old = fs.joints; fs.joints = lambda p, box_, hs, line: old(p, (box_[0] if box_[0] < u0 + 1e-6 else 1e9, box_[1] if box_[1] > u1 - 1e-6 else 1e9, *box_[2:]), hs, line); k['look'] = lambda n, u, z, rng: (even(n, u, z, rng)[0], np.zeros(n))      # one face, or the stones would show a crack
+        try: _lay(u0, u1, z0, z1, zs, coarse, k)
+        finally: fs.joints = old
+    else: _lay(u0, u1, z0, z1, zs, coarse, k)
+
+
+def _lay(u0, u1, z0, z1, zs, coarse, k):
+    if coarse: fs.wall(u0, u1, z0, z1, zs=zs, length=(2.2, 4.2) if m.warp is None else (.28, .40), bevel=.020 if m.warp is None else .016, sink=.022, **k)
+    else: fs.wall(u0, u1, z0, z1, zs=zs, length=(1.9, 3.3) if m.warp is None else (.28, .40), low=.40, high=.50, bevel=.0035, sink=.005, **k)
 
 
 def round_core(u0, u1, z0, z1, holes, d=-.045):
@@ -109,6 +117,34 @@ RUST = courses(Z['terr'] - .1, Z['led'] + .1, .395)
 CHAN = courses(Z['spring'], Z['chan'], .475)
 
 
+def grooves(u0, u1, centres, r, ends=(1, 1), seed=1, bevel=.020, sink=.024):
+    """The wall between the springing and the ledge: level grooves that bend down to the edge of each arch, one wedge for each row (photographs of 2012 and 2019). Nothing stands proud."""
+    z = CHAN - CHAN[0]; h = z[1]; rng = np.random.default_rng(seed); P, REAL, OWN = [], [], []; tone = 0; arcs = []
+    r = np.broadcast_to(r, (len(centres),))
+    for c_, q in sorted(zip(centres, r)):
+        n = min(len(z) - 1, max(3, round((q + .62)/h))); ro = z[n]/sin(radians(82.)); a = [degrees(np.arcsin(v/ro)) for v in z[:n + 1]]; near_ = min([abs(c_ - o)/2 for o in centres if o != c_] + [c_ - u0 - .05, u1 - c_ - .05]); arcs.append((c_, q, n, ro, a, near_))
+    def add(p, real): P.append(np.array(p, float)); REAL.append(np.array(real)); OWN.append(tone)
+    for i in range(len(z) - 1):
+        cut = [(u0, u0)] + [x for c_, q, n, ro, a, far in arcs if i < n for s_ in (-1, 1) for x in ((c_ + s_*min(far, ro*cos(radians(a[i]))), c_ + s_*min(far, ro*cos(radians(a[i + 1])))),)] + [(u1, u1)]
+        za, zb = CHAN[i], CHAN[i + 1]
+        for (a0, a1), (b0, b1) in zip(cut[::2], cut[1::2]):
+            if max(b0 - a0, b1 - a1) < .02: continue
+            k = max(1, round(max(b0 - a0, b1 - a1)/(.45 if m.warp is not None else 1.8)))
+            for j in range(k):
+                if j % (3 if m.warp is not None else 1) == 0: tone += 1
+                s, t = j/k, (j + 1)/k; p = fs.near_ends(fs.tidy([(a0 + (b0 - a0)*s, za), (a0 + (b0 - a0)*t, za), (a1 + (b1 - a1)*t, zb), (a1 + (b1 - a1)*s, zb)]), u0, u1); add(p, np.abs(p[:, 1] - np.roll(p[:, 1], -1)) < 1e-6)
+    for c_, q, n, ro, a, far in arcs:
+        edge = lambda w: q*cos(radians(4.5))/cos(radians(w % 9 - 4.5))          # the arch itself has twenty straight pieces
+        at_in = lambda w: (edge(w)*cos(radians(w)), edge(w)*sin(radians(w)))
+        steps = [(a[i], a[i + 1]) for i in range(n)] + [(a[n], 180 - a[n])] + [(180 - a[i + 1], 180 - a[i]) for i in range(n)[::-1]]
+        for w0, w1 in steps:
+            tone += 1; ws = [w0] + [w for w in range(9, 180, 9) if w0 + .4 < w < w1 - .4] + [w1]; o0, o1 = [np.array([np.clip(ro*cos(radians(w)), -far, far), ro*sin(radians(w))]) for w in (w0, w1)]
+            for x, y in zip(ws[:-1], ws[1:]):
+                p = np.array([at_in(x), o0 + (o1 - o0)*(x - w0)/(w1 - w0), o0 + (o1 - o0)*(y - w0)/(w1 - w0), at_in(y)]) + (c_, CHAN[0]); add(p, [x == w0, abs(o0[1] - o1[1]) < 1e-6, y == w1, False])
+    T = m.tones(tone + 1, .1, .022); own = np.array(OWN); fs.stones(P, np.zeros(len(P)), T[own], 0., sink, bevel, 'HeroStone', rng.random((tone + 1, 2))[own]*7, real=REAL, ends=(u0, u1))
+    round_core(u0 + .04*ends[0], u1 - .04*ends[1], CHAN[0], CHAN[-1], [arch(c_, q, CHAN[0] - 1., CHAN[0], 20) for c_, q, *_ in arcs])
+
+
 # --- openings ----------------------------------------------------------------------------------------------------------------------------------------
 CLOTH, LOBBY = [8, 11, 12, 13, 14, 15, 18, 19, 20, 21, 22, 23, 27, 29, 30, 14, 22, 30], [0, 1, 2, 3, 4, 5, 6, 7]
 def shape(u, w, z0, z1, rounded): return arch(u, w/2, z0, z1 - w/2, 9) if rounded else rect(u, w, z0, z1)
@@ -123,7 +159,7 @@ def glaze(p, deep=.27, cols=(.5,), bars=(.30, .72), kind=CLOTH, frame=.065, sash
 def iron(u, w, out, z, h=.93, back=0.):
     """A balcony rail of bent iron: bars and pairs of curls."""
     for a, b, d0, d1 in ((u - w/2, u + w/2, out, out), (u - w/2, u - w/2, -back, out), (u + w/2, u + w/2, -back, out)):
-        L = hypot(b - a, d1 - d0); n = max(1, round(L/(.32 if z < 17 else .37))); t = np.array([b - a, d1 - d0])/L
+        L = hypot(b - a, d1 - d0); n = max(1, round(L/(.33 if z < 17 else .52))); t = np.array([b - a, d1 - d0])/L
         for q, r in ((h, .024), (h - .13, .010), (.09, .012)): m.tube([(a, d0, z + q), (b, d1, z + q)], r, 4, 'HeroPaint', IRON)
         for i in range(n + 1): s = L*i/n; m.tube([(a + t[0]*s, d0 + t[1]*s, z + .0), (a + t[0]*s, d0 + t[1]*s, z + h)], .011, 3, 'HeroPaint', IRON)
         for i in range(n):
@@ -282,7 +318,7 @@ def tower_walls(k):
     centre, a, b = ARCS[k]; long = radians(b - a)*R; mids = [radians(w)*R for w in (29.6, 88.6, 147.6)]; led = Z['led'] + .15; low = .20
     shapes = [[(i, shape(0, 1.30, f, h, i in (2, 3, 4, 5))) for i, (f, h, _) in enumerate(ROWS)] for _ in mids]
     with drum(centre, R + low, a): q = (R + low)/R; H = [[(x + u*q, z) for x, z in p] for u in mids for i, p in shapes[0] if i < 2]; stones(0, long*q, ZU0, led, H, 900 + k*20, (1, 1), True, np.concatenate([RUST[RUST < led - .1], [led]])); round_core(0, long*q, ZU0, led, H)
-    with drum(centre, R, a): H = [[(x + u, z) for x, z in p] for u in mids for i, p in shapes[0] if i > 1]; stones(0, long, led, ZU1, H, 901 + k*20, zs=courses(led, ZU1, .47)); round_core(0, long, led, ZU1, H)
+    with drum(centre, R, a): H = [[(x + u, z) for x, z in p] for u in mids for i, p in shapes[0] if i > 1]; stones(-.08, long + .08, led, ZU1, H, 901 + k*20, zs=courses(led, ZU1, .47)); round_core(-.08, long + .08, led, ZU1, H)      # a hand into the slanted wall, so no crack stays between them
     m.turned(centre[0], -centre[1], [(R - .45, ZU0), (R - .45, ZU1)], 48, False, 'HeroStone', fs.CORE)
     for w in (29.6, 88.6, 147.6):
         for i, p in shapes[0]:
@@ -437,10 +473,11 @@ def low_outline():
     return out
 
 
+LIFT = [0.]                                                             # a hair higher where two imposts run into each other, so their undersides do not share a plane
 def pier_trim(a, b, back, left=True, right=True, corner=-.414):
     """Impost and plinth round a pier between two arches, on its face and its cut sides. corner: how the ends meet the next wall, -.414 at a bend of 45 degrees, -1 at a square one."""
     q = ([(a, -back)] if left else []) + [(a, 0), (b, 0)] + ([(b, -back)] if right else [])
-    z = Z['imp0']; m.moulding(q, [(0, z), (.05, z), (.05, z + .10), (.042, z + .12), (.042, z + .34), (.07, z + .38), (.14, z + .52), (.17, z + .55), (.17, z + .70), (0, z + .75)], caps=True, mitre=corner, stone=3.)
+    z = Z['imp0'] + LIFT[0]; m.moulding(q, [(0, z), (.05, z), (.05, z + .10), (.042, z + .12), (.042, z + .34), (.07, z + .38), (.14, z + .52), (.17, z + .55), (.17, z + .70), (0, z + .75)], caps=True, mitre=corner, stone=3.)
     z = Z['plinth']; m.moulding(q, [(.12, DEEP), (.12, z - .25), (.16, z - .22), (.16, z - .10), (.05, z), (0, z)], caps=True, mitre=corner, stone=2.)
 
 
@@ -454,7 +491,7 @@ def arcade(s, centres, r, deep, seed, top=None, sill=True, corner=-.414):
     for i, (a, b, d) in enumerate(marks):
         with s.frame(d):
             h = [p for p, u in zip(H, centres) if a < u < b]; e = -corner if corner > -1 else 1; k = dict(seed=seed + i, ends=(1, 1) if d else (e, e) if not s.bays else (e, -1) if i == 0 else (-1, e), holes=h)
-            stones(a, b, DEEP, Z['spring'], zs=zs[zs <= Z['spring'] + 1e-6], **k); stones(a, b, Z['spring'], Z['chan'], zs=CHAN, coarse=True, **k); stones(a, b, Z['chan'], top, zs=zs[zs >= Z['chan'] - 1e-6], **k)
+            stones(a, b, DEEP, Z['spring'], zs=zs[zs <= Z['spring'] + 1e-6], **k); inside_ = [(u, q) for u, q in zip(centres, r) if a < u < b]; grooves(a, b, [u for u, _ in inside_], [q for _, q in inside_], k['ends'], seed + i); stones(a, b, Z['chan'], top, zs=zs[zs >= Z['chan'] - 1e-6], **k)
             if d:
                 for u, e in ((a, -1), (b, 1)): quad([(u, -.05 - d, DEEP), (u, 0, DEEP), (u, 0, top), (u, -.05 - d, top)], (e, 0, 0))
             edges = [a] + [x for p, u, q in zip(H, centres, r) if a < u < b for x in (u - q, u + q)] + [b]
@@ -462,7 +499,7 @@ def arcade(s, centres, r, deep, seed, top=None, sill=True, corner=-.414):
                 if edges[j + 1] - edges[j] > .1: pier_trim(edges[j], edges[j + 1], deep + d + (.013 if sill else -.05), j > 0, j + 2 < len(edges), corner if j == 0 or j + 2 == len(edges) else 0)
             for p, u, q in zip(H, centres, r):
                 if not a < u < b: continue
-                m.around(m.grow(p, -.003), [(0, -deep - d - .01), (0, .03), (.43, .03), (.45, 0)], 0., stone=.62); sill and box(u - q - .01, u + q + .01, -deep - d - .02, .07, DEEP, .118, mat='HeroStep', tone=STEP, bevel=.008); extrude([(-.05, Z['spring'] + q - .02), (.09, Z['spring'] + q - .02), (.12, Z['spring'] + q + .95), (-.05, Z['spring'] + q + .95)], u - .24, u + .24)
+                m.around(m.grow(p, -.003), [(0, -deep - d - .01), (0, -.002), (.006, -.010)], 0., stone=.62); sill and box(u - q - .01, u + q + .01, -deep - d - .02, .07, DEEP, .118, mat='HeroStep', tone=STEP, bevel=.008); extrude([(-.05, Z['spring'] + q - .02), (.09, Z['spring'] + q - .02), (.12, Z['spring'] + q + .95), (-.05, Z['spring'] + q + .95)], u - .24, u + .24)
     return H
 
 
@@ -475,11 +512,11 @@ def big_glass(u, r, deep, wood=DARK):
 
 def tower_foot(k):
     centre, a, b = ARCS[k]; m_ = (a + b)/2; r = 1.60; half = degrees(r/RL); start = m_ - 45 - JOIN; long = radians(90 + 2*JOIN)*RL; mids = [radians(m_ + e*56 - start)*RL for e in (-1, 0, 1)]
-    H = [arch(u, r, .10, Z['spring'], 18) for u in mids]; deeps = (1.5, .85, 1.5); K = dict(seed=990 + k, holes=H)
+    H = [arch(u, r, .10, Z['spring'], 20) for u in mids]; deeps = (1.5, .85, 1.5); K = dict(seed=990 + k, holes=H)
     with drum(centre, RL, start):
-        z = np.concatenate([[DEEP], courses(.10, Z['spring'], .64)]); stones(0, long, DEEP, Z['spring'], zs=z, **K); stones(0, long, Z['spring'], Z['chan'], zs=CHAN, coarse=True, **K); stones(0, long, Z['chan'], Z['corn'] + .1, zs=courses(Z['chan'], Z['corn'] + .1, .56), **K); round_core(0, long, DEEP, Z['corn'] + .1, H)
+        z = np.concatenate([[DEEP], courses(.10, Z['spring'], .64)]); stones(0, long, DEEP, Z['spring'], zs=z, **K); grooves(0, long, mids, r, (0, 0), 990 + k); stones(0, long, Z['chan'], Z['corn'] + .1, zs=courses(Z['chan'], Z['corn'] + .1, .56), **K); round_core(0, long, DEEP, Z['spring'], H); round_core(0, long, Z['chan'], Z['corn'] + .1, H)
         for p, u, dp in zip(H, mids, deeps):
-            m.around(m.grow(p, -.003), [(0, -dp - .11), (0, .03), (.43, .03), (.45, 0)], 0., stone=.62)
+            m.around(m.grow(p, -.003), [(0, -dp - .11), (0, -.002), (.006, -.010)], 0., stone=.62)
             with_key = [(-.05, Z['spring'] + r - .02), (.09, Z['spring'] + r - .02), (.12, Z['spring'] + r + .95), (-.05, Z['spring'] + r + .95)]; extrude(with_key, u - .24, u + .24)
         e = [0.] + [x for u in mids for x in (u - r, u + r)] + [long]
     for i in range(0, 8, 2):                                             # imposts and plinths follow the round wall in short straight steps
@@ -508,7 +545,7 @@ def kiosk(x, y, deg):
     """A small stone booth with a green dome under an arch of a tower."""
     with look_to(x, y, deg):
         box(-1.0, 1.0, -1.0, 1.0, DEEP, 2.35, bevel=.02); m.moulding([(-1., -1.), (-1., 1.), (1., 1.), (1., -1.)], [(0, 2.05), (.06, 2.10), (.06, 2.20), (.16, 2.32), (.18, 2.34), (.18, 2.46), (0, 2.50)], True); quad([(-1.05, -1.05, 2.49), (1.05, -1.05, 2.49), (1.05, 1.05, 2.49), (-1.05, 1.05, 2.49)], (0, 0, 1))
-        m.turned(0, 0, [(1.08, 2.46), (1.08, 2.58), (1.02, 2.62), (.98, 2.80), (.84, 3.06), (.60, 3.28), (.30, 3.42), (.08, 3.48), (.06, 3.62), (.01, 3.66)], 24, False, 'HeroRoof', COPPER)
+        m.turned(0, 0, [(1.08, 2.46), (1.08, 2.58), (1.02, 2.62), (.98, 2.80), (.84, 3.06), (.60, 3.28), (.30, 3.42), (.08, 3.48), (.06, 3.62), (.01, 3.66)], 24, False, 'HeroRoof', COPPER*.66)
         glaze(rect(0, .95, .12, 1.95), -.02, (), (.45,), LOBBY)
 
 
@@ -760,9 +797,36 @@ def walk():
     with s.frame(back):
         H = [arch(_l(x), 1.28, .10, 5.6, 18) for x in X]; stones(*wb, .10, zc + .02, H, 632, (-1, -1), zs=courses(.10, zc + .02, .60))
         for i, (x, p) in enumerate(zip(X, H)):
-            m.around(p, [(0, -.35), (0, .03), (.24, .03), (.26, 0)], 0., stone=.8); box(_l(x) - 1.29, _l(x) + 1.29, -.36, .05, -.4, .135, mat='HeroStep', tone=STEP, bevel=.006); m.window(p, -.25, (.25, .5, .75) if i != 4 else (.5,), (.33, .56, .77), .10, .07, BROWN if i == 4 else DARK, LOBBY, .10, False)
+            m.around(m.grow(p, -.003), [(0, -.35), (0, .03), (.24, .03), (.26, 0)], 0., stone=.8); box(_l(x) - 1.29, _l(x) + 1.29, -.36, .05, -.4, .135, mat='HeroStep', tone=STEP, bevel=.006); m.window(p, -.25, (.25, .5, .75) if i != 4 else (.5,), (.33, .56, .77), .10, .07, BROWN if i == 4 else DARK, LOBBY, .10, False)
         for x in X:
             u = _l(x) + 2.49; box(u - .42, u + .42, -.02, .16, .12, zc - .5, bevel=.01); box(u - .48, u + .48, -.02, .22, .12, .62, bevel=.01); box(u - .48, u + .48, -.02, .22, zc - .82, zc - .5, bevel=.01)
+
+
+def fence(p, q, z, h=.78, pitch=1.7):
+    """Black iron on the terrace wall: posts, two rails, in each field a ring on two crossed bars (photograph of 2012)."""
+    p, q = np.array(p), np.array(q); l = np.linalg.norm(q - p); n = max(1, round(l/pitch)); t = (q - p)/l; at_ = lambda s, y: (*(p + t*s)*(1, -1), z + y)
+    for y, r in ((h, .024), (h - .11, .012), (.09, .016)): m.tube([at_(0, y), at_(l, y)], r, 5, 'HeroPaint', IRON)
+    for i in range(n + 1): s = l*i/n; m.tube([at_(s, -.02), at_(s, h + .05)], .030, 6, 'HeroPaint', IRON); m.turned(*(p + t*s)*(1, -1), [(.004, z + h + .04), (.042, z + h + .08), (.030, z + h + .12), (.004, z + h + .14)], 8, False, 'HeroPaint', IRON)
+    for i in range(n):
+        a, b, k = l*i/n + .03, l*(i + 1)/n - .03, l*(i + .5)/n; lo, hi = .09, h - .11; mid = (lo + hi)/2
+        for u, v in (((a, lo), (b, hi)), ((a, hi), (b, lo))): m.tube([at_(*u), at_(*v)], .009, 4, 'HeroPaint', IRON)
+        for r in (.20, .11): m.tube([at_(k + r*cos(tau*j/14), mid + r*sin(tau*j/14)) for j in range(15)], .010, 4, 'HeroPaint', IRON)
+        for u in (k - .42, k + .42): m.tube([at_(u, lo), at_(u, hi)], .008, 4, 'HeroPaint', IRON)
+
+
+TX, TY0, TY1, TZ = -54.9, -20.6, 19.2, .42                               # the low terrace before the south arches: its front, its ends, the top of its wall
+def terrace():
+    """A pale stone wall with a clipped hedge and a black fence on it, white tubs; the square lies one to two metres lower."""
+    with look_to(TX, (TY0 + TY1)/2, 180):
+        w = (TY1 - TY0)/2; stones(-w, w, DEEP, TZ - .10, seed=1810, zs=np.concatenate([[DEEP], np.linspace(-1.7, TZ - .10, 5)])); box(-w - .05, w + .05, -.46, .06, TZ - .10, TZ, bevel=.012)
+    for y, deg in ((TY0, -90), (TY1, 90)):
+        l = 6.4
+        with look_to(TX + l/2, y, deg): stones(-l/2, l/2, DEEP, TZ - .10, seed=1811 + deg, zs=np.concatenate([[DEEP], np.linspace(-1.7, TZ - .10, 5)])); box(-l/2 + .35, l/2, -.40, .055, TZ - .101, TZ - .001, bevel=.012)
+    x1 = TX + 6.4; box(TX + .05, x1, -TY1 + .05, -TY0 - .05, DEEP + .1, .03, mat='HeroStep', tone=STEP, bevel=0)
+    fence((TX + .20, TY0 + .2), (TX + .20, TY1 - .2), TZ); fence((TX + .20, TY0 + .2), (x1 - .2, TY0 + .2), TZ)
+    clipped.hedge([(TX + .95, TY0 + 5.5, .03), (TX + .95, TY1 - 1., .03)], .75, 1.02, each=110, size=.11, step=.4)
+    for y in (-13.2, -6.6, 5.2, 11.8):
+        m.turned(TX + 1.9, -y, [(.01, .03), (.30, .03), (.30, .10), (.20, .16), (.16, .24), (.26, .40), (.46, .66), (.52, .72), (.52, .78), (.44, .78), (.40, .70), (.01, .69)], 20, False, 'HeroStone', m.TRIM*(1.05, 1.12, 1.3)); clipped.ball(TX + 1.9, y, .70, .36, .62, sunk=.05)
 
 
 def lamp(u, d, z):
@@ -775,8 +839,15 @@ def inside():
     def body(pts, z0, z1):
         poly(pts, z1, tone=fs.CORE); poly(pts, z0, False, tone=fs.CORE)
         for a, b in zip(pts, pts[1:] + pts[:1]): l = hypot(b[0] - a[0], b[1] - a[1]); quad([(a[0], -a[1], z0), (b[0], -b[1], z0), (b[0], -b[1], z1), (a[0], -a[1], z1)], ((b[1] - a[1])/l, (b[0] - a[0])/l, 0), tone=fs.CORE)
+    def cut_corners(pts, which, by=1.25):
+        """The slanted walls beside the round towers run through these corners: cut them off, or a dark strip shows from top to bottom."""
+        out = []
+        for i, p in enumerate(pts):
+            if p not in which: out.append(p); continue
+            for q in (pts[i - 1], pts[(i + 1) % len(pts)]): l = hypot(q[0] - p[0], q[1] - p[1]); out.append((p[0] + (q[0] - p[0])*by/l, p[1] + (q[1] - p[1])*by/l))
+        return out
     e = .47; x0, x1, y0, y1 = XS + e, XE - e, YF + e, YW - e; ta, tb = T1[0] + 3.5, T3[0] - 3.5; ya, yb = T1[1] + 3.5, T2[1] - 3.5
-    main = [(ta, y0), (tb, y0), (tb, ya), (x1, ya), (x1, GAPY + e), (WE - .5, GAPY + e), (WE - .5, y1), (ta, y1), (ta, yb), (x0, yb), (x0, ya), (ta, ya)]; body(main, 11.3, 34.5)
+    main = [(ta, y0), (tb, y0), (tb, ya), (x1, ya), (x1, GAPY + e), (WE - .5, GAPY + e), (WE - .5, y1), (ta, y1), (ta, yb), (x0, yb), (x0, ya), (ta, ya)]; body(cut_corners(main, ((ta, y0), (tb, y0), (x1, ya), (x0, yb), (x0, ya))), 11.3, 34.5)
     q = 6.5; body([(T1[0] + q, y0 + 3.7), (T3[0] - q, y0 + 3.7), (T3[0] - q, T3[1] + q), (x1 - 3.7, T3[1] + q), (x1 - 3.7, GAPY + 2.), (WE - .5, GAPY + 2.), (WE - .5, y1 - 2.6), (T2[0] + q, y1 - 2.6), (T2[0] + q, T2[1] - q), (x0 + 3.7, T2[1] - q), (x0 + 3.7, T1[1] + q), (T1[0] + q, T1[1] + q)], 34.6, 38.9)
     yf = lf.y + 5.75; body([(ta, yf), (tb, yf), (tb, ya + .5), (x1, ya + .5), (x1, GAPY + .6), (WE - .5, GAPY + .6), (WE - .5, y1), (ta, y1), (ta, yb), (x0 + .5, yb), (x0 + .5, ya), (ta, ya)], .2, 11.0)
     wing_ = [(WX0 + e, WY + e), (WX1 - e, WY + e), (WX1 - e, YW + .35 - e), (WE + .3, YW + .35 - e), (WE + .3, GAPY + .5), (WX0 + e, GAPY + .5)]; body([(x + (.35 if x < 30 else -.35 if x > 45 else 0), y + (.35 if y < 0 else 0)) for x, y in wing_], .2, 9.7); body(wing_, 9.7, 34.5)
@@ -784,7 +855,7 @@ def inside():
 
 
 def build(parts=None):
-    todo = dict(walls=lambda: [side_walls(s) for s in (front, south, west, east, gap)], towers=lambda: [tower_walls(k) for k in ARCS], rings=rings, ground=lower, roofs=roofs, domes=lambda: [dome(k) for k in ARCS], wing=wing, inside=inside)
+    todo = dict(walls=lambda: [side_walls(s) for s in (front, south, west, east, gap)], towers=lambda: [tower_walls(k) for k in ARCS], rings=rings, ground=lower, roofs=roofs, domes=lambda: [dome(k) for k in ARCS], wing=wing, terrace=terrace, inside=inside)
     for k, f in todo.items():
         if parts is None or k in parts: f()
 
@@ -798,7 +869,7 @@ def lower():
     with lw.frame(): [big_glass(u, 1.55, .50) for u in cc]
     cc = [2.75 + 4.98*i + (B - LB) for i in range(5)]; arcade(le, cc, 1.75, .8, 730)
     with le.frame(): [big_glass(u, 1.75, .75) for u in cc]
-    g2 = Side(XE + OUT, GAPY - OUT, -90, WX0 - XE - OUT, [], [], 760); arcade(g2, [g2.long/2], 1.9, .8, 760)
+    g2 = Side(XE + OUT, GAPY - OUT, -90, WX0 - XE - OUT, [], [], 760); LIFT[0] = .004; arcade(g2, [g2.long/2], 1.9, .8, 760); LIFT[0] = 0.
     with g2.frame(): big_glass(g2.long/2, 1.9, .75)
     for k in ARCS: tower_foot(k)
     e_ = Side(WE, YW - .4, 0, OUT + .4, [], [], 780)
@@ -817,6 +888,7 @@ def lower():
 
 def hull():
     h = m.hull_box; out = OUT
+    h(TX - .05, XS, TY0 - .05, TY1 + .05, DEEP, .05); h(TX - .05, TX + 1.35, TY0 - .05, TY1 + .05, DEEP, 1.05)
     h(front.x, T3[0] - B, lf.y + 5.3, GAPY, DEEP, 11.); h(XS - OUT - .1, front.x + .6, T1[1] - LB, T2[1] + LB, DEEP, 11.)
     h(T1[0] + 2, XE + OUT + .1, T3[1] + 2, YW + OUT + .1, DEEP, 11.); h(XE, WE + .5, GAPY - OUT - .1, YW + OUT + .1, DEEP, 11.); h(WX0 - .45, WX1 + .45, WY - .45, YW + .8, DEEP, 9.9)
     X = [-33.30 + 4.98*i for i in range(9)]; e = [lf.x - 1.2] + [x + s*1.74 for x in X for s in (-1, 1)] + [lf.x + lf.long + 1.2]

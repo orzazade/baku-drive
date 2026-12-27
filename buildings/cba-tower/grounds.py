@@ -124,15 +124,9 @@ def pole(x, y, z0, z1, r0, r1, tone, mat='Frame', n=8):
     plate([b + q*r1 for q in d[:-1]], UP, mat, tone)
 
 
-def flags():
-    """Three poles east of the front corner, with the flag of the country: blue, red, green; the small white moon is left to the picture one has in mind at that distance."""
-    for k, (x, y) in enumerate(((-3.3, -37.3), (-.3, -37.), (2.4, -36.8))):
-        pole(x, y, -.5, 12.3, .075, .04, (.62, .62, .62)); pole(x, y, .10, .20, .22, .20, (.5, .5, .5)); S = np.linspace(0, 1, 13); d = unit(np.array([.94, .34, 0.])); o = np.array([-d[1], d[0], 0]); r = np.random.default_rng(5 + k).uniform(0, 6)
-        P = lambda s, v: np.array([x, y, 10.3]) + d*(.07 + s*2.5) + o*(.24*s*np.sin(5.5*s + r)) + UP*(1.75*v - .75*s**1.5 + .12*np.sin(4*s + r)*s)
-        for a, b in zip(S[:-1], S[1:]):
-            for j, t in enumerate(((.03, .22, .06), (.55, .02, .03), (.0, .27, .52))):
-                q = np.array([P(a, j/3), P(b, j/3), P(b, (j + 1)/3), P(a, (j + 1)/3)]); g = unit(np.cross(q[2] - q[0], q[3] - q[1])); g = g if g@o > 0 else -g; plate(q + g*.006, g, 'Paint', t); plate(q - g*.006, -g, 'Paint', t)
-                if j == 1 and .3 < (a + b)/2 < .62: m = q.mean(0); h = [m + (p - m)*[.9, .9, .36] for p in q]; [plate(np.array(h) + g*s*.012, g*s, 'Paint', (.75, .75, .75)) for s in (1, -1)]
+def flagpoles():
+    """Three poles east of the front corner. The flags are FlagSmall.glb, which the game moves (flag-pole/places.json)."""
+    for x, y in ((-3.3, -37.3), (-.3, -37.), (2.4, -36.8)): pole(x, y, -.5, 12.3, .075, .04, (.62, .62, .62)); pole(x, y, .10, .20, .22, .20, (.5, .5, .5))
 
 
 def fence():
@@ -212,7 +206,7 @@ def ramp():
     for x0, x1, y0, y1, z0, z1 in ((-.35, 0., .02, 5.3, -5.6, -.86), (L, L + .35, .02, 5.3, -5.6, -.86), (-.35, L + .35, 5.02, 5.35, -5.6, -.86), (-.35, L + .35, 1.58, 5.35, -.87, -.1)): slab(o(r(x0, x1, y0, y1)), z0, z1, 'Stone', (.2, .2, .2))          # the piece under the lawn
 
 
-def build(): portal(); east_door(); island(); manat(); flags(); fence(); gates(); hall(); ramp()
+def build(): portal(); east_door(); island(); manat(); flagpoles(); fence(); gates(); hall(); ramp()
 
 
 def hull():

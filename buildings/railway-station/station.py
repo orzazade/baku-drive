@@ -1,9 +1,9 @@
 """The old Baku railway station of 1884, stone by stone. x to the right of the front, y to the back, z up from the pavement at the middle steps. Sizes: README.md."""
 import numpy as np
 from math import sin, cos, pi, tau, hypot, radians as rad
-import mason as m, finestone as f, moorish as k
+import mason as m, finestone as f, moorish as k, folded as f2, clipped
 
-LIGHT, SAND, BASALT, CREAM = np.array([.665, .585, .470]), np.array([.470, .382, .280]), np.array([.150, .152, .158]), np.array([.66, .60, .49])
+LIGHT, SAND, BASALT, CREAM = np.array([.665, .585, .465]), np.array([.470, .382, .276]), np.array([.400, .345, .270]), np.array([.66, .60, .49])
 WOOD, DARK, IRON = np.array([.215, .080, .040]), np.array([.050, .029, .024]), (.36, .38, .385)
 ZINC, SHEET = np.array([.33, .335, .345]), np.array([.27, .275, .285])
 # --- plan -----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -59,7 +59,7 @@ def gaps(u0, u1, cuts):
 
 
 def plinth(u0, u1, d, doors=(), ends=(0., 0.)):
-    """Dark stone at the foot, down into the ground. doors: (middle, width): there a step lies before the sill."""
+    """The low plain foot, sand stone since the repair of 2017 (it was dark grey before), down into the ground. doors: (middle, width): there a step lies before the sill."""
     plinth.n = (plinth.n + 1) % 7; top = PL + .0013*plinth.n                      # where two meet at a corner their tops must not lie in one plane
     keep = m.TRIM, m.TONES; m.TRIM, m.TONES = BASALT, np.array([BASALT*q for q in (1., 1.1, .9, 1.2, .85)])
     for a, b in gaps(u0 - ends[0], u1 + ends[1], [(c - w/2, c + w/2) for c, w in doors]): m.moulding([(a - .0025, d), (b + .0025, d)], [(.075, -.03), (.075, PL - .07), (.02, top), (-.04, top), (-.04, -.03)], stone=1.1); m.box(a, b, d - .40, d + .074, GROUND, 0., tone=BASALT)
@@ -475,6 +475,20 @@ def chimneys():
 
 
 PARTS = dict(wings=lambda: (wing(-1), wing(1)), left=lambda: pavilion(-1), right=lambda: pavilion(1), middle=middle, porch=porch, annex=annex, chimneys=chimneys)
+def life():
+    """What the shops in the wings bring along: names over two doors (invented), boxes of the air conditioners, green in the two planters. Places as on the photograph of 2024."""
+    with m.at(0, YW):
+        for u, t in ((-20.10, 'TELEFON EVİ'), (20.10, 'ƏTİR DÜNYASI')):
+            L = f2.letters(t, u, 3.66, .15, .46, .07, (.80, .79, .76), 'HeroSign', middle=True); m.boxes([(u, .10, z) for z in (3.76, 4.02)], (L + .3, .05, .03), 'HeroIron', (.10, .10, .10), bevel=0); m.boxes([(u + x*L*.45, .02, 3.89) for x in (-1, 1)], (.04, .20, .30), 'HeroIron', (.10, .10, .10), bevel=0)
+        for u in (-18.75, -17.72, -14.95, 14.95, 21.80):
+            m.box(u - .43, u + .43, .10, .43, .10, .74, mat='HeroSign', tone=(.66, .66, .63), bevel=.012); m.boxes([(u - .34, .27, .06), (u + .34, .27, .06)], (.06, .36, .10), 'HeroIron', (.10, .10, .10), bevel=0)
+            for r, y in ((.27, .432), (.10, .440)): m.solid(m.disc(u - .10, .42, r, 20), y - .01, y, 'HeroIron', (.05, .05, .055) if r > .2 else (.55, .55, .53), back=False)
+    for s in (-1, 1): clipped.shrub(s*4.85, YF + 1.15, .58, 1.05, 2.35, tone=(.050, .085, .026)); [clipped.ball(s*x, y, .60, .26, .42) for x, y in ((3.65, YF + .1), (4.4, YF - .02), (5.2, YF - .02), (5.95, YF + .02), (6.3, YF + .7), (6.35, YF + 1.6))]
+
+
+PARTS['life'] = life
+
+
 def build(some=None):
     for n, g in PARTS.items():
         if not some or n in some: g()

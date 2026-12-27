@@ -47,6 +47,9 @@ origin = centre([left,right])
 assert min(abs(p[0]-origin[0])+abs(p[1]-origin[1]) for p in line(1502989778))<4
 gate = record('DoubleGates',origin,0,[],partial_way=1502989778,cut_width_m=33,
               passage_ways=roads,arch_centres_m=[-4.82,4.82],clear_width_m=4.10)
-data = json.dumps([tower,gate],ensure_ascii=False,indent=2)+'\n'
+# The list of the Old City (tools/oldcity.py) names the tower too, then it is not here.
+city = root.parent/'oldcity/places.json'
+twice = any(x['name']=='MaidenTower' for x in json.loads(city.read_text()))
+data = json.dumps([gate] if twice else [tower,gate],ensure_ascii=False,indent=2)+'\n'
 (out/'landmarks.json').write_text(data)
 print(data)

@@ -6,11 +6,12 @@ import mason as m, carve as c
 from mason import window, boxes, box, slab, flat, rib, tube, at, rect, disc, lin, trim, under
 from carve import arc, join, closed, gothic, ogee, foils, inset, plate, bumpy, stroke, leaf, curl, relief, tiles, billets, balls, capital, arcade, bars, fill, dish, dome, dent, mask, fruit, ribbon
 from sizes import *
+import court
 
-# The stone of this house: shell limestone, paler and greyer than at Government House, with yellow blocks among the pale ones.
-T = np.array([lin(h) for h in ('d9c8a4', 'cdb98f', 'c6baa0', 'e0d2b4', 'b9a67e')]); m.TONES[:] = list(T*.68 + T.mean(0)*.32); m.TRIM = lin('d8c8a6'); m.MORTAR = m.TRIM*.5
+# The stone of this house: warm beige limestone cut flat, orange and grey blocks among the plain ones, joints filled nearly level (photographs of 2017 and 2018).
+T = np.array([lin(h) for h in ('dcc7a0', 'd9bf92', 'd3c3a4', 'dfceab', 'cfb68a')]); m.TONES[:] = list(T*.72 + T.mean(0)*.28); m.TRIM = lin('dcc8a2'); m.MORTAR = m.TRIM*.74; m.GAP = .0018
 dice = np.random.default_rng(1913)
-GOLD, IRON, ZINC, DARK, CREAM, BRICK, STEEL, PIPE = lin('dca544'), lin('2a2826'), lin('7d8a92'), lin('241a14'), lin('d8ccae'), lin('7e4436'), lin('b4b4ae'), lin('b0ada2')
+GOLD, IRON, ZINC, DARK, CREAM, BRICK, STEEL, PIPE = lin('dca544'), lin('2a2826'), lin('7d8a92'), lin('241a14'), lin('dfcda0'), lin('7e4436'), lin('b4b4ae'), lin('b0ada2')
 WOODS = lin('3a1f14')
 
 XF, YF = 21.5, -29.05             # corner of the ground floor
@@ -34,6 +35,7 @@ def turned(u, d, rings, n=8, flat_sides=True, mat='HeroStone', tone=None, drum=N
 
 def wall(u0, u1, z0, z1, d, holes=(), *a, **k):
     """As in mason.py; low down, where the stones have worn edges, a sheet of mortar behind them."""
+    if k.get('bevel', 1): k['bevel'] = .0016
     m.wall(u0, u1, z0, z1, d, holes, *a, **k)
     if z0 < m.NEAR - .5 and k.get('bevel', 1) and not k.get('back') and k.get('joint', True):
         H = [[tuple(map(float, p)) for p in h] for h in holes]; m.mortar(u0, u1, z0, min(z1, m.NEAR + .08), d - m.DEEP - .002, [h if m.area(h) > 0 else h[::-1] for h in H])
@@ -105,7 +107,7 @@ def inside(p, poly):
 def lights(u, w, z0, spring, high, d, low=None, n=3, kind=None):
     """A pointed window: tracery above, two wide lights with a twisted post between them, dark wooden frames; below `low` two plain lights more."""
     h = w/2; g = gothic(u, w + .05, spring - .05, spring, high + .03, 12); window(g, d - .16, cols=(), bars=(), frame=.075, wood=CREAM, kind=kind, deep=.06); tracery(u, spring - .05, w, spring, high, d)
-    box(u - h, u + h, d - .20, d + .035, spring - .16, spring - .02, tone=CREAM); zb = low or z0; k = (int(dice.integers(0, 32)),) if kind is None else kind
+    box(u - h, u + h, d - .20, d + .035, spring - .16, spring - .02, tone=CREAM); zb = low or z0; k = (int(dice.integers(0, 16)),) if kind is None else kind
     for s in (-1, 1):
         a, b = sorted((u + s*.11, u + s*(h - .10))); window(rect((a + b)/2, b - a, zb, spring - .16), d - .10, cols=(.5,), bars=tuple((i + 1)/n for i in range(n - 1)), frame=.075, sash=.07, wood=WOODS, kind=k)
         if low: window(rect((a + b)/2, b - a, z0, low - .20), d - .10, cols=(), bars=(.30,), frame=.09, wood=WOODS, kind=k)
@@ -256,9 +258,9 @@ def gate(u, d, half_=2.30, spring=4.45, high=2.62, sill=.42, teeth=True, glass=N
             N += [(-t[0]*.8, .6, -t[1]*.8)]*4 + [(t[0]*.8, .6, t[1]*.8)]*4; F += [[k, k + 1, k + 2], [k, k + 2, k + 3], [k + 4, k + 5, k + 6], [k + 4, k + 6, k + 7]]
             for sg, q in ((-1, (0, 1, 4)), (1, (3, 2, 7))): F.append([len(V) + i for i in range(3)]); V += [V[k + i] for i in q]; N += [(o[0]*sg, 0, o[1]*sg)]*3
         V = np.array(V); m.put('HeroStone', V, N, F, V[:, [0, 2]]/m.TILE, m.TRIM)
-    g = d - .84; beam = spring - .12; zb = spring - .62; R = path(u, 2*w, spring, hi, 18); k = (int(dice.integers(0, 32)),) if glass is None else glass
+    g = d - .84; beam = spring - .12; zb = spring - .62; R = path(u, 2*w, spring, hi, 18); k = (int(dice.integers(0, 16)),) if glass is None else glass
     # half round light: three panes between little posts
-    window(gothic(u, 2*w - .16, beam, spring, hi - .08, 12), g + .02, cols=(.33, .67), bars=(), frame=.09, sash=.09, wood=WOODS, kind=k); edge([(u + w, beam), *map(tuple, R), (u - w, beam)], [(-.12, -.03), (-.12, .10), (-.05, .14), (.01, .14)], g, tone=CREAM, shut=False)
+    window(gothic(u, 2*w - .16, beam, spring, hi - .08, 12), g + .02, cols=(.33, .67), bars=(), frame=.12, sash=.13, wood=WOODS, kind=(k[0] % 8 + 16,)); edge([(u + w, beam), *map(tuple, R), (u - w, beam)], [(-.12, -.03), (-.12, .10), (-.05, .14), (.01, .14)], g, tone=CREAM, shut=False)
     x = np.array([-1, 1])*(2*w - .24)*.17
     top = lambda e: np.interp(abs(e), R[:19][::-1][:, 0]*0 + np.abs(R[:19] - [u, 0])[::-1][:, 0], R[:19][::-1][:, 1])
     for e in x:
@@ -266,7 +268,7 @@ def gate(u, d, half_=2.30, spring=4.45, high=2.62, sill=.42, teeth=True, glass=N
     box(u - w - .02, u + w + .02, g - .02, g + .16, zb, beam - .10, tone=CREAM); moulding([(u + w, g + .16), (u - w, g + .16)], [(0, beam - .14), (.05, beam - .10), (.10, beam - .03), (.10, beam), (-.2, beam + .02)], tint=1.)
     box(u - w - .02, u + w + .02, g - .02, g + .20, zb - .09, zb, tone=CREAM)
     a = (w - .30)/1.5                                                                      # three lights with twisted posts
-    for i in (-1, 0, 1): b = a*.86; window(rect(u + i*a*1.07, b, sill - .02, zb - .09), g + .03, cols=(), bars=(.30,) if i else (.62,), frame=.07, wood=WOODS, kind=k)
+    for i in (-1, 0, 1): b = a*.86; window(rect(u + i*a*1.07, b, sill - .02, zb - .09), g + .03, cols=(), bars=(.46,), frame=.115, sash=.10, wood=WOODS, kind=(k[0] % 4*2 + 24 if i else k[0] % 4*2 + 25,))
     for e in (-.535*a, .535*a):
         box(u + e - .15, u + e + .15, g - .05, g + .06, sill, zb - .09, tone=CREAM)
         for b in (-.065, .065): z = np.linspace(sill + .28, zb - .37, 24); rope(np.stack([np.full(24, u + e + b), np.full(24, g + .10), z], 1), .058, .34, 3, tone=CREAM, per=3); turned(u + e + b, g + .10, [(.08, sill), (.08, sill + .16), (.058, sill + .28)], 8, False, tone=CREAM); turned(u + e + b, g + .10, [(.058, zb - .39), (.058, zb - .28), (.085, zb - .13), (.09, zb - .09)], 8, False, tone=CREAM)
@@ -298,17 +300,19 @@ def rosewindow(u, cut=0):
     q = -.34; part = (lambda p: p) if not cut else (lambda p: p[(p[:, 0] - u)*cut > -.02]); e_ = RO*.545; rr = RO*.42
     edge(part(arc((u, RZ), RO - .035, a0, a1, 48 if not cut else 24)), [(-.05, -.18), (-.05, -.02), (.0, .018), (.04, -.02)], q, tone=CREAM, shut=not cut)
     L = []
-    for k in range(4):                                         # four round lobes, a second line inside each, whose ends roll up beside the diagonal
-        w = k*90; c_ = (u + e_*cos(w*pi/180), RZ + e_*sin(w*pi/180)); big, small = arc(c_, rr, w - 124, w + 124, 22), arc(c_, rr - .155, w - 118, w + 118, 18); ends = [curl(small[i] + .062*np.array([cos(v), sin(v)]), .062, v*180/pi + 180, 1.05, 10, g, .3) for i, g in ((0, -1), (-1, 1)) for v in (np.radians(w + (-118 if i == 0 else 118)),)]
-        small = join(ends[0][::-1], small[1:-1], ends[1]); L += [(big, .080, .008), (small, .052, -.02)]
+    for k in range(4):                                         # four round lobes, in each a small leaf of three lobes whose ends roll up beside the diagonal
+        w = k*90; g = w*pi/180; f, h = np.array([cos(g), sin(g)]), np.array([-sin(g), cos(g)]); c_ = np.array([u, RZ]) + f*e_; big = arc(c_, rr, w - 124, w + 124, 22)
+        sides = [c_ + h*t*.265 - f*.10 for t in (-1, 1)]; leaf3 = join(arc(sides[0], .185, w - 178, w - 22, 11), arc(c_ + f*.235, .215, w - 116, w + 116, 15), arc(sides[1], .185, w + 22, w + 178, 11)); L += [(big, .085, .008), (leaf3, .062, -.02)]
     for p, wide, back in L:
         p = part(p)
         if len(p) > 2: bars([(p, False)], wide, q + back, .13, tone=CREAM, crown=.25)
     for k in range(4):
         w = pi/4 + k*pi/2
         if cut and cos(w)*cut < 0: continue
-        e = np.array([cos(w), sin(w)]); x = np.array([u, RZ]) + e*RO*.42; balls([(x[0], q + .0, x[1])], .066, 8, tone=CREAM); bars([(np.array([x, np.array([u, RZ]) + e*(RO - .04)]), False)], .06, q - .005, .12, tone=CREAM)
-    a = arc((u, RZ), RO + .02, a0, a1, 32) if cut else closed(arc((u, RZ), RO + .02, 0, 360, 32)); window(a, q - .18, cols=(.5,) if not cut else (), bars=(.5,), frame=.05, sash=.05, wood=WOODS, kind=(int(dice.integers(0, 32)),), foot=True)
+        e, h = np.array([cos(w), sin(w)]), np.array([-sin(w), cos(w)]); x = np.array([u, RZ]) + e*RO*.385; balls([(x[0], q + .01, x[1]), *[(*(x + h*t*.115 + e*.02), 0) for t in ()]], .085, 8, tone=CREAM)
+        for t in (-1, 1): y_ = x + h*t*.115 + e*.03; balls([(y_[0], q - .005, y_[1])], .060, 8, tone=CREAM)
+    if not cut: bars([(arc((u, RZ), RO*.375, 0, 360, 28), True)], .026, q - .03, .06, tone=CREAM)
+    a = arc((u, RZ), RO + .02, a0, a1, 32) if cut else closed(arc((u, RZ), RO + .02, 0, 360, 32)); window(a, q - .18, cols=(), bars=(), frame=.05, sash=.05, wood=WOODS, kind=(int(dice.integers(0, 16)),), foot=True)
 
 def half_line(p, u, s):
     """The part of a closed line on one side of the upright line u, in one piece."""
@@ -346,14 +350,14 @@ GLYPH = {'A': (.86, [([(.10, 0), (.43, 1)], 0), ([(.43, 1), (.76, 0)], 1), ([(.2
 GLYPH.update({'H': (.86, [([(.18, 0), (.18, 1)], 1), ([(.68, 0), (.68, 1)], 1), ([(.18, .5), (.68, .5)], 0)], [.18, .68]), 'T': (.74, [([(.37, 0), (.37, 1)], 1), ([(.06, .96), (.68, .96)], 0)], [.37]), 'P': (.72, [([(.18, 0), (.18, 1)], 1), ([(.18, .97), (.46, .97), (.60, .86), (.62, .72), (.56, .56), (.42, .47), (.18, .47)], .5)], [.18]), 'U': (.84, [([(.16, 1), (.16, .26), (.26, .05), (.42, 0), (.58, .05), (.68, .26), (.68, 1)], .6)], []),
               'O': (.86, [([(.43, 1), (.22, .92), (.12, .72), (.10, .5), (.12, .28), (.22, .08), (.43, 0), (.64, .08), (.74, .28), (.76, .5), (.74, .72), (.64, .92), (.43, 1)], .6)], []), 'J': (.46, [([(.28, 1), (.28, .16), (.20, 0), (.06, -.06)], .8)], []), 'F': (.68, [([(.18, 0), (.18, 1)], 1), ([(.18, .96), (.60, .96)], 0), ([(.18, .5), (.48, .5)], 0)], [.18])})
 GLYPH['İ'] = GLYPH['I']
-def writing(text, u0, u1, z, high, d, out=.045, mat='HeroGold', tone=None):
+def writing(text, u0, u1, z, high, d, out=.045, mat='HeroGold', tone=None, fat=1.):
     """Raised gold letters with feet, spread evenly from u0 to u1."""
     gap = .10; w = sum((GLYPH[c][0] + gap if c != ' ' else .62) for c in text) - gap; k = (u1 - u0)/w; u = u0
     for c in text:
         if c == ' ': u += .62*k; continue
         g, S, feet = GLYPH[c]; n = 0; X = lambda x, y: (u + x*k, z + y*high)
         for line, t in S + [([(f - .10, .022), (f + .10, .022)], -1) for f in feet] + ([([(.20, 1.14), (.20, 1.23)], 1)] if c == 'İ' else []):
-            wide = high*(.028 if t < 0 else .042 + .085*t); edge([X(*p) for p in line], [(-wide/2, -.02), (-wide/2, out*.7), (0, out + .0012*n), (wide/2, out*.7), (wide/2, -.02)], d, mat, GOLD if tone is None else tone, shut=False); n += 1
+            wide = high*(.028 if t < 0 else .042 + .085*t)*fat; edge([X(*p) for p in line], [(-wide/2, -.02), (-wide/2, out*.7), (0, out + .0012*n), (wide/2, out*.7), (wide/2, -.02)], d, mat, GOLD if tone is None else tone, shut=False); n += 1
         u += (g + gap)*k
 
 def middle():
@@ -375,7 +379,7 @@ def middle():
         under([(-ends, ends)], -.62, .01, FLAT - .02); under([(-ends, ends)], -.62, .01, FLAT - .015, up=True); zb, zt = 20.14, 20.96; e0 = 2.30
         for i, (a, c_) in enumerate(zip(np.linspace(-ends + e0, ends - e0, 5)[:-1], np.linspace(-ends + e0, ends - e0, 5)[1:])): tiles([[(a, zb), (c_, zb), (c_, zt), (a, zt)]], -.05, spot('red', a, a + (zt - zb)*10*.86, zb, zt, mirror=i % 2))
         for s in (-1, 1): a, c_ = sorted((s*ends, s*(ends - e0))); tiles([[(a, zb), (c_, zb), (c_, zt), (a, zt)]], -.05, spot('end', a, a + 3.3, zb + .04, zt - .04, mirror=s > 0))
-        writing(NAME, -9.25, 9.25, 20.30, .50, -.05)
+        writing(NAME, -9.25, 9.25, 20.28, .54, -.05, .035, 'HeroPaint', lin('e8d08e'), 1.45)
         for s in (-1, 1): m.put('HeroStone', [(s*ends, b, LEDGE), (s*ends, YP - YU + .1, LEDGE), (s*ends, YP - YU + .1, FLAT), (s*ends, b, FLAT)], [(-s, 0, 0)]*4, [[0, 1, 2], [0, 2, 3]], np.array([(0, 0), (1, 0), (1, 12), (0, 12)])/m.TILE, m.TRIM*.9)
 
 
@@ -434,7 +438,7 @@ def door():
     box(-1.24, 1.24, d - .06, d + .06, 3.52, 3.74, mat='HeroWood', tone=WOODS, bevel=.01); [box(x - .045, x + .045, d - .06, d + .055, z0 - .03, 3.52, mat='HeroWood', tone=WOODS, bevel=.008) for x in (-1.195, -.40, .40, 1.195)]
     for i in (-1, 0, 1):
         u = i*w; b = .355; g = gothic(u, .44, 1.50, 2.72, .42, 7); f = rect(u, .50, .70, 1.22); q = [*g]; plate(rect(u, 2*b, z0 - .03, 3.52), [g, f], d - .05, d + .02, .006, 'HeroWood', WOODS*1.15, rim=False)
-        window(g, d + .0, cols=(), bars=(), frame=.018, wood=WOODS*.8, kind=(int(dice.integers(0, 32)),)); edge(g, [(-.0, .0), (.02, .03), (.05, .03), (.06, .018)], d, 'HeroWood', WOODS*1.2); edge(f, [(0, -.03), (0, .02), (.025, .038), (.05, .018)], d, 'HeroWood', WOODS*1.2)
+        window(g, d + .0, cols=(), bars=(), frame=.018, wood=WOODS*.8, kind=(int(dice.integers(0, 16)),)); edge(g, [(-.0, .0), (.02, .03), (.05, .03), (.06, .018)], d, 'HeroWood', WOODS*1.2); edge(f, [(0, -.03), (0, .02), (.025, .038), (.05, .018)], d, 'HeroWood', WOODS*1.2)
         flat(f, d - .03, 'HeroWood', WOODS); relief(u - .23, u + .23, .72, 1.20, lambda P, u=u: np.maximum(dome(P, (u, .96), .17, .20, .6), np.maximum(leaf(P, (u, .96), (u, 1.17), .13, 1), leaf(P, (u, .96), (u, .75), .13, 1))), d - .03, .035, .02, 'HeroWood', WOODS*1.2, sink=.002); relief(u - .30, u + .30, 3.16, 3.48, lambda P, u=u: np.maximum(*[leaf(P, (u + s*.07, 3.42), (u + s*.29, 3.24), .15, 1, 2) for s in (-1, 1)]), d + .02, .025, .02, 'HeroWood', WOODS*1.2, sink=.002)
         if i: tube([(u - i*.30, d + .02, 1.36), (u - i*.30, d + .10, 1.38), (u - i*.30, d + .10, 1.66), (u - i*.30, d + .02, 1.68)], .013, 8, 'HeroGold', GOLD)
 
@@ -661,7 +665,7 @@ def roof():
     for x, y, w, l, h in ((-15.5, 6, 1.5, 1.0, 1.7), (-15.8, -8, 1.2, .9, 1.6), (14.5, 3, 1.4, 1., 1.7), (13.6, 18, 1.2, 1., 1.6), (0, -9, 2.6, 3.4, 2.2), (6, 8, .9, .9, 1.4), (-5, 2, .9, .9, 1.4)): box(x - w/2, x + w/2, -y - l/2, -y + l/2, 20.9, 20.98 + h, tone=m.TRIM*.8); box(x - w/2 - .08, x + w/2 + .08, -y - l/2 - .08, -y + l/2 + .08, 20.98 + h, 21.08 + h, tone=m.TRIM*.6)
     for i in range(12): x, y = r.uniform(-18, 15), r.uniform(-22, 11); turned(x, -y, [(.09, 20.9), (.09, 21.6 + r.uniform(0, .4)), (.16, 21.62 + .4), (.02, 22.2)], 8, True, 'HeroPaint', PIPE*.8)
 
-PARTS = dict(front=front, sides=sides, roof=roof)
+PARTS = dict(front=front, sides=sides, roof=roof, court=court.build)
 
 
 def build(parts=None):
@@ -678,3 +682,4 @@ def hull():
     for x, y in ((-XS, YS), (XS, YS), (-XI, YS), (XI, YS), (XF - .22, YF + 17.02), (lean(YF + 17.02) + .22, YF + 17.02), (lean(20.7) + .22, 20.7), (lean(27.9) + .22, 27.9)): X(x - .8, x + .8, y - .8, y + .8, 21.3, 24.2); X(x - .27, x + .27, y - .27, y + .27, 24.2, 27.)
     X(-11.1, 11.1, YP - .1, YP + .45, t, t + 1.9); X(XF - .90, XF - .35, YF + .9, YF + 16.3, t, t + 1.9); H([(lean(-28) + .3, -28.), (lean(-28) + .85, -28.), (lean(-12.4) + .85, -12.4), (lean(-12.4) + .3, -12.4)], t, t + 1.9); H([(lean(-7) + .0, -7.), (lean(-7) + .55, -7.), (lean(14.4) + .55, 14.4), (lean(14.4), 14.4)], t, t + 1.9)
     for y in (-8.05, 15.45): X(lean(y) - .1, lean(y) + 1.4, y - .85, y + .85, t, 23.95)
+    court.hull()

@@ -1,0 +1,8 @@
+{
+"areas": [
+{"kind": "plaza", "name": "yard in the corner of the flats", "paving": "tar", "rgb": [96, 95, 92], "outline": [[40.3894312, 49.7866747], [40.3897696, 49.786657], [40.3897672, 49.7865805], [40.3894289, 49.7865982]]}],
+"trees": [
+{"kind": "tree", "lat": 40.3894771, "lon": 49.7867018},
+{"kind": "plane", "lat": 40.3896213, "lon": 49.7867001},
+{"kind": "plane", "lat": 40.3897221, "lon": 49.7867537}],
+"model": "RingCorner"}

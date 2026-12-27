@@ -27,4 +27,13 @@ V = {
     'photo_yard': (was(-31.183, 81.470, 6.272, 2.265, 0.275, -0.025, 676.9), (960, 640), (0, 0, 960, 640), sun(95, 40)),
     'photo_far': (was(35.050, -233.809, -3.074, -0.390, 0.052, 0.038, 1701.0), (1920, 1440), (1150, 550, 500, 350), DULL),
 }
-if __name__ == '__main__': view.main(V)
+# the ground as it lies in the game (26 Dec 2026): metres over the model's zero at x -30, 0, 30
+ROWS = np.array([(-70, .3, 0., .6), (-40, .3, 0., .6), (-20, 1.4, -.2, 1.7), (0, 2.7, -.3, 2.7), (40, 4.6, 1., 4.6)])
+def land(x, y): a, b, c = [np.interp(y, ROWS[:, 0], ROWS[:, i]) for i in (1, 2, 3)]; t = np.clip(np.asarray(x, float)/30, -1, 1); return np.where(t < 0, b + (b - a)*t, b + (c - b)*t)
+def car(x, y, to, wide, light=GAME, size=(1600, 1000)): return eye((x, y, float(land(x, y)) + 1.3), to, wide, size, light)
+V.update({'g_front': car(4., -84., (0., Y, 8.), 60.), 'g_street': car(31., -66., (3., Y, 7.), 66.), 'g_near': car(-12., -56., (-6., Y, 7.5), 80.), 'g_side': car(37., -20., (18., 6., 9.), 80., sun(-20, 33)), 'g_left': car(-41., -45., (-14., -20., 8.), 70., sun(-150, 33)), 'g_shade': car(4., -78., (0., Y, 9.), 60., sun(60, 40))})
+def ground(plain):
+    import bpy
+    x, y = np.meshgrid(np.r_[-900, np.arange(-60, 61, 6.), 900], np.r_[-900, np.arange(-120, 121, 5.), 900]); n = x.shape[1]; F = [(i*n + j, i*n + j + 1, i*n + n + j + 1, i*n + n + j) for i in range(x.shape[0] - 1) for j in range(n - 1)]
+    me = bpy.data.meshes.new('land'); me.from_pydata(np.stack([x, y, land(x, y) - .01], 2).reshape(-1, 3).tolist(), [], F); me.materials.append(plain('land', (.20, .195, .185), .85)); bpy.context.scene.collection.objects.link(bpy.data.objects.new('land', me))
+if __name__ == '__main__': view.main(V, ground)

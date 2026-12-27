@@ -12,7 +12,7 @@ EYES = check.ring(80, 1.6) + check.ring(60, 1.6, shift=.13) + check.ring(100, 45
 def own(say, P, F, M, names, N):
     at = lambda z0, z1, *b: P[(P[:, 2] > z0) & (P[:, 2] < z1) & np.all([(P[:, i] > lo) & (P[:, i] < hi) for i, (lo, hi) in enumerate(b)], 0)]
     say(P[:, 2].min() <= S.FOOT + .01, f'foot at {P[:, 2].min():.2f} m: 3 m below the lowest ground, which is about -1.8 at the left front corner')
-    q = at(.4, 1.6, (-10., 10.), (-28., S.FRONT - .03)); w = np.ptp(q[:, 0]) if len(q) else 0.; say(abs(w - (S.XR - S.XL) - .1) < .12, f'width of the middle part at its foot {w:.2f} m (map: 15.5)')
+    q = at(.4, 1.6, (-10., 10.), (-27.4, S.FRONT - .03)); w = np.ptp(q[:, 0]) if len(q) else 0.; say(abs(w - (S.XR - S.XL) - .1) < .12, f'width of the middle part at its foot {w:.2f} m (map: 15.5)')
     for what, box, z, want in (('top of the cornice of the left wing', ((-26., -12.), (-24., -23.)), (10.5, 11.2), 10.80), ('teeth of the middle', ((-5., 5.), (-27.5, -26.)), (13.2, 14.6), 13.75), ('posts at its corners', ((-8., -7.), (-27.5, -26.)), (13.2, 14.6), 14.02), ('eaves of the floor over the right wing', ((14., 26.4), (-18.95, -18.6)), (13., 14.05), 14.0)):
         h = at(*z, *box)[:, 2].max(); say(abs(h - want) < .08, f'{what} {h:.2f} m; from photographs {want}')
 

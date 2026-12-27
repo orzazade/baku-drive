@@ -11,9 +11,10 @@ type Key = (i64, i64);
 fn key(p: P) -> Key { ((p[0] * 10.0).round() as i64, (p[1] * 10.0).round() as i64) }
 
 /// How a kind of street is driven: how big it is (the bigger goes first at a crossing) and how fast, in m/s.
+/// Faster than the signs say, as Baku drives. Traffic that keeps to the signs stands in the way of a player.
 fn rank(kind: &str) -> Option<(u8, f64)> {
     Some(match kind.trim_end_matches("_link") {
-        "motorway" => (6, 25.0), "trunk" => (5, 19.5), "primary" => (4, 15.5), "secondary" => (3, 13.5), "tertiary" => (2, 12.0), "residential" | "unclassified" => (1, 8.5), _ => return None,
+        "motorway" => (6, 32.0), "trunk" => (5, 27.0), "primary" => (4, 22.0), "secondary" => (3, 18.5), "tertiary" => (2, 15.5), "residential" | "unclassified" => (1, 10.5), _ => return None,
     })
 }
 
@@ -293,12 +294,42 @@ fn turns(lanes: &[Lane]) -> Vec<Turn> {
             let line = curve(a, u, b, v);
             let tight = line.windows(3).map(|w| round(w[0], w[1], w[2])).fold(1e9, f64::min);
             if tight < 3.2 { continue }
-            let speed = (2.4 * tight).sqrt().min(l.speed.max(lanes[to].speed));
+            let speed = (3.6 * tight).sqrt().min(l.speed.max(lanes[to].speed));
             let weight = (if bend.abs() < 40.0 { 6.0 } else if bend < 0.0 { 2.0 } else { 1.5 }) * 1.5f64.powi(lanes[to].rank as i32 - 1);
             out.push(Turn { line, from: k, to, speed, weight, at: l.to });
         }
     }
-    out
+    untangle(lanes, out)
+}
+
+/// Two ways out of lanes that lie beside each other never cross: at a small square the two cars on them stood nose to nose for ever (x 2636, y 2830). The rarer one goes,
+/// if its lane has another way on.
+fn untangle(lanes: &[Lane], turns: Vec<Turn>) -> Vec<Turn> {
+    let cross = |a: &[P], b: &[P]| a.windows(2).any(|p| b.windows(2).any(|q| {
+        let side = |a: P, b: P, c: P| (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        side(p[0], p[1], q[0]) * side(p[0], p[1], q[1]) < 0.0 && side(q[0], q[1], p[0]) * side(q[0], q[1], p[1]) < 0.0
+    }));
+    let mut from: BTreeMap<(usize, bool), Vec<usize>> = BTreeMap::new();
+    for (k, t) in turns.iter().enumerate() { from.entry((lanes[t.from].piece, lanes[t.from].along)).or_default().push(k) }
+    let mut ways: HashMap<usize, usize> = HashMap::new();
+    // A way that ends soon after is none.
+    let good = alive(lanes, &turns, vec![true; lanes.len()]);
+    let on = |t: &Turn| good[t.from] && good[t.to];
+    for t in turns.iter().filter(|t| on(t)) { *ways.entry(t.from).or_default() += 1 }
+    let mut gone = vec![false; turns.len()];
+    for same in from.values() {
+        for (n, &a) in same.iter().enumerate() {
+            for &b in &same[n + 1..] {
+                if gone[a] || gone[b] || turns[a].from == turns[b].from || !cross(&turns[a].line, &turns[b].line) { continue }
+                let order = if turns[a].weight < turns[b].weight { [a, b] } else { [b, a] };
+                if let Some(&k) = order.iter().find(|k| !on(&turns[**k]) || ways[&turns[**k].from] > 1) {
+                    gone[k] = true;
+                    if on(&turns[k]) { *ways.get_mut(&turns[k].from).unwrap() -= 1 }
+                }
+            }
+        }
+    }
+    turns.into_iter().zip(gone).filter(|t| !t.1).map(|t| t.0).collect()
 }
 
 /// Which of the lanes in `use_` go on for ever: one without a way on goes, again and again, until all that are left have one.

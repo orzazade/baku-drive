@@ -17,10 +17,12 @@ def known(name):
     return name
 
 
-def layout(sizes):
-    """Rows of tiles, the tallest first: name -> (x, y, w, h)."""
-    out, x, y, row = {}, 0, 0, 0
+def layout(sizes, before=None):
+    """Rows of tiles, the tallest first: name -> (x, y, w, h). before: a layout that stays as it is, the new rows go below it."""
+    out = dict(before or {})
+    x, y, row = 0, max((r[1] + r[3] for r in out.values()), default=0), 0
     for name, (w, h) in sorted(sizes.items(), key=lambda k: (-k[1][1], -k[1][0], k[0])):
+        if name in out: continue
         if x + w > SIZE: x, y, row = 0, y + row, 0
         assert y + h <= SIZE, 'no room left on the sheet'
         out[name] = (x, y, w, h)
@@ -304,6 +306,7 @@ GLYPH = {
     'T': [[(0, 2), (1, 2)], [(.5, 2), (.5, 0)]],
     'U': [[(0, 2), (0, .5)] + _arc(.5, .5, .5, .5, 180, 360) + [(1, 2)]],
     'V': [[(0, 2), (.5, 0), (1, 2)]],
+    'W': [[(0, 2), (.24, 0), (.48, 1.3), (.72, 0), (.96, 2)]],
     'X': [[(0, 0), (1, 2)], [(0, 2), (1, 0)]],
     'Y': [[(0, 2), (.5, 1), (1, 2)], [(.5, 1), (.5, 0)]],
     'Z': [[(0, 2), (1, 2), (0, 0), (1, 0)]],
@@ -312,6 +315,7 @@ GLYPH = {
 
 
 GLYPH['O'] = GLYPH['0']
+GLYPH['Q'] = GLYPH['0'] + [[(.6, .5), (1.05, -.05)]]
 GLYPH['I'] = [[(.3, 0), (.3, 2)]]
 
 
@@ -334,7 +338,8 @@ def write(px, py, text, x, y, wide, high, thick, gap):
 
 
 def plate(text):
-    """Azerbaijan since 2011, 520 x 112 mm: flag over the framed AZ on the left, then region, letters and digits. Region 00 does not exist."""
+    """Azerbaijan since 2011, 520 x 112 mm: flag over the framed AZ on the left, then region, letters and digits.
+    10 is Baku. Real plates have no I, Q or W, so one of our two letters is Q or W and no plate belongs to anybody."""
     a, b, c = text.split('-')
 
     def f(rng, u, v):

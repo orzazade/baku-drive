@@ -7,11 +7,11 @@ import mason as m, gothic as g, carve as c, finestone as fs, moorish
 from mason import window, boxes, box, rect, lin, trim, around, moulding, tube, flat
 from gothic import cheek, turned, sheet, level
 
-T = np.array([lin(h) for h in ('c3b198', 'bba98f', 'b3a188', 'cbbaa2', 'ab9980')])*(1., 1., .945)*1.17; m.TONES[:] = list(T*.6 + T.mean(0)*.4); m.TRIM = lin('c2b198')*(1., 1., .945)*1.17; m.MORTAR = T.mean(0)*.55
+T = np.array([lin(h) for h in ('c3b198', 'bba98f', 'b3a188', 'cbbaa2', 'ab9980')])*(1.055, 1., .865)*1.36; m.TONES[:] = list(T*.6 + T.mean(0)*.4); m.TRIM = lin('c2b198')*(1.055, 1., .865)*1.36; m.MORTAR = T.mean(0)*.55
 dice = np.random.default_rng(1899)
-WHITE, DOOR, IRON, BRASS, PLANK, TILE = lin('dcd8cf'), lin('3a2620'), lin('26282b'), lin('b08d45'), lin('a4683c'), lin('3f5a4c')
-CALM = (0, 1, 8, 9, 16)
-CURTAIN = (2, 3, 10, 11, 4, 12, 19)
+WHITE, DOOR, IRON, BRASS, PLANK, TILE = lin('e2ded4'), lin('38231a'), lin('2c2f30'), lin('b08d45'), lin('a4683c'), lin('3f5a4c')
+CALM = tuple(range(16, 24))              # which windows of textures/pane: dark rooms, white curtains, cream blinds
+CURTAIN, BLIND = tuple(range(8, 16)), tuple(range(8))
 DEEP = -3.5
 PLINTH, BELT, LEDGE, CAP, FRIEZE, CROWN = .89, 4.66, 5.60, 6.30, 9.97, 11.68        # heights of the ledges
 TTOP = 12.30                                                                   # cornice of the corner towers
@@ -169,7 +169,7 @@ def low(u, d, pair=True, seed=0):
     keys = [keyhole(u + x, a, 3.57, zc, rk) for x in C]; whole = [rect(u + x, 2*a, sill - .02, 3.57) for x in C]; both = [[q for q in w[:2]] + [(k[1][0], 3.58)] + k[2:] + [(k[0][0], 3.58)] for w, k in zip(whole, keys)]
     c.plate(rect(u, 2*B, sill - .03, top), both, back - .16, back, rim=False, tone=trim(1)[0]*.95)
     for i, (x, k) in enumerate(zip(C, keys)):
-        e = back - .11; window(rect(u + x, 2*a, sill, 3.50), e, cols=(.5,) if not pair else (), bars=(), frame=.055, sash=.05, wood=WHITE*dice.uniform(.88, 1.03), kind=(2, 3, 10, 11)); box(u + x - a - .01, u + x + a + .01, e - .05, e + .045, 3.49, 3.575, mat='HeroWood', tone=WHITE*.95, bevel=0.)
+        e = back - .11; window(rect(u + x, 2*a, sill, 3.50), e, cols=(.5,) if not pair else (), bars=(), frame=.085, sash=.10, wood=WHITE*dice.uniform(.88, 1.03), kind=BLIND); box(u + x - a - .01, u + x + a + .01, e - .05, e + .045, 3.49, 3.575, mat='HeroWood', tone=WHITE*.95, bevel=0.)
         c.edge(k, [(-.055, -.05), (-.055, .0), (.012, .0)], e, 'HeroWood', WHITE); square([tuple(p) for p in c.inset(k, -.05)], e - .03)
     # under the sill
     sheet(rect(u, 2*B, .93, 1.82), [], d - .10); box(u - B, u + B, d - .42, d - .06, 1.79, 1.90, bevel=.012); box(u - B + .003, u + B - .003, d - .42, d + .002, 1.87, 1.948, bevel=.012)
@@ -191,16 +191,16 @@ def low(u, d, pair=True, seed=0):
     V = g.vine(u - B, u + B, zc - .1, top, seed + 40, size=.13); c.relief(u - B + .01, u + B - .01, foot + .02, top - .01, H, f, .030, .0135, tone=t, dark=.70)
     return h
 
-def cellar(u, d, w=.95):
-    h = rect(u, w, .04, .42); around(h, [(0, -.32), (0, 0)], d, skip_foot=False, stone=9, clean=.7); flat(rect(u, w + .06, .01, .45), d - .30, 'HeroPaint', IRON*.35)
-    for i in range(8): x = u - w/2 + (i + .5)*w/8; tube([(x, d - .14, .03), (x, d - .14, .43)], .009, 5, tone=IRON)
-    tube([(u - w/2, d - .14, .23), (u + w/2, d - .14, .23)], .010, 5, tone=IRON); return h
+def cellar(u, d, w=.88):
+    h = rect(u, w, .04, .56); around(h, [(0, -.32), (0, 0)], d, skip_foot=False, stone=9, clean=.7); flat(rect(u, w + .06, .01, .59), d - .30, 'HeroPaint', IRON*.35)
+    for i in range(8): x = u - w/2 + (i + .5)*w/8; tube([(x, d - .14, .03), (x, d - .14, .57)], .009, 5, tone=IRON)
+    [tube([(u - w/2, d - .14, q), (u + w/2, d - .14, q)], .010, 5, tone=IRON) for q in (.16, .44)]; return h
 
 # --- windows above -------------------------------------------------------------------------------------------------------------------------------------------
 def tall(u, d, w=.92, seed=0, sill=CAP, under_=True):
     """A round-headed window of the upper floor between two thin columns."""
     r = w/2; sp = 8.15 if w < 1 else 8.20; B = r + .20; top = 9.10; h = rect(u, 2*B, sill - .02, top); around(h, [(0, -.34), (0, 0)], d, skip_foot=False, stone=9, clean=.92); back = d - .17
-    o = m.arch(u, r, sill, sp, 18); c.plate(rect(u, 2*B, sill - .02, top), [o], back - .15, back, rim=False); white = WHITE*dice.uniform(.9, 1.04); window(rect(u, w, sill, sp - .06), back - .09, cols=(.5,), bars=(), frame=.055, sash=.055, wood=white, kind=CURTAIN); window(m.arch(u, r, sp - .06, sp, 18), back - .09, cols=(), bars=(), frame=.055, wood=white, kind=CURTAIN)
+    o = m.arch(u, r, sill, sp, 18); c.plate(rect(u, 2*B, sill - .02, top), [o], back - .15, back, rim=False); white = WHITE*dice.uniform(.9, 1.04); window(rect(u, w, sill, sp - .06), back - .09, cols=(.5,), bars=(), frame=.075, sash=.10, wood=white, kind=CURTAIN); window(m.arch(u, r, sp - .06, sp, 18), back - .09, cols=(), bars=(), frame=.055, wood=white, kind=CURTAIN)
     for x in (-1, 1): post(u + x*(r + .10), d - .085, sill, sp + .04, .062, cap=.30, base=.15, wide=1.60)
     a = rect(u, 2*B, sp + .03, top); q = [(u + B, sp + .035)] + [(u + r + .025, sp + .035)] + [tuple(p) for p in c.arc((u, sp + .035), r + .025, 0, 180, 22)][1:] + [(u - B, sp + .035), (u - B, top), (u + B, top)]; f = d - .03; t = trim(1)[0]
     c.plate(q, [], back, f, bevel=.01, tone=t)
@@ -324,6 +324,10 @@ def niche(u, seed=0):
     c.plate(out, [], f - .10, f, bevel=.012, tone=t); L = [(half(z) + .04, deep*(1 - .80*((z - Z[0])/1.8)), 7. - .75*i) for i, z in enumerate(Z)]; k = 14
     for z in np.arange(z0 + .03, 10.95, .05): [box(*sorted((u + s*(half(z) + .046), u + s*(half(z) + .13))), f - .17, f - .055, z, z + .053, bevel=0.) for s in (-1, 1)]     # behind the rim of the opening
     ln = lambda a, n: fs.niche_line(a[0], a[1], a[2], n, f - .05) + [u, 0]; fs.stalactite([(ln(L[i], k - i), ln(L[i + 1], k - i), Z[i], Z[i + 1]) for i in range(n_)], tone=t, seed=seed, hollow=1.05, foot=.30, tip=2.0, fine=(5, 6))
+    for i in range(n_):                                          # drops that hang from every tier before the cells, longer in the lower rows
+        q = np.array(ln(L[i], k - i))[1:-1]; e = .165 - .010*i
+        for j, (x, y) in enumerate(q):
+            if j % 2 == i % 2 and abs(x - u) < half(Z[i]) - .05: r = .046 - .0025*i; o = .93; turned(u + (x - u)*o, y + .030, [(.004, Z[i] - e), (r*.45, Z[i] - e*.72), (r*.55, Z[i] - e*.25), (r, Z[i] + .01), (r*1.1, Z[i] + .075), (r*.6, Z[i] + .10)], 6, True, tone=t)
     fs.vault(lambda z: half(min(z, 11.048)) + .012, L[-1][1], Z[-1] - .02, 11.054, f - .05, u, (L[-1][2], 2.1), 15, .05, tone=t, n=12)
     q = ln(L[-1], k - n_ + 1); n = len(q); m.put('HeroStone', np.concatenate([np.concatenate([(q - [u, f])*s + [u, f], np.full((n, 1), Z[-1] - .004)], 1) for s in (.985, 1.25)]), [(0, 0, 1.)]*(2*n), m.grid_faces(n, 2), np.concatenate([q, q]), t*.5)
     # the cupboard behind it (the wall has a hole there), and the small ledge on hanging points that it stands on
@@ -404,13 +408,19 @@ def entry():
                 [flower(a, e, w + .06, .06, t) for e in (1.12, 1.95, 2.78)]
         # the opening with its stepped lobes
         for s in (-1, 1): cheek(u + s*.73, w, w + .08, -.5, .806, -s); box(*sorted((u + s*.727, u + s*.80)), w - .03, w + .094, .80, .965, tone=t, bevel=.006)      # the block the ledge of the foot ends at
-        h = rect(u, 1.46, -.05, 4.06); around(h, [(0, -.62), (0, 0)], w, skip_foot=False, stone=9); L = [(.73, 3.38), (.70, 3.48), (.62, 3.50), (.60, 3.56), (.62, 3.64), (.57, 3.71), (.49, 3.72), (.465, 3.77), (.47, 3.85), (.42, 3.91), (.36, 3.915), (.34, 3.95), (.34, 4.06)]
+        h = rect(u, 1.46, -.05, 4.06); around(h, [(0, -.62), (0, 0)], w, skip_foot=False, stone=9); L = [(.73, 3.34), (.71, 3.43), (.655, 3.475), (.59, 3.475), (.555, 3.52), (.52, 3.60), (.63, 3.76), (.43, 3.76), (.40, 3.80), (.36, 3.86), (.47, 4.03), (.47, 4.06)]
         for s in (-1, 1): c.plate([(u + s*a, b) for a, b in L] + [(u + s*.73, 4.06)], [], w - .20, w + .0, bevel=.008, tone=t, back=True)
         leaves(u, 1.46, 2.94, w - .42, True); moorish.pane([rect(u, 1.46, 2.90, 4.10)], w - .50, kind=CALM, dirt=.10); iron(u, 2.96, 1.40, 1.05, w - .44)
         box(u - .73, u + .73, w - .62, w + .10, DEEP + 3., .03, mat='HeroStep', tone=lin('c9c5bb')); box(u - .73, u + .73, w - .40, w - .10, -.5, .02, bevel=0.)
         for s in (-1, 1):
             a = u + s*1.33; b = a + 0; box(b - .035, b + .035, w, w + .05, 2.42, 2.80, mat='HeroPaint', tone=IRON); tube([(b, w + .03, 2.55), (b, w + .20, 2.50), (b, w + .22, 2.62)], .014, 6, tone=IRON); turned(b, w + .22, [(.03, 2.62), (.075, 2.86), (.085, 2.88), (.03, 2.97), (.01, 3.02)], 6, True, 'HeroPaint', tone=IRON*1.6)
             a = u + s*1.895; m.solid(rect(a, .30, 1.60, 2.06), w - .01, w + .03, 'HeroPaint', BRASS*dice.uniform(.9, 1.1), bevel=.006)
+
+def signs():
+    """The marble plate and the blue sign of the street at the corner, both without words."""
+    with west.at():
+        u = -.46; m.solid(rect(u, .56, 2.98, 3.32), -.01, .028, 'HeroPaint', lin('d9dadb'), bevel=.006)
+        m.solid([(u - .29, 2.58), (u + .29, 2.58), (u + .29, 2.80), (u + .13, 2.81), (u + .07, 2.86), (u - .07, 2.86), (u - .13, 2.81), (u - .29, 2.80)], -.01, .022, 'HeroPaint', lin('1f3f7a'), bevel=.005); boxes([(u, .023, 2.72), (u, .023, 2.645)], ((.44, .004, .035)), 'HeroPaint', lin('d9dadb'), bevel=0.)
 
 def leaves(u, w, h, d, rich):
     """Two dark carved door leaves."""
@@ -427,9 +437,9 @@ def leaves(u, w, h, d, rich):
     box(u - .035, u + .035, d - .02, d + .09, z0, h - .10, tone=DOOR, **k); box(u - w/2, u + w/2, d - .06, d + .09, h - .13, h, tone=DOOR*1.05, **k); c.balls([(u + .10, d + .06, z0 + H*.40)], .025, 8, 'HeroPaint', BRASS)
 def iron(u, z, w, h, d):
     """Scrolls of iron in the light over a door."""
-    k = dict(mat='HeroPaint', tone=IRON*.8)
+    k = dict(mat='HeroPaint', tone=IRON*2.2)
     for s in (-1, 1):
-        for x, q, r, a in ((.24, .28, .20, 200), (.52, .16, .13, 20), (.20, .68, .16, 160), (.44, .52, .13, 330)):
+        for x, q, r, a in ((.24, .28, .17, 200), (.50, .14, .13, 20), (.17, .62, .13, 160), (.42, .46, .13, 330), (.12, .84, .09, 120), (.31, .72, .07, 10), (.10, .10, .09, 90), (.60, .36, .07, 280)):
             if abs(x)*w/1.4 + r*.6 < w/2: p = c.curl((u + s*x*w/1.4, z + q*h/1.05), r*w/1.4, a if s > 0 else 180 - a, 1.25, 18, s); tube([(e, d, f) for e, f in p], .012, 5, **k)
     tube([(u, d, z), (u, d, z + h*.92)], .02, 6, **k)
 
@@ -510,4 +520,4 @@ def hull():
     prism([west.w(meet(north, .0, west, .0)[1], 0), west.w(0, 0), south.w(WIDE, 0), north.w(-NL, 0)], DEEP, 5.4); prism([west.w(meet(north, MAIN, west, MAIN)[1], .0), west.w(0, .0), south.w(WIDE, .0), north.w(-NL, 0)], 5.3, CROWN)
     for q in tower(.0): prism(q, 5.2, TTOP + .3)
     prism(c_(west, OR - OW, OR + OW, -1., OUT), 5.02, CROWN + .3); prism(c_(south, 5.60, 8.47, -.8, MAIN + 1.21), 5.6, 6.75)
-PARTS = dict(low=lower, ledge=ledge, high=upper, towers=towers, corbels=corbels, entry=entry, portal=portal, roofs=roofs)
+PARTS = dict(low=lower, ledge=ledge, high=upper, towers=towers, corbels=corbels, entry=entry, signs=signs, portal=portal, roofs=roofs)

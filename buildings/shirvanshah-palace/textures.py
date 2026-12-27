@@ -18,9 +18,9 @@ def ashlar(n=2048):
     pore = cut(band(n, 120, 260, 5, 1.2, .8), 1.75, 2.5)*cut(band(n, 3, 12, 6), -.5, .7); hole = cut(band(n, 34, 90, 7, 1.3, .7), 2.3, 2.9)*cut(band(n, 3, 9, 8), 0., .9); v, u = np.mgrid[:n, :n]/n
     way = band(n, 2, 5, 9) > 0; comb = np.where(way, np.sin(2*np.pi*(u*150 + v*90 + .5*band(n, 2, 9, 10)*.6)), np.sin(2*np.pi*(-u*130 + v*110 + .5*band(n, 2, 9, 11)*.6)))*cut(band(n, 3, 10, 12), -.2, 1.3)
     skin = cut(band(n, 3, 40, 13) + .35*crumb + .3*beds, -.3, 1.4); chip = cut(band(n, 20, 70, 14), 2.0, 2.6); pits = np.clip(.7*pore + hole, 0, 1)
-    h = .30*grain + .55*crumb + .75*lump + .55*beds + .42*comb - 3.4*pore - 9*hole - 2.4*chip
+    h = .30*grain + .30*crumb + .06*lump + .30*beds + .42*comb - 3.4*pore - 9*hole - 2.4*chip
     g = .80 + .034*grain + .040*crumb + .030*lump + .034*beds + .018*comb - .085*skin + .05*chip - .42*pits + .035*band(n, 2, 6, 15)
-    color('ashlar', g, .016*skin + .006*band(n, 2, 9, 16)); save('ashlar_normal', normal(h, .17), 82); save('ashlar_orm', half(orm(1 - .7*pits, np.clip(.84 + .03*crumb - .05*skin + .1*pits, 0, 1))), 80)
+    color('ashlar', g, .016*skin + .006*band(n, 2, 9, 16)); save('ashlar_normal', normal(h, .15), 82); save('ashlar_orm', half(orm(1 - .7*pits, np.clip(.84 + .03*crumb - .05*skin + .1*pits, 0, 1))), 80)
 
 def pave(n=1024):
     """Court paving and steps: the same stone walked smooth, with grit and dark spots. One picture covers 2.2 m."""

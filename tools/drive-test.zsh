@@ -1,6 +1,6 @@
 #!/bin/zsh -f
 # A robot drives through Baku with gas, brake and wheel. Ends with DRIVE OK, or says where and why it failed.
-#   tools/drive-test.zsh            the whole way from Flame Towers to 28 May, no picture, as fast as the Mac can
+#   tools/drive-test.zsh            the whole way from Flame Towers to 28 May, no picture, as fast as the computer can
 #   tools/drive-test.zsh north      from 28 May to West Town and through the barrier into its yard
 #   tools/drive-test.zsh airport    from 28 May over the airport road to the door of Terminal 1
 #   tools/drive-test.zsh pictures   the first 600 m in real time, with pictures in target/drive

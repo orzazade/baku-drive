@@ -7,17 +7,17 @@ import pictures
 from pictures import enc, band, normal, orm
 save = lambda name, a, q=92: pictures.save(os.path.join(here, 'textures'), name, a, q)
 
-# Panes, strong blue: 8 x 4 cells, 24 rooms and in the top row 8 closed strips. MIRROR is the share of the sky a pane sends back, D the room behind.
-W, H = 256, 512; MIRROR = np.array([.034, .148, .315]); col = np.zeros((4*H, 8*W, 3)); mr = np.zeros((4*H, 8*W, 3)); v, u = np.mgrid[:H, :W]; u = (u + .5)/W; v = (v + .5)/H
+# Panes, blue-grey, a dark mirror that takes its colour from the sky: 8 x 4 cells, 24 rooms and in the top row 8 closed strips. MIRROR is the share of the sky a pane sends back, D the room behind.
+W, H = 256, 512; MIRROR = np.array([.118, .143, .160]); col = np.zeros((4*H, 8*W, 3)); mr = np.zeros((4*H, 8*W, 3)); v, u = np.mgrid[:H, :W]; u = (u + .5)/W; v = (v + .5)/H
 for k in range(32):
-    r = np.random.default_rng(500 + k); room = np.array([.003, .009, .018]); blind = np.array([.016, .046, .078]); rough = np.full((H, W), .03 + .012*r.random())
+    r = np.random.default_rng(500 + k); room = np.array([.006, .008, .010]); blind = np.array([.046, .052, .054]); rough = np.full((H, W), .06 + .012*r.random())
     if k >= 24: D = np.broadcast_to(blind*r.uniform(.25, .45), (H, W, 3)).copy(); M = MIRROR*r.uniform(.84, .92); rough = rough + .02
-    else:
-        end = 0. if k in (20, 21) else .5 if k > 21 else r.choice([0., 0., .22, .5, 1.], p=[.45, .30, .12, .08, .05]); lamp = k > 19; D = np.ones((H, W, 3))*room
+    else:          # two rooms of 24 have a blind part of the way down
+        end = {3: .5, 11: .22}.get(k, 0.); lamp = k > 19; D = np.ones((H, W, 3))*room
         D = D*(1 + 1.4*np.exp(-((v - .06)/.05)**2)[..., None])
-        if lamp: D = D + np.array([.10, .085, .055])*(np.exp(-((v - .88)/.012)**2)*(np.abs((u*3 + r.random()) % 1 - .5) < .30))[..., None]
+        if lamp: D = D + np.array([.05, .043, .030])*(np.exp(-((v - .88)/.012)**2)*(np.abs((u*3 + r.random()) % 1 - .5) < .30))[..., None]
         side = r.uniform(.10, .24); folds = .8 + .2*np.sin(u*W/5.)                                      # curtains drawn to one side
-        if r.random() < .6: D = np.where((u < side if r.random() < .5 else u > 1 - side)[..., None], blind*.7*folds[..., None], D)
+        if r.random() < .3: D = np.where((u < side if r.random() < .5 else u > 1 - side)[..., None], blind*.5*folds[..., None], D)
         D = np.where((v > 1 - end)[..., None], blind*r.uniform(.85, 1.15), D); M = MIRROR*(1 + r.normal(0, .012))
     m = 1 - D.mean(2)/(M.mean() + D.mean(2)); c = M + D - .04*(1 - m[..., None]); j, i = k//8, k % 8; col[j*H:j*H + H, i*W:i*W + W] = c; mr[j*H:j*H + H, i*W:i*W + W] = np.stack([np.ones_like(u), rough, m], 2)
 save('pane_color', enc(np.clip(col, 0, 1)), 90); save('pane_orm', mr, 90)

@@ -1,5 +1,5 @@
 """Builds and writes PuppetTheatre.glb, and PuppetTheatreHit.glb (what cars bump into) beside it.
-nice blender -b -t 5 --factory-startup --python-exit-code 1 -P build.py [-- out=<file.glb>] [part ...]          parts: walls plinth slabs parapet roofs steps
+nice blender -b -t 5 --factory-startup --python-exit-code 1 -P build.py [-- out=<file.glb>] [part ...]          parts: walls plinth slabs parapet roofs steps yard
 For trials: quick (no shade in the corners), gpu=OPTIX (shade on the graphics card), keep=1 (hidden faces stay), heavy=30 (the heaviest parts), fine=1.6 (coarser carving)."""
 import sys, os, time
 import numpy as np
@@ -12,7 +12,7 @@ mason.gather(); print('laid', round(time.time() - t0), 's', sum(len(s['F']) for 
 if 'keep' not in opt: print('buried faces taken away:', mason.bury(floor=-3.), 'in', round(time.time() - t0), 's')
 ao = glb.shade(S, opt.get('gpu'), quick); print('shade', round(time.time() - t0), 's')
 
-LOOK = {'HeroStone': ('../philharmonic/textures/plaster', 1., 1.), 'HeroStep': ('../city-hall/textures/stone', 1., 1.), 'HeroPane': ('../government-house/textures/pane', 1., 1.), 'HeroRoof': (None, .50, .35), 'HeroWood': (None, .40, 0.), 'HeroPaint': (None, .45, .2)}
+LOOK = {'HeroStone': ('../philharmonic/textures/plaster', 1., 1.), 'HeroStep': ('../city-hall/textures/stone', 1., 1.), 'HeroPane': ('textures/pane', 1., 1.), 'HeroRoof': (None, .50, .35), 'HeroWood': (None, .40, 0.), 'HeroPaint': (None, .45, .2), 'HeroLeaf': (None, .75, 0.)}
 for k, s in S.items():
     P, N, C, a = s['V'].astype(float), s['N'], s['C'].astype(float), np.clip(ao[k], 0, 1)
     f = s['F']; hid = a < .06; lit = np.zeros(len(a)); np.maximum.at(lit, f.ravel(), np.repeat(a[f].max(1), 3)); a = np.where(hid, np.where(lit < .06, .75, lit), a)      # a corner that sits inside another stone must not darken the face we see
@@ -27,5 +27,5 @@ for k, s in S.items():
     s['C'] = np.clip(np.where(s['J'][:, None], s['C'], C), 0, 1)
 mason.weld(); glb.count(S, int(opt.get('heavy', 12)))
 out = opt.get('out', os.path.join(here, 'PuppetTheatre.glb'))
-print(out, round(glb.write(out, 'PuppetTheatre', S, LOOK, here, flat=('../government-house/textures/pane',))/1e6, 1), 'MB', 'in', round(time.time() - t0), 's')
+print(out, round(glb.write(out, 'PuppetTheatre', S, LOOK, here, flat=('textures/pane',))/1e6, 1), 'MB', 'in', round(time.time() - t0), 's')
 hall.hull(); glb.write_hull(out, 'PuppetTheatre')

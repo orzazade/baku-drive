@@ -9,7 +9,7 @@ from pictures import enc, band, normal, orm
 from majolica import Tile, hexa
 save = lambda name, a, q=90: pictures.save(os.path.join(here, 'textures'), name, a[::-1], q)       # rows from the top here, from the bottom in Blender
 want = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['tile', 'shop', 'pane', 'plain']
-BLUE, NIGHT, TURQ, WHITE, OCHRE, GREEN, ROSE, SKY = '2a2f86', '191d4c', '58b3b8', 'e4e2d6', 'bd7b3a', '2f7350', 'b0635c', '3f8fb4'
+BLUE, NIGHT, TURQ, WHITE, OCHRE, GREEN, ROSE, SKY = '285a88', '11304e', '62bcbd', 'eae8dc', 'c98b45', '2f7350', 'b0635c', '3f8fb4'          # round 2: no violet, vines nearly as much as ground
 
 
 def plain():
@@ -24,11 +24,11 @@ def tile():
     def new(name, ground, wrap=False, seed=1): (x, y, w, h), (mw, mh) = atlas.PLACES[name]; c = Tile(mw, mh, w/mw, ground, wrap, seed); c.sy = (h/mh)/(w/mw); D[name] = c; return c
     # the wall over an arch: blue, turquoise vines, white flowers, a star in the corner
     c = new('spandrel', BLUE); m = (.33, c.high - .30); far = lambda x, y: np.hypot(x - m[0], y - m[1]) > .19 and x > .045 and y < c.high - .045
-    c.scrolls(far, (.055, .115), .0095, TURQ, (TURQ, '9ccfc4', GREEN), (WHITE, OCHRE, WHITE), (OCHRE, WHITE), seed=4, second='8fc6b4')
+    c.scrolls(far, (.042, .092), .0150, TURQ, (TURQ, 'a9d6cc', GREEN, OCHRE), (WHITE, OCHRE, WHITE), (OCHRE, WHITE), seed=4, second='d3a468')
     c.disc(m, .160, OCHRE); c.disc(m, .143, GREEN); c.star(m, .135, 5, '8d4740', split='c98078'); c.line([(0, c.high - .012), (c.w, c.high - .012)], .030, TURQ); c.line([(.012, 0), (.012, c.high)], .030, TURQ); c.crackle(.15)
     # the band above: a green shield in the middle, green corners
     c = new('frieze', BLUE); H = c.high/2; shield = lambda x, y: abs(y - H) < (.165 - .165*max(0, (1.30 - x)/.36)**1.3 if x < 1.30 else .165 + .02*cos((x - 1.3)*17)) and x > .94
-    c.scrolls(lambda x, y: .05 < y < c.high - .05 and x > .22 and not shield(x, y), (.040, .088), .0085, 'c9dcd8', ('c9dcd8', TURQ), (OCHRE, WHITE), (WHITE, OCHRE), seed=9, second=TURQ)
+    c.scrolls(lambda x, y: .05 < y < c.high - .05 and x > .22 and not shield(x, y), (.038, .080), .0130, 'c9dcd8', ('c9dcd8', TURQ, OCHRE), (OCHRE, WHITE), (WHITE, OCHRE), seed=9, second=TURQ)
     p = [(.94, H), (1.04, H + .055), (1.10, H + .045), (1.18, H + .14), (1.30, H + .165), (1.44, H + .15), (1.55, H + .19), (1.70, H + .19)]; p = p + [(x, 2*H - y) for x, y in p[::-1][:-1]]; c.shape(p, GREEN, .4, OCHRE, .014); c.scrolls(lambda x, y: shield(x, y) and abs(y - H) < .13 and x > 1.06, (.035, .070), .008, '8fd0a0', ('8fd0a0', WHITE), (WHITE, OCHRE), (OCHRE, GREEN), seed=3, buds=False)
     for e in (0, 1): q = [(0, 0), (.30, 0), (.23, .05), (.19, .04), (.13, .12), (.06, .13), (.05, .20), (0, .22)]; c.shape([(x, y if e == 0 else c.high - y) for x, y in q], GREEN, .4, OCHRE, .012); c.flower((.07, .07 if e == 0 else c.high - .07), .035, 6, WHITE, OCHRE)
     c.border(.026, TURQ, 'tb'); c.border(.012, NIGHT, 'b'); c.crackle(.16)
@@ -50,23 +50,23 @@ def tile():
     for x in (.018, .45, .882): c.line([(x, -.1), (x, 1)], .022, TURQ if x != .45 else OCHRE)
     c.crackle(.18)
     # portal: over the door, and the pale blue wall round its arch
-    c = new('tympanum', '1d2690'); inside = lambda x, y: x > .05 and .05 < y < .97 and not (y < .52 and y > .14 and x > .40)
+    c = new('tympanum', '1d4a88'); inside = lambda x, y: x > .05 and .05 < y < .97 and not (y < .52 and y > .14 and x > .40)
     c.scrolls(inside, (.045, .095), .011, '6cc3d8', ('6cc3d8', '2f8a4c', WHITE), (WHITE, WHITE, 'd9a14c'), ('b5342c', 'c98a2c'), seed=12, second='cf8f2f'); q = [(.42, .33), (.50, .42), (.56, .40), (.62, .49), (1.1, .49)]; q += [(x, .66 - y) for x, y in q[::-1][:-1]]; c.shape(q, '2c7a3e', .4, 'd79a35', .02); c.scrolls(lambda x, y: x > .58 and abs(y - .33) < .12, (.03, .06), .010, 'e6e3cf', ('e6e3cf',), (WHITE,), ('d79a35',), seed=5, buds=False); c.border(.035, 'c4782a', 'ltb'); c.crackle(.12)
     c = new('sky', SKY); c.scrolls(lambda x, y: x > .05 and y < c.high - .05, (.07, .13), .011, 'cf9a45', ('cf9a45', '2f8a4c', 'cf9a45'), (WHITE, WHITE, 'dba24b'), ('b5342c', '2a4f9c'), seed=21, second='d9b25e'); c.border(.02, 'b5762c', 'lt'); c.crackle(.13)
-    c = new('border', '1b2270', True)
+    c = new('border', '173a6c', True)
     for i in range(2):
         x = .225 + .45*i; c._lay(x - .16, x + .16, 0, .2, lambda X, Y: np.hypot((X - x)/1.8, Y - .1) - .070, 'c98a35', .7); c._lay(x - .16, x + .16, 0, .2, lambda X, Y: np.hypot((X - x)/1.8, Y - .1) - .057, '2c7a3e', .5); [c.leaf((x, .1), (x + e*.09, .1), .05, WHITE) for e in (-1, 1)]; c.disc((x, .1), .012, 'b5342c'); q = (.45*i, .1); c.ring(q, .055, .012, 'c98a35'); c.flower(q, .036, 6, WHITE, 'b5342c')
         if i == 0: c.ring((.90, .1), .055, .012, 'c98a35'); c.flower((.90, .1), .036, 6, WHITE, 'b5342c')
     c.border(.014, 'c98a35', 'tb'); c.crackle(.15)
     # band under the upper windows: palmettes over a rolling vine
-    c = new('palms', '14183f', True); c.border(.030, TURQ, 'tb')
+    c = new('palms', '17507f', True); c.border(.030, TURQ, 'tb')
     for i in range(2):
         x = .15 + .30*i
         for e in (-1, 1): c.line([(x + e*.086*sin(pi*q)**.8, .20 + .185*q + .012*sin(pi*q)) for q in np.linspace(0, 1, 14)], .012 + .014*np.sin(pi*np.linspace(0, 1, 14)), 'b7b36a'); c.spiral((x + e*.075, .115), .062, pi/2, .95, e, .014, '86c9cf', .30); c.leaf((x + e*.03, .16), (x + e*.10, .19), .030, '3aa19a'); c.flower((x + e*.075, .112), .022, 5, WHITE, OCHRE)
         c.leaf((x, .215), (x, .350), .075, '2f9a78', 'dfe3cf'); c.flower((x, .225), .030, 5, WHITE, OCHRE); c.leaf((x + .15, .24), (x + .15, .375), .036, 'b9d6cf'); c.leaf((x - .15, .24), (x - .15, .375), .036, 'b9d6cf')
     c.crackle(.15)
-    c = new('impost', BLUE); c.scrolls(lambda x, y: .05 < x < .45 and .05 < y < .45, (.05, .085), .010, TURQ, (OCHRE, TURQ), (WHITE, 'c9dcd8'), (OCHRE, BLUE), seed=8, second=OCHRE); c.mirrored(); c.leaf((.25, .06), (.25, .22), .07, OCHRE); c.border(.036, TURQ); c.crackle(.25)
-    c = new('upper', BLUE); c.scrolls(lambda x, y: x > .03 and y < c.high - .03, (.040, .075), .0095, 'c9dcd8', ('c9dcd8', TURQ), (WHITE, WHITE), (OCHRE, TURQ), seed=6); [c.line([(0 + e, y0), (.032, y0 + .04), (0 + e, y0 + .08)], .014, 'd98f45') for y0 in (.12, .20, .28) for e in (0,)]; c.leaf((0, .02), (0, .14), .05, TURQ); c.disc((0, .24), .020, WHITE); c.crackle(.15)
+    c = new('impost', BLUE); c.scrolls(lambda x, y: .05 < x < .45 and .05 < y < .45, (.04, .072), .0135, TURQ, (OCHRE, TURQ), (WHITE, 'c9dcd8'), (OCHRE, BLUE), seed=8, second=OCHRE); c.mirrored(); c.leaf((.25, .06), (.25, .22), .07, OCHRE); c.border(.036, TURQ); c.crackle(.25)
+    c = new('upper', BLUE); c.scrolls(lambda x, y: x > .03 and y < c.high - .03, (.036, .066), .0130, TURQ, ('c9dcd8', TURQ), (WHITE, WHITE), (OCHRE, TURQ), seed=6); [c.line([(0 + e, y0), (.032, y0 + .04), (0 + e, y0 + .08)], .014, 'd98f45') for y0 in (.12, .20, .28) for e in (0,)]; c.leaf((0, .02), (0, .14), .05, TURQ); c.disc((0, .24), .020, WHITE); c.crackle(.15)
     # the frames of the windows on the west side
     c = new('lace', '2f7f86'); 
     for i in range(3):
@@ -76,7 +76,7 @@ def tile():
     p = atlas.rosette(); c.shape(p, 'e4e2d6', .3); c.shape([(M[0] + (x - M[0])*.90, M[1] + (y - M[1])*.90) for x, y in p], NIGHT, .5); c.star(M, .175, 8, '7fc0bf', inner=.62); c.star(M, .125, 8, NIGHT, inner=.6); c.flower(M, .085, 8, WHITE, OCHRE); [c.leaf((M[0], M[1] + e*.19), (M[0], M[1] + e*.30), .05, '7fc0bf') for e in (-1, 1)]
     c = new('crest', '2f7f86'); c.scrolls(lambda x, y: .03 < x < .30 and .03 < y < .38, (.035, .060), .012, WHITE, (WHITE,), (WHITE,), (NIGHT,), seed=3, buds=False); c.mirrored(); c.leaf((.30, .06), (.30, .30), .08, WHITE, '2f7f86')
     for i, name in enumerate(atlas.NAMES):
-        c = new(f'name{i}', BLUE, seed=i); c.scrolls(lambda x, y: .04 < x < .60 and .04 < y < c.high - .04, (.045, .085), .012, OCHRE, (OCHRE, TURQ, GREEN), (WHITE, TURQ), (OCHRE, WHITE), seed=30, second=TURQ); [c.disc((.10 + 0*e, .11 + .20*e), .062, '2f8a5c') for e in (0, 1)]; [c.flower((.10, .11 + .20*e), .04, 6, WHITE, OCHRE) for e in (0, 1)]; c.mirrored(); hi = .175 if len(name) < 9 else .160; c.write(name, c.w/2 + .005, .122 - .005, hi, '151a4a', .040); c.write(name, c.w/2, .122, hi, 'f1efe6', .025); c.border(.022, OCHRE)
+        c = new(f'name{i}', BLUE, seed=i); c.scrolls(lambda x, y: .04 < x < .60 and .04 < y < c.high - .04, (.040, .075), .0140, TURQ, (OCHRE, TURQ, GREEN), (WHITE, TURQ), (OCHRE, WHITE), seed=30, second=OCHRE); [c.disc((.10 + 0*e, .11 + .20*e), .062, '2f8a5c') for e in (0, 1)]; [c.flower((.10, .11 + .20*e), .04, 6, WHITE, OCHRE) for e in (0, 1)]; c.mirrored(); hi = .175 if len(name) < 9 else .160; c.write(name, c.w/2 + .005, .122 - .005, hi, '0f2246', .040); c.write(name, c.w/2, .122, hi, 'f1efe6', .025); c.border(.022, OCHRE)
     n = atlas.SIZE; col, H, on = np.ones((n, n, 3))*hexa(NIGHT), np.zeros((n, n)), np.zeros((n, n), bool)
     for k, c in D.items():
         (x, y, w, h), _ = atlas.PLACES[k]; j = np.clip((np.arange(h) + .5)*c.ny/h, 0, c.ny - 1).astype(int); i = np.clip((np.arange(w) + .5)*c.nx/w, 0, c.nx - 1).astype(int); col[y:y + h, x:x + w] = c.rgb[j][:, i]; H[y:y + h, x:x + w] = c.h[j][:, i]; on[y:y + h, x:x + w] = True

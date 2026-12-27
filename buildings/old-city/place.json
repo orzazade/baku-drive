@@ -1,0 +1,377 @@
+{
+ "models": [
+  {
+   "name": "MaidenTower",
+   "folder": "maiden-tower",
+   "lat": 40.366146,
+   "lon": 49.837214,
+   "turn": 16.7,
+   "z": -17.7,
+   "over_street": -0.16,
+   "replaces": [
+    "w299418016"
+   ]
+  },
+  {
+   "name": "Caravanserai",
+   "folder": "caravanserai",
+   "lat": 40.3669057,
+   "lon": 49.8373335,
+   "turn": 90.0,
+   "over_street": 0.0,
+   "replaces": [
+    "w299450010"
+   ]
+  },
+  {
+   "name": "OldBazaar",
+   "folder": "old-bazaar",
+   "lat": 40.3663257,
+   "lon": 49.8367306,
+   "turn": 0.0,
+   "z": -17.7,
+   "holes": [
+    [
+     [
+      40.3662311,
+      49.8364068
+     ],
+     [
+      40.3662095,
+      49.8364163
+     ],
+     [
+      40.3661573,
+      49.8366694
+     ],
+     [
+      40.3661348,
+      49.8366882
+     ],
+     [
+      40.3660889,
+      49.8368013
+     ],
+     [
+      40.3661096,
+      49.8368484
+     ],
+     [
+      40.3661996,
+      49.836919
+     ],
+     [
+      40.366151,
+      49.8370415
+     ],
+     [
+      40.3662897,
+      49.8370532
+     ],
+     [
+      40.3663671,
+      49.8370073
+     ],
+     [
+      40.3663941,
+      49.836912
+     ],
+     [
+      40.3663455,
+      49.8368378
+     ],
+     [
+      40.366486,
+      49.83674
+     ],
+     [
+      40.366414,
+      49.8365611
+     ],
+     [
+      40.3663599,
+      49.8365152
+     ],
+     [
+      40.3663095,
+      49.8364151
+     ]
+    ]
+   ],
+   "replaces": [
+    "w1416581099"
+   ],
+   "over_street": -2.63
+  },
+  {
+   "name": "CornerHouse",
+   "folder": "tower-square",
+   "lat": 40.3661276,
+   "lon": 49.8365187,
+   "turn": 0.0,
+   "z": -17.7,
+   "replaces": [
+    "w822846455"
+   ],
+   "over_street": -2.6
+  },
+  {
+   "name": "GasimbeyInn",
+   "folder": "tower-square",
+   "lat": 40.3656413,
+   "lon": 49.8367306,
+   "turn": 0.0,
+   "z": -17.7,
+   "replaces": [
+    "w299418022"
+   ],
+   "over_street": -0.09
+  },
+  {
+   "name": "MadrasaMosque",
+   "folder": "tower-square",
+   "lat": 40.3659024,
+   "lon": 49.8364834,
+   "turn": 0.0,
+   "z": -17.7,
+   "replaces": [
+    "w299418021"
+   ],
+   "over_street": -1.84
+  },
+  {
+   "name": "TowerGarages",
+   "folder": "tower-square",
+   "lat": 40.3658034,
+   "lon": 49.837284,
+   "turn": 0.0,
+   "z": -17.7,
+   "replaces": [
+    "w447360329"
+   ],
+   "over_street": 1.16
+  },
+  {
+   "name": "CourtRow",
+   "folder": "tower-square",
+   "lat": 40.3665328,
+   "lon": 49.8365187,
+   "turn": 0.0,
+   "z": -17.7,
+   "replaces": [
+    "w505549056",
+    "w1416581100",
+    "w624702751",
+    "w335253152",
+    "w1416581102",
+    "w1416581098",
+    "w1416581095"
+   ],
+   "over_street": -4.52
+  },
+  {
+   "name": "HajinskiHouse",
+   "folder": "tower-square",
+   "lat": 40.3663077,
+   "lon": 49.8378139,
+   "turn": 0.0,
+   "z": -17.7,
+   "replaces": [
+    "w152191374"
+   ],
+   "over_street": -0.2
+  },
+  {
+   "name": "TowerGarden",
+   "folder": "tower-square",
+   "lat": 40.3659475,
+   "lon": 49.8372016,
+   "turn": 0.0,
+   "z": -17.7,
+   "replaces": [],
+   "over_street": 0.68
+  },
+  {
+   "name": "BukharaInn",
+   "folder": "old-stones",
+   "lat": 40.3668309,
+   "lon": 49.8371521,
+   "turn": 0.0,
+   "over_street": 0.0,
+   "holes": [
+    [
+     [
+      40.3667679,
+      49.8368931
+     ],
+     [
+      40.3666499,
+      49.8369944
+     ],
+     [
+      40.3667238,
+      49.8371427
+     ],
+     [
+      40.3668417,
+      49.8370403
+     ]
+    ]
+   ],
+   "replaces": [
+    "r3980140"
+   ]
+  },
+  {
+   "name": "SmallInn",
+   "folder": "old-stones",
+   "lat": 40.3651433,
+   "lon": 49.8357063,
+   "turn": 0.0,
+   "over_street": 0.0,
+   "replaces": [
+    "w1411050897"
+   ]
+  },
+  {
+   "name": "MurtuzaMosque",
+   "folder": "old-stones",
+   "lat": 40.3646583,
+   "lon": 49.8352777,
+   "turn": 0.0,
+   "over_street": 0.18,
+   "replaces": [
+    "w299418023"
+   ]
+  },
+  {
+   "name": "KhidirMosque",
+   "folder": "old-stones",
+   "lat": 40.3648668,
+   "lon": 49.8341897,
+   "turn": 0.0,
+   "over_street": 0.0,
+   "replaces": [
+    "w1325630834"
+   ]
+  },
+  {
+   "name": "KhansPalace",
+   "folder": "old-stones",
+   "lat": 40.3679301,
+   "lon": 49.8366695,
+   "turn": 0.0,
+   "over_street": 0.0,
+   "replaces": [
+    "w809349515"
+   ]
+  },
+  {
+   "name": "KhansHouse",
+   "folder": "old-stones",
+   "lat": 40.36842,
+   "lon": 49.8365263,
+   "turn": 0.0,
+   "over_street": 0.0,
+   "replaces": [
+    "w809349516"
+   ]
+  },
+  {
+   "name": "GasimbeyBath",
+   "folder": "old-stones",
+   "lat": 40.3638321,
+   "lon": 49.8342545,
+   "turn": 0.0,
+   "over_street": 0.0,
+   "replaces": [
+    "w809349518"
+   ]
+  },
+  {
+   "name": "UndergroundBath",
+   "folder": "old-stones",
+   "lat": 40.3686131,
+   "lon": 49.8370085,
+   "turn": 0.0,
+   "over_street": 0.0,
+   "replaces": [
+    "w694786373"
+   ]
+  }
+ ],
+ "clear": [
+  {
+   "what": [
+    "outline"
+   ],
+   "lat": 40.3654792,
+   "lon": 49.837178,
+   "radius": 5.0,
+   "replaces": [
+    "w152191309"
+   ],
+   "why": "way w152191309 of the free map: two photographs of the garages with the tower behind them were taken from inside this outline, over a lawn with a round flower bed, so the house was gone then. Likely what stands as a white house in the garden"
+  },
+  {
+   "what": [
+    "guessed house",
+    "shop"
+   ],
+   "lat": 40.3660375,
+   "lon": 49.8369661,
+   "radius": 48.0,
+   "why": "everything real on the square is one of the models above; the lone carpet shop before the tower is not in any photograph"
+  },
+  {
+   "what": [
+    "guessed house",
+    "shop"
+   ],
+   "lat": 40.3658394,
+   "lon": 49.8374371,
+   "radius": 40.0,
+   "why": "garden, garages and lawn: no house stands there"
+  },
+  {
+   "what": [
+    "tree",
+    "hedge"
+   ],
+   "lat": 40.3659655,
+   "lon": 49.8368248,
+   "radius": 24.0,
+   "why": "the square is paved; no tree on it"
+  },
+  {
+   "what": [
+    "tree",
+    "hedge"
+   ],
+   "lat": 40.3659835,
+   "lon": 49.8373193,
+   "radius": 36.0,
+   "why": "garden: only the trees of maiden-tower/ground.json"
+  },
+  {
+   "what": [
+    "tree",
+    "hedge"
+   ],
+   "lat": 40.3664518,
+   "lon": 49.8372487,
+   "radius": 34.0,
+   "why": "small park and lanes north of the tower: only the trees of maiden-tower/ground.json, no hedges"
+  },
+  {
+   "what": [
+    "tree",
+    "hedge"
+   ],
+   "lat": 40.3662897,
+   "lon": 49.8367071,
+   "radius": 26.0,
+   "why": "the sunken court, the bath and the ruins"
+  }
+ ]
+}

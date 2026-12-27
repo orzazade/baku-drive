@@ -1,4 +1,4 @@
-"""The pole of 2024 with its head, the marble foot with gold reliefs, the flag, the light masts."""
+"""The pole of 2024 with its head, the marble foot with gold reliefs, the ropes of the flag, the light masts."""
 import bpy
 import numpy as np
 from math import cos, sin, pi, tau, radians, hypot
@@ -139,22 +139,10 @@ def plinth():
     for k in range(17): x, h = -6.8 + .85*k, 1.1 + .1*((k*5 + k//3) % 8); relief([(x + .16*cos(b), h + .10*sin(b)) for b in tau*np.arange(10)/10], f, -.02, .09); bar([(x + .14, h), (x + .14, h + .62)], f, .035, .055)
 
 
-# --- the flag --------------------------------------------------------------------------------------------------------------------------------------
-def flag(nu=220, nv=96):
-    """80 x 40 m of cloth in a light wind: it sinks away from the pole and swings in soft folds that grow towards the free end. A closed sheet, 6 cm thick, a mesh of its own."""
-    s, t = np.linspace(0, S.FLY, nu + 1), np.linspace(0, 1, nv + 1); s_, t_ = np.meshgrid(s, t); f = s_/S.FLY; low = 1 - t_                       # t: 0 at the lower edge, 1 at the upper
-    swing = (.14 + .62*f**.7)*np.sin(tau*(s_/25. - .10 + .42*low*f + .10*np.sin(2.2*low))) + .34*f**.8*np.sin(tau*(s_/11.3 + .9*low + .12*np.sin(5*low))) + .15*np.sin(tau*(s_/5.1 + 1.7*low + .3))*np.clip(f*3, 0, 1)
-    sink = .30 + .34*np.sin(np.pi*np.clip(f*1.05, 0, 1))*(.65 + .35*t_) + .10*np.sin(tau*(f*1.6 + .3*low)) + .07*np.sin(tau*(s_/9. - 1.3*low))*np.clip(f*2, 0, 1)
-    ds = S.FLY/nu; d = np.stack([np.cos(swing)*np.cos(sink), np.sin(swing)*np.cos(sink), -np.sin(sink)], 2)*ds; d = (d + np.roll(d, 1, 1))/2; d[:, 0] = 0; X = np.cumsum(d, 1)
-    # the upper edge hangs in a bow between its ropes; the cloth is a little narrower far out, where it folds over itself
-    X[..., 2] += S.HOIST*(t_ - 1)*(1 - .16*f**1.5) + .0; X[..., 0] += .9*low*np.sin(np.pi*low)*.8*(1 - f); X[..., 1] += 1.1*np.sin(np.pi*low)*f*np.sin(tau*f*1.3) 
-    turn = lambda: unit(np.cross(np.gradient(X, axis=1), np.gradient(X, axis=0))); y_ = S.HOIST*t_; crease = lambda step, salt, k: glb.noise3(np.stack([s_*.8 + y_*k, y_ - s_*k*.8, 0*s_], 2).reshape(-1, 3), step, salt).reshape(s_.shape) - .5
-    X = X + turn()*((2.3*crease(6.5, 31, .5) + 1.25*crease(3.1, 32, -.3) + .5*crease(1.6, 33, .7))*np.clip(f*9, 0, 1))[..., None]; g = turn()                        # small creases all over
-    a = radians(S.WIND); R = np.array([[cos(a), -sin(a), 0], [sin(a), cos(a), 0], [0, 0, 1]]); h = S.FLAG_TOP; o = np.array([X0, Y0, S.PLINTH + h]) + R@np.array([thick(h - 20.) + .55, 0, 0]); W = X@R.T + o; g = g@R.T; m = (nu + 1)*(nv + 1); F = mason.grid_faces(nu + 1, nv + 1); UV = np.stack([f, t_], 2).reshape(-1, 2); A, B = (W + g*.03).reshape(-1, 3), (W - g*.03).reshape(-1, 3); G = g.reshape(-1, 3)
-    k = np.cross(A[F[:, 1]] - A[F[:, 0]], A[F[:, 2]] - A[F[:, 0]]); flip = (k*G[F[:, 0]]).sum(1) < 0; F[flip] = F[flip][:, ::-1]; lay('Flag', A, G, F, UV, (1., 1., 1.)); lay('Flag', B, -G, F[:, ::-1], UV, (1., 1., 1.)); I = np.arange(m).reshape(nv + 1, nu + 1); rim = np.concatenate([I[0, :-1], I[:-1, -1], I[-1, :0:-1], I[:0:-1, 0]]); j = np.roll(rim, -1); Q = np.stack([A[rim], A[j], B[j], B[rim]], 1); n = np.cross(Q[:, 1] - Q[:, 0], Q[:, 3] - Q[:, 0]); mid = W.reshape(-1, 3)
-    inner = np.concatenate([I[1, :-1], I[:-1, -2], I[-2, :0:-1], I[:0:-1, 1]]); s = (n*(mid[rim] - mid[inner])).sum(1) < 0; Q[s] = Q[s][:, ::-1]; n[s] *= -1; lay('Flag', Q.reshape(-1, 3), np.repeat(unit(n), 4, 0), quads(len(Q)), np.repeat(UV[rim], 4, 0), (1., 1., 1.))
-    # the ropes on the pole that hold it: they belong to the pole
-    e = R@np.array([1., 0, 0]); up = o + UP*2.2; dn = o - UP*(S.HOIST + 2.4)
+# --- what holds the flag --------------------------------------------------------------------------------------------------------------------------------------
+def ropes():
+    """What holds the flag on the pole. The cloth itself is a flat sheet that the game moves: sheet.py."""
+    a = radians(S.WIND); R = np.array([[cos(a), -sin(a), 0], [sin(a), cos(a), 0], [0, 0, 1]]); h = S.FLAG_TOP; e = R@np.array([1., 0, 0])
     for z in np.linspace(0, S.HOIST, 9): H = S.FLAG_TOP - z; r = thick(H); p = np.array([X0, Y0, S.PLINTH + H]); turned([(r + .02, p[2] - .06), (r + .10, p[2] - .06), (r + .10, p[2] + .06), (r + .02, p[2] + .06), (r + .02, p[2] - .06)], 'Steel', STEEL, 32); rod(p + e*(r + .05), p + e*(thick(h - 20.) + .60), .05, 'Steel', STEEL)
 
 
@@ -172,4 +160,4 @@ def sails():
             for j in range(k): p = bow(f) + e*(j - (k - 1)/2)*.60 + o*.16 + UP*.28; strip([p - UP*.2, p + UP*.2], [e]*2, [o]*2, ((-w, w), (-.16, .12)), mat='Steel', tone=DARK); strip([p - UP*.15, p + UP*.15], [e]*2, [o]*2, ((-w*.8, w*.8), (.10, .14)), mat='Light', tone=(.8, .8, .76))
 
 
-def build(): pole(); plinth(); flag(); sails()
+def build(): pole(); plinth(); ropes(); sails()

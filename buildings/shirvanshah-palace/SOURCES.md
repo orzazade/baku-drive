@@ -3,7 +3,7 @@
 | What | From | Licence |
 | --- | --- | --- |
 | `ashlar_*`, `pave_*`, `carved_*`, `script_*`, `wood_*` | computed in `textures.py`, nothing from outside | our own |
-| Outlines of the houses and walls | OpenStreetMap, ways named in `README.md` | ODbL, © OpenStreetMap contributors |
+| Outlines of the houses and walls, and of the areas in `ground.json` | OpenStreetMap, ways named in `README.md` | ODbL, © OpenStreetMap contributors |
 | Sky in the test pictures (not in the repo) | Poly Haven, kloofendal_48d_partly_cloudy_puresky: https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | CC0 |
 
 Photographs, a plan and a section were only looked at and measured, never used as a picture. They are on Wikimedia Commons, in the category

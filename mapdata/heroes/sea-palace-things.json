@@ -1,0 +1,14 @@
+{
+"areas": [
+{"kind": "plaza", "name": "court between the garden wall and the palace", "paving": "slab", "rgb": [158, 154, 146], "outline": [[40.3420144, 49.840682], [40.3422483, 49.8415042], [40.3423133, 49.8414726], [40.3420794, 49.8406504]]},
+{"kind": "plaza", "name": "pavement before the garden wall", "paving": "slab", "rgb": [158, 154, 146], "outline": [[40.3419732, 49.8406757], [40.3422162, 49.8415299], [40.3422432, 49.8415167], [40.3420002, 49.8406626]]}],
+"trees": [
+{"kind": "cone", "lat": 40.3420012, "lon": 49.8407199},
+{"kind": "cone", "lat": 40.3420263, "lon": 49.8408082},
+{"kind": "cone", "lat": 40.3420514, "lon": 49.8408965},
+{"kind": "cone", "lat": 40.3420765, "lon": 49.8409847},
+{"kind": "cone", "lat": 40.3421393, "lon": 49.8412055},
+{"kind": "cone", "lat": 40.3421644, "lon": 49.8412938},
+{"kind": "cone", "lat": 40.3421895, "lon": 49.841382},
+{"kind": "cone", "lat": 40.3422146, "lon": 49.8414703}],
+"model": "SeaPalace"}

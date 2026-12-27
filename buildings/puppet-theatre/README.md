@@ -3,13 +3,13 @@
 Built in 1910 as the cinema Phenomenon, later rebuilt as the puppet theatre. The model shows the house as photographed in October 2014, after its repair:
 pale yellow walls, white ornament, a foot of yellow stone.
 
-Laid from code. `hall.py` is the building, `ornament.py` its carved parts, `view.py` holds the eyes for the test pictures, `check.py` its numbers for the
+Laid from code. `hall.py` is the building, `ornament.py` its carved parts, `yard.py` the fence and the green, `view.py` holds the eyes for the test pictures, `check.py` its numbers for the
 proof. Walls, balustrade and scale roofs come from `kit/painted.py`, the clay for the carved parts from `kit/baroque.py`. Sources: `SOURCES.md`.
 
 | | |
 | --- | --- |
-| House | 722,331 triangles, 6 materials, 8 pictures up to 2048 px (all from other folders), 31.4 MB |
-| Hull for cars (`PuppetTheatreHit.glb`) | 156 triangles, closed, thinnest part 1.40 m |
+| House, fence and hedges | 786,069 triangles, 34.8 MB |
+| Hull for cars (`PuppetTheatreHit.glb`) | 168 triangles, closed, thinnest part 0.56 m (the fence) |
 | Build on a Linux laptop | About 60 s on the processor; two builds gave the same file |
 
 ```
@@ -19,6 +19,23 @@ nice blender -b --factory-startup -P view.py -- /tmp/pt/PuppetTheatre.glb /tmp/p
 ```
 
 `gpu=OPTIX`, `quick`, `keep=1` and `fine=2` are for trials.
+
+## Round 2, 27 December 2026
+
+Laid beside "Kukla Teatrı, Bakı" (9 May 2013), taken from the far side of the avenue. The five largest differences, worst first, all worked off:
+
+1. The windows were milky. Now dark rooms behind wooden frames, a few with curtains or a blind (`textures.py`; photograph 31 32 30).
+2. The walls were almost white. Now cream yellow.
+3. Nothing stood before the house. Now the iron fence with rings along the kerb, clipped hedges behind it, round bushes and hip-high lamps at the wall (`yard.py`).
+4. The foot was a greenish patchwork with deep joints. Now flat, warm yellow stone with fine joints and almost one tone.
+5. The two plaques were gold and the blocks under the cornice heavy. Now dark plaques and slimmer blocks.
+
+**More room: the fence and hedges reach out to y -33.24, from x -27.1 to 30.1** (the house itself ends at y -22.77 as before). By the street map the kerb lies at about
+y -34, so the fence stands on the pavement about 0.7 m behind it. The hull has the fence as a wall 1 m high; without it (`yard=yard.build` in `hall.py`, one box in `hull()`) the old outline is back.
+Place, turn, zero and height over the street are the same.
+
+`ground.json` (written by `ground.py`) has the pale paving, the lawns and 25 trees. Lawns and ways are from the street map; the single trees are placed after photographs, to about 4 m.
+The tall lamps with globes and the round advertising column are left to the map.
 
 ## How the sizes were found
 
@@ -55,6 +72,8 @@ draws one straight line at y -19.45.
 
 ## What still differs from the photographs
 
+- The kind of tree behind the house is a guess where the photographs show only a dark crown; the bushes at the right are thinner than the real hedge.
+- The hipped roof shows less over the balustrade than in the photograph of 2013.
 - The carved parts are simpler than the plaster ones; the lions share one face.
 - The flat lamps on the foot of the pilasters do not shine.
 - The ground is flat. In reality it rises about 35 cm from the front right corner to the back right corner; the foot goes down to -3 m, so the land may rise.
@@ -63,12 +82,8 @@ draws one straight line at y -19.45.
 
 `check.py` ends with 0 on the finished build. A copy built on purpose without slabs, balustrade and steps (`build.py -- walls plinth roofs`) fails: wrong outer lines, open edges, no balusters.
 
-## What the map needs within 60 m
+## What the map needs
 
-- Round the house: a strip of lawn about 2 m wide with a low kerb, cut by the steps at the front (x -3 to 8, out to y -22.8) and at the right side (y -10.3 to 0, out to x 16.5).
-- Free room: nothing above 1 m within 6 m of the front, so the ornament can be seen.
-- Before the front and on the right side: pale grey-beige block paving. Clipped round and square bushes stand on it, with black bollard lamps about 0.9 m high.
-- Along the kerb at the front: a black iron fence with a pattern of rings, and planters. Behind it the avenue with several lanes.
-- Tall black and gold street lamps with two globes; a round advertising column (leave it without words).
-- Trees at the left, at the back right corner and behind the house; hedges and larger bushes at the front right.
+- `ground.json`: paving, lawns, trees. The fence, hedges, bushes and low lamps are in the model: do not put them there twice.
+- Tall black and gold street lamps with two globes along the kerb; a round advertising column at the front left (without words).
 - Ground level: 0 at the front, 0.2 at the front right corner, 0.55 at the back right.

@@ -23,12 +23,14 @@ float FBakuCarVoice::FLoop::Next(float Pace)
 
 void FBakuCarVoice::Fill(TArray<int16>& Out, int32 Count, float Rpm, float Load, float Skid, float Speed)
 {
-	// The note each recording has by itself, in Hz (measured). The first is a V8 that stands, the others are for driving.
-	static const float Note[6] = { 63.0f, 60.0f, 64.5f, 69.8f, 72.9f, 76.2f };
+	// Turns a minute of each recording: a car that stands, then one that drives at a steady speed (`tools/car-sounds.zsh`). Long pieces of real driving, not one of them is
+	// played much faster or slower than it was, and nothing is bent to make it louder: that was what made the engine sound like a toy.
+	static const float Turned[] = { 948.0f, 1570.0f, 1988.0f, 2506.0f, 2990.0f, 3433.0f, 3897.0f, 4887.0f, 6010.0f };
+	static_assert(UE_ARRAY_COUNT(Turned) == Steps);
 	if (!bRead)
 	{
 		bRead = true;
-		for (int32 k = 0; k < 6; k++) { Engines[k].Sound = BakuSounds::Raw(TEXT("engine"), k); }
+		for (int32 k = 0; k < Steps; k++) { Engines[k].Sound = BakuSounds::Raw(TEXT("motor"), k); }
 		for (int32 k = 0; k < 2; k++) { Tyres[k].Sound = BakuSounds::Raw(TEXT("skid"), k); }
 	}
 	Out.SetNumUninitialized(Count);
@@ -36,22 +38,16 @@ void FBakuCarVoice::Fill(TArray<int16>& Out, int32 Count, float Rpm, float Load,
 	for (int32 i = 0; i < Count; i++)
 	{
 		RpmNow += (Rpm - RpmNow) * Soft; LoadNow += (Load - LoadNow) * Soft; SkidNow += (Skid - SkidNow) * Soft * 0.8f; SpeedNow += (Speed - SpeedNow) * Soft;
-		const float Noise = Dice.FRandRange(-1.0f, 1.0f), Turns = FMath::Clamp((RpmNow - 900.0f) / 6100.0f, 0.0f, 1.0f);
-		// The two recordings nearest to this speed of the engine, both on the same note. All six go on turning, so that none jumps when its turn comes.
-		const float Want = 63.0f * FMath::Pow(FMath::Max(RpmNow, 500.0f) / 950.0f, 0.72f), Place = Turns < 0.067f ? Turns / 0.067f : 1.0f + (Turns - 0.067f) / 0.933f * 4.0f;
-		float Engine = 0.0f;
-		for (int32 k = 0; k < 6; k++)
-		{
-			const float Bit = Engines[k].Next(Want / Note[k]), Near = 1.0f - FMath::Abs(Place - k);
-			if (Near > 0.0f) { Engine += Bit * FMath::Sqrt(Near); }
-		}
-		// The lowest rumble goes, no laptop can play it and it eats the loudness of the rest. What lies above 380 Hz comes forward: that is the bark.
-		Deep += (Engine - Deep) * 0.013f; Engine -= Deep;
-		Low += (Engine - Low) * 0.05f; Engine = 0.25f * Low + 9.0f * (Engine - Low);
-		Engine = FMath::Tanh(Engine * (1.2f + 0.8f * LoadNow) + 0.25f) - 0.245f;
-		// Foot off, it sounds as if behind a door.
-		Dark += (Engine - Dark) * (0.2f + 0.4f * LoadNow);
-		Engine = Dark * (0.20f + 0.26f * LoadNow + 0.08f * Turns);
+		const float Noise = Dice.FRandRange(-1.0f, 1.0f), Turns = FMath::Clamp((RpmNow - 900.0f) / 6500.0f, 0.0f, 1.0f);
+		// The engine of the game turns up to 7,000, the recorded one to 6,000. The two recordings on both sides of this speed, each played at just this speed.
+		const float Want = 948.0f + Turns * 5400.0f;
+		int32 k = 0;
+		while (k < Steps - 2 && Want > Turned[k + 1]) { k++; }
+		const float Way = FMath::Clamp(FMath::Loge(Want / Turned[k]) / FMath::Loge(Turned[k + 1] / Turned[k]), 0.0f, 1.0f);
+		float Engine = Engines[k].Next(Want / Turned[k]) * FMath::Sqrt(1.0f - Way) + Engines[k + 1].Next(Want / Turned[k + 1]) * FMath::Sqrt(Way);
+		// Foot off, it sounds as if behind a door, and softer. The faster it turns, the louder it is.
+		Dark += (Engine - Dark) * (0.11f + 0.75f * LoadNow);
+		Engine = Dark * (0.55f + 0.75f * LoadNow) * (0.75f + 0.75f * Turns);
 
 		const float Pace = 0.88f + 0.006f * FMath::Min(SpeedNow, 40.0f);
 		const float Squeal = Tyres[0].Next(Pace) * (1.0f - 0.6f * SkidNow) + Tyres[1].Next(Pace * 0.97f) * SkidNow;
@@ -89,7 +85,7 @@ void UBakuCarSound::BeginPlay()
 	Wave = NewObject<USoundWaveProcedural>(this);
 	Wave->SetSampleRate(FBakuCarVoice::Rate);
 	Wave->NumChannels = 1; Wave->Duration = INDEFINITELY_LOOPING_DURATION; Wave->SoundGroup = SOUNDGROUP_Default; Wave->bLooping = false;
-	Player = UGameplayStatics::SpawnSound2D(this, Wave, 0.8f);
+	BakuSounds::Keep(this, Wave, Player);
 }
 
 void UBakuCarSound::EndPlay(const EEndPlayReason::Type Reason)
@@ -102,6 +98,7 @@ void UBakuCarSound::TickComponent(float Delta, ELevelTick TickType, FActorCompon
 {
 	Super::TickComponent(Delta, TickType, Tick);
 	if (!Wave) { return; }
+	if (BakuSounds::Keep(this, Wave, Player)) { bOn = true; }
 	const ABakuDrivePawn* Car = CastChecked<ABakuDrivePawn>(GetOwner());
 	const UChaosWheeledVehicleMovementComponent* Drive = Car->GetChaosVehicleMovement();
 	const UBakuDriving* Hands = Car->GetDriving();
@@ -110,6 +107,8 @@ void UBakuCarSound::TickComponent(float Delta, ELevelTick TickType, FActorCompon
 	const float Skid = FMath::Max(Across, Hands->Drifting * 0.5f) * FMath::Clamp(Speed / 9.0f, 0.0f, 1.0f);
 	// Always a tenth of a second ahead, or two pictures when they come slowly.
 	const int32 Ahead = int32(FMath::Clamp(Delta * 2.5f, 0.09f, 0.25f) * FBakuCarVoice::Rate), Have = Wave->GetAvailableAudioByteCount() / sizeof(int16);
+	// The engine is off while nobody sits in it. Not down to nothing: Unreal takes that for the end of the sound and stops it for good.
+	if (const bool bRuns = Car->IsDriven(); Player && bRuns != bOn) { bOn = bRuns; Player->AdjustVolume(bRuns ? 0.35f : 0.5f, bRuns ? 1.0f : 0.001f); }
 	if (Have >= Ahead) { return; }
 	TArray<int16> Bit;
 	Voice.Fill(Bit, Ahead - Have, FMath::Clamp(Drive->GetEngineRotationSpeed(), 900.0f, 7400.0f), Hands->GasPressed(), Skid, Speed);

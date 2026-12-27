@@ -5,7 +5,7 @@ from painted import scales
 
 XT, YT = -.15, 6.12                                          # the middle of the tower
 RA = 2.84                                                    # half its width at the rail
-GREY = lin('b4bab0')
+GREY = lin('d3cebf')
 KW = dict(mat='HeroPaint')
 
 def ring8(o, z=None, turn=0.):

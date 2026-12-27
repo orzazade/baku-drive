@@ -12,7 +12,7 @@ W, H = 256, 512; MIRROR = np.array([.150, .245, .250]); col = np.zeros((4*H, 8*W
 for k in range(32):
     r = np.random.default_rng(700 + k); room = np.array([.010, .024, .024]); rough = np.full((H, W), .03 + .012*r.random())
     if k >= 28: D = np.broadcast_to(np.array([.150, .270, .260])*r.uniform(.85, 1.1), (H, W, 3)).copy(); M = MIRROR*[1.75, 1.55, 1.5]          # pale
-    elif k >= 24: D = np.broadcast_to(np.array([.016, .085, .085])*r.uniform(.8, 1.2), (H, W, 3)).copy(); M = MIRROR*[.62, .95, .95]          # deep sea green
+    elif k >= 24: D = np.broadcast_to(np.array([.012, .100, .078])*r.uniform(.8, 1.2), (H, W, 3)).copy(); M = MIRROR*[.55, .98, .86]          # deep sea green
     else:
         D = np.ones((H, W, 3))*room*(1 + 1.6*np.exp(-((v - .06)/.05)**2)[..., None]); lamp = k % 3 != 0          # a shop: shelves, things, rows of lamps
         for _ in range(r.integers(1, 4)): x, w, h = r.uniform(0, .8), r.uniform(.08, .3), r.uniform(.2, .6); D = np.where(((u > x) & (u < x + w) & (v < h))[..., None], room*r.uniform(1.5, 4.)*r.uniform(.7, 1.3, 3), D)
@@ -24,4 +24,4 @@ save('pane_color', enc(np.clip(col, 0, 1)), 90); save('pane_orm', mr, 90)
 # White stone slabs 1.2 x .6 m, dry laid. One picture covers 2.4 m.
 n = 1024; v, u = np.mgrid[:n, :n]/n; r = np.random.default_rng(9); row = np.floor(v*4).astype(int); x = (u*2) % 2; c = np.floor(x).astype(int); fx, fy = x % 1, v*4 % 1; one = r.normal(size=(4, 2))[row, c]
 joint = (np.minimum(fx, 1 - fx)*1.2 < .005) | (np.minimum(fy, 1 - fy)*.6 < .005); grain, cloud = band(n, 150, 420, 34), band(n, 2, 10, 35)
-save('stone_color', enc(np.clip((.88 + .022*one + .022*grain + .030*cloud)*(1 - .42*joint), 0, 1)), 90); save('stone_normal', normal(.04*grain - 1.*joint, .5), 88); save('stone_orm', orm(1 - .4*joint, np.clip(.60 + .04*grain + .05*cloud, 0, 1)), 86)
+save('stone_color', enc(np.clip((.88 + .018*one + .010*grain + .008*cloud)*(1 - .48*joint), 0, 1)), 90); save('stone_normal', normal(.04*grain - 1.*joint, .5), 88); save('stone_orm', orm(1 - .4*joint, np.clip(.60 + .04*grain + .05*cloud, 0, 1)), 86)

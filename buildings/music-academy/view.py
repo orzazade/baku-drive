@@ -1,7 +1,7 @@
 """Pictures from the spots where the photographers stood, found by the solver (front, slant, corner, porch), and a few of our own.
 nice blender -b -t 5 --factory-startup -P view.py -- <glb> <out folder> <view ...> sky=<some .hdr> [scale=.5] [samples=48]"""
 import sys, os
-here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(here), 'kit'))
+here = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(os.path.dirname(here), 'kit'), here]
 import view
 from view import eye
 GAME, DULL = ((-.62, -.78, 33.), 5.2, (1, .97, .93), -.75), ((.2, -.9, 60.), .9, (1, .99, .97), -.25)
@@ -24,7 +24,12 @@ def ground(plain):
     """Street, paving and the beds before the wings."""
     import bpy
     def plane(name, col, x0, x1, y0, y1, z, rough=.85): bpy.ops.mesh.primitive_plane_add(size=1, location=((x0 + x1)/2, (y0 + y1)/2, z)); o = bpy.context.object; o.scale = (x1 - x0, y1 - y0, 1); o.data.materials.append(plain(name, col, rough))
-    plane('road', (.075, .077, .085), -900, 900, -900, 900, -.80); plane('paving', (.36, .335, .31), -34, 38, -57, -22, -.012); plane('pavement', (.24, .23, .21), -46, 48, -59, 40, -.02); plane('bed', (.06, .075, .03), -34, -18, -31, -22, .9); plane('bed2', (.06, .075, .03), 20, 36, -31, -22, .9)
+    plane('road', (.075, .077, .085), -900, 900, -900, 900, -.80); plane('pavement', (.36, .335, .31), -46, 48, -59, -46.1, -.70)
+    for a, b, c, d in ((-46, -14.9, -46.1, 40), (16.9, 48, -46.1, 40), (-14.9, 16.9, -30.9, 40)): plane('side', (.36, .335, .31), a, b, c, d, -.012)
+    import plan          # firs and planes of ground.json as plain cones and balls
+    for k, x, y in plan.TREES:
+        h = 9. if k == 'cone' else 8.; f = bpy.ops.mesh.primitive_cone_add if k == 'cone' else bpy.ops.mesh.primitive_uv_sphere_add
+        f(**(dict(vertices=14, radius1=1.7, depth=h, location=(x, y, h/2 + .4)) if k == 'cone' else dict(radius=3.4, location=(x, y, 7.5)))); bpy.context.object.data.materials.append(plain('tree', (.022, .036, .018) if k == 'cone' else (.06, .10, .025), .9))
 
 
 if __name__ == '__main__': view.main(V, ground)

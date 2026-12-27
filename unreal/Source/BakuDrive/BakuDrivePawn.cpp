@@ -1,12 +1,18 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "BakuDrivePawn.h"
+#include "BakuArcade.h"
+#include "BakuEpicDrive.h"
+#include "BakuAir.h"
+#include "BakuNight.h"
 #include "BakuPhotographer.h"
 #include "EngineUtils.h"
 #include "BakuRobotDriver.h"
+#include "BakuSeat.h"
 #include "BakuRamTester.h"
 #include "BakuHandlingTester.h"
 #include "BakuCrash.h"
+#include "BakuFilm.h"
 #include "BakuHelp.h"
 #include "BakuCarSound.h"
 #include "BakuBits.h"
@@ -17,6 +23,8 @@
 #include "BakuTraffic.h"
 #include "BakuTrafficSound.h"
 #include "BakuTrafficTester.h"
+#include "BakuKeepTester.h"
+#include "BakuParkTester.h"
 #include "BakuTyres.h"
 #include "BakuChase.h"
 #include "BakuMap.h"
@@ -32,12 +40,20 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
+#include "BakuShade.h"
+#include "BakuTunnels.h"
+#include "BakuBody.h"
+#include "BakuPeople.h"
+#include "BakuPeopleTester.h"
+#include "BakuSounds.h"
+#include "BakuWalker.h"
+#include "BakuWalkTester.h"
 #include "BakuDrive.h"
 #include "TimerManager.h"
 
 #define LOCTEXT_NAMESPACE "VehiclePawn"
 
-ABakuDrivePawn::ABakuDrivePawn()
+ABakuDrivePawn::ABakuDrivePawn(const FObjectInitializer& Made) : Super(Made.SetDefaultSubobjectClass<UBakuWheels>(AWheeledVehiclePawn::VehicleMovementComponentName))
 {
 	// A lamp or wall at the start must not leave the player without a car.
 	SpawnCollisionHandlingMethod = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
@@ -87,6 +103,8 @@ ABakuDrivePawn::ABakuDrivePawn()
 	Bits = CreateDefaultSubobject<UBakuBits>(TEXT("Bits"));
 	Diary = CreateDefaultSubobject<UBakuDiary>(TEXT("Diary"));
 	Map = CreateDefaultSubobject<UBakuMap>(TEXT("Map"));
+	CreateDefaultSubobject<UBakuTunnels>(TEXT("Tunnels"));
+	CreateDefaultSubobject<UBakuShade>(TEXT("Shade"))->SetupAttachment(GetMesh());
 	// On its side is as helpless as on its roof.
 	FlipCheckMinDot = 0.3f;
 
@@ -95,7 +113,7 @@ ABakuDrivePawn::ABakuDrivePawn()
 void ABakuDrivePawn::PreRegisterAllComponents()
 {
 	Super::PreRegisterAllComponents();
-	if (UBakuDriving::Wanted()) { UBakuDriving::Prepare(ChaosVehicleMovement); }
+	if (!BakuEpicDrive::Put(ChaosVehicleMovement, BakuEpicDrive::For(FString())) && UBakuDriving::Wanted()) { UBakuDriving::Prepare(ChaosVehicleMovement); }
 }
 
 void ABakuDrivePawn::SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent)
@@ -133,7 +151,12 @@ void ABakuDrivePawn::SetupPlayerInputComponent(class UInputComponent* PlayerInpu
 		// toggle camera 
 		EnhancedInputComponent->BindAction(ToggleCameraAction, ETriggerEvent::Triggered, this, &ABakuDrivePawn::ToggleCamera);
 
-		PlayerInputComponent->BindKey(EKeys::R, IE_Pressed, this, &ABakuDrivePawn::DoResetVehicle);
+		PlayerInputComponent->BindKey(EKeys::R, IE_Pressed, this, &ABakuDrivePawn::Renew);
+		PlayerInputComponent->BindKey(EKeys::V, IE_Pressed, this, &ABakuDrivePawn::OtherDriving);
+		PlayerInputComponent->BindKey(EKeys::F, IE_Pressed, this, &ABakuDrivePawn::Door);
+		PlayerInputComponent->BindKey(EKeys::T, IE_Pressed, GetWorld()->GetSubsystem<UBakuNight>(), &UBakuNight::Next);
+		PlayerInputComponent->BindKey(EKeys::Gamepad_DPad_Up, IE_Pressed, GetWorld()->GetSubsystem<UBakuNight>(), &UBakuNight::Next);
+		PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Top, IE_Pressed, this, &ABakuDrivePawn::Door);
 		PlayerInputComponent->BindKey(EKeys::C, IE_Pressed, this, &ABakuDrivePawn::LookBack);
 		PlayerInputComponent->BindKey(EKeys::C, IE_Released, this, &ABakuDrivePawn::LookAhead);
 
@@ -149,6 +172,7 @@ void ABakuDrivePawn::SetupPlayerInputComponent(class UInputComponent* PlayerInpu
 void ABakuDrivePawn::BeginPlay()
 {
 	Super::BeginPlay();
+	WalkerComes = ABakuWalker::Fetch();
 
 	// Made here and not in the constructor: a part of its own in the car would need the whole city packed again.
 	NewObject<UBakuCarSound>(this, TEXT("CarSound"))->RegisterComponent();
@@ -167,7 +191,21 @@ void ABakuDrivePawn::BeginPlay()
 	Traffic = NewObject<UBakuTraffic>(this, TEXT("Traffic"));
 	Traffic->RegisterComponent();
 	NewObject<UBakuTrafficSound>(this, TEXT("TrafficSound"))->RegisterComponent();
+	NewObject<UBakuAir>(this, TEXT("Air"))->RegisterComponent();
+	Body = NewObject<UBakuBody>(this, TEXT("Body"));
+	Body->RegisterComponent();
+	People = NewObject<UBakuPeople>(this, TEXT("People"));
+	People->RegisterComponent();
+	// It keeps its brakes on when nobody sits in it.
+	ChaosVehicleMovement->SetRequiresControllerForInputs(false);
+	if (FParse::Param(FCommandLine::Get(), TEXT("BakuPeopleTest"))) { NewObject<UBakuPeopleTester>(this, TEXT("PeopleTester"))->RegisterComponent(); }
+	if (FParse::Param(FCommandLine::Get(), TEXT("BakuWalkTest"))) { NewObject<UBakuWalkTester>(this, TEXT("WalkTester"))->RegisterComponent(); }
+	if (FParse::Param(FCommandLine::Get(), TEXT("BakuKeepTest"))) { NewObject<UBakuKeepTester>(this, TEXT("KeepTester"))->RegisterComponent(); }
+	if (FParse::Param(FCommandLine::Get(), TEXT("BakuParkTest"))) { NewObject<UBakuParkTester>(this, TEXT("ParkTester"))->RegisterComponent(); }
 	if (FParse::Param(FCommandLine::Get(), TEXT("BakuTrafficTest"))) { NewObject<UBakuTrafficTester>(this, TEXT("TrafficTester"))->RegisterComponent(); }
+
+	// for testers who are programs: they play by single moves
+	if (UBakuSeat::Taken()) { NewObject<UBakuSeat>(this, TEXT("Seat"))->RegisterComponent(); }
 
 	// for tests: a robot takes the wheel
 	if (FParse::Param(FCommandLine::Get(), TEXT("BakuRobot")))
@@ -197,6 +235,12 @@ void ABakuDrivePawn::BeginPlay()
 	if (FCString::Stristr(FCommandLine::Get(), TEXT("-BakuViews=")))
 	{
 		NewObject<UBakuPhotographer>(this, TEXT("Photographer"))->RegisterComponent();
+	}
+
+	// one shot of a film
+	if (FCString::Stristr(FCommandLine::Get(), TEXT("-BakuFilm=")))
+	{
+		NewObject<UBakuFilm>(this, TEXT("Film"))->RegisterComponent();
 	}
 
 	// set up the flipped check timer
@@ -284,8 +328,7 @@ void ABakuDrivePawn::ToggleCamera(const FInputActionValue& Value)
 
 void ABakuDrivePawn::ResetVehicle(const FInputActionValue& Value)
 {
-	// route the input
-	DoResetVehicle();
+	Renew();
 }
 
 void ABakuDrivePawn::DoSteering(float SteeringValue)
@@ -342,7 +385,7 @@ void ABakuDrivePawn::DoHandbrakeStop()
 // The first jerk, when the window takes the mouse, is no wish: it threw the camera straight over the car.
 bool ABakuDrivePawn::MouseCounts(float Value) const
 {
-	static const bool bRobot = FApp::IsUnattended();
+	static const bool bRobot = FApp::IsUnattended() && !UBakuSeat::Taken();
 	return !bRobot && Value != 0.0f && FMath::Abs(Value) < 12.0f && GetWorld()->GetTimeSeconds() > 1.5f;
 }
 void ABakuDrivePawn::MouseAside(float Value) { if (MouseCounts(Value)) { Chase->Look(Value * 2.4f); } }
@@ -365,6 +408,12 @@ void ABakuDrivePawn::DoToggleCamera()
 
 	FrontCamera->SetActive(bFrontCameraActive);
 	BackCamera->SetActive(!bFrontCameraActive);
+}
+
+void ABakuDrivePawn::Renew()
+{
+	DoResetVehicle();
+	Body->Repair();
 }
 
 void ABakuDrivePawn::DoResetVehicle()
@@ -400,6 +449,102 @@ void ABakuDrivePawn::DoResetVehicle()
 	Chase->Jump();
 }
 
+const AActor* ABakuDrivePawn::Here() const { return Walker.IsValid() ? static_cast<const AActor*>(Walker.Get()) : this; }
+
+void ABakuDrivePawn::OtherDriving() { BakuEpicDrive::Next(this); }
+
+void ABakuDrivePawn::Door() { if (!GetOut() && GetVelocity().Size() > 250.0) { Help->Tell(TEXT("Stop first, then  F  get out")); } }
+
+bool ABakuDrivePawn::RoomBeside(const FTransform& Stands, const FVector& Try, FVector& Place, const AActor* Also) const
+{
+	FCollisionQueryParams Rule(NAME_None, false, this);
+	Rule.AddIgnoredActor(Also);
+	const FVector Above = Stands.TransformPositionNoScale(Try) + FVector(0.0, 0.0, 170.0);
+	FHitResult Ground;
+	if (!GetWorld()->LineTraceSingleByChannel(Ground, Above, Above - FVector(0.0, 0.0, 420.0), ECC_Visibility, Rule) || Ground.bStartPenetrating || Ground.ImpactNormal.Z < 0.6) { return false; }
+	// Not onto the roof of the next car.
+	if (Traffic && (Traffic->Parks(Ground.GetComponent()) || Traffic->Owns(Ground.GetComponent()))) { return false; }
+	const FVector At = Ground.ImpactPoint + FVector(0.0, 0.0, 96.0);
+	if (GetWorld()->OverlapBlockingTestByChannel(At, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(28.0f, 86.0f), Rule)) { return false; }
+	// And no wall between the seat and that place.
+	if (GetWorld()->LineTraceTestByChannel(Stands.TransformPositionNoScale(FVector(0.0, 0.0, 130.0)), At + FVector(0.0, 0.0, 30.0), ECC_Visibility, Rule)) { return false; }
+	Place = At;
+	return true;
+}
+
+bool ABakuDrivePawn::GetOut()
+{
+	APlayerController* Hand = Cast<APlayerController>(GetController());
+	if (!Hand || Walker.IsValid() || GetVelocity().Size() > 250.0) { return false; }
+	// Out by the driver's door on the left. No room there: by the other one, or over the tail or the nose.
+	const FTransform Stands = Body->Stands();
+	FVector Place = FVector::ZeroVector;
+	for (const FVector& Try : { FVector(10, -150, 0), FVector(-60, -160, 0), FVector(10, 150, 0), FVector(-300, 0, 0), FVector(310, 0, 0), FVector(-300, -120, 0), FVector(-300, 120, 0) })
+	{
+		if (RoomBeside(Stands, Try, Place)) { break; }
+	}
+	if (Place.IsZero()) { Help->Tell(TEXT("No room to open a door")); return false; }
+
+	const FRotator Sees(0.0, Hand->PlayerCameraManager ? Hand->PlayerCameraManager->GetCameraRotation().Yaw : GetActorRotation().Yaw, 0.0);
+	FActorSpawnParameters How;
+	How.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ABakuWalker* Who = GetWorld()->SpawnActor<ABakuWalker>(ABakuWalker::Best(), Place, FRotator(0.0, GetActorRotation().Yaw - 90.0, 0.0), How);
+	if (!Who) { return false; }
+	Who->Car = this;
+	Walker = Who;
+	Driving->LetGo();
+	Chase->LookBack(false);
+	BrakeLights(false);
+	Hand->bAutoManageActiveCameraTarget = false;
+	Hand->Possess(Who);
+	Hand->SetControlRotation(FRotator(-8.0, Sees.Yaw, 0.0));
+	Hand->SetViewTarget(this);	// Epic's walker takes the view at once; it shall glide from where it was to him
+	Hand->SetViewTargetWithBlend(Who, 0.55f, VTBlend_EaseInOut, 2.0f, true);
+	BakuSounds::Play(this, TEXT("door"), 0.55f);
+	Help->Tell(Who->Keys());
+	UE_LOG(LogBakuDrive, Log, TEXT("On foot: got out of %s at x %.0f y %.0f"), *Traffic->NameOf(Body->Worn()), Place.X / 100.0, -Place.Y / 100.0);
+	return true;
+}
+
+void ABakuDrivePawn::Enter(const void* Which)
+{
+	const UBakuTraffic::FFound* Found = static_cast<const UBakuTraffic::FFound*>(Which);
+	ABakuWalker* Who = Walker.Get();
+	APlayerController* Hand = Who ? Cast<APlayerController>(Who->GetController()) : nullptr;
+	if (!Hand) { return; }
+	if (Found)
+	{
+		// The car he came with stays where it is, and this one becomes the other.
+		const UBakuTraffic::FLook Was = Body->Worn();
+		const FTransform Stood = Body->Stands();
+		const UBakuTraffic::FLook Look = Traffic->Take(*Found);
+		Body->Wear(Look);
+		Body->StandAt(Found->Stands);
+		Traffic->Leave(Was, Stood);
+		// Who sat in it stands at his door now, and has something to say.
+		for (const double Side : { -1.0, 1.0 })
+		{
+			FVector Door;
+			if (!Found->bDriven || !People || !RoomBeside(Found->Stands, FVector(15.0, Side * (Found->Half.Y + 75.0), 0.0), Door, Walker.Get())) { continue; }
+			// He steps back from the car if there is room behind him.
+			const FVector Away = Found->Stands.GetUnitAxis(EAxis::Y) * Side;
+			FVector Behind;
+			const bool bRoom = RoomBeside(Found->Stands, FVector(15.0, Side * (Found->Half.Y + 150.0), 0.0), Behind, Walker.Get());
+			People->PutOut(Door - FVector(0.0, 0.0, 96.0), Away, bRoom);
+			break;
+		}
+	}
+	Walker.Reset();
+	Hand->bAutoManageActiveCameraTarget = false;
+	Hand->Possess(this);
+	Chase->Jump();
+	Hand->SetViewTargetWithBlend(this, 0.5f, VTBlend_EaseInOut, 2.0f, true);	// from where it was: he is gone in a moment, and a view from nobody lies under the car
+	Who->Destroy();
+	BakuSounds::Play(this, TEXT("door"), 0.55f, 0.94f);
+	Help->Tell(TEXT("F  get out"));
+	UE_LOG(LogBakuDrive, Log, TEXT("On foot: got into %s at x %.0f y %.0f"), *Traffic->NameOf(Body->Worn()), GetActorLocation().X / 100.0, -GetActorLocation().Y / 100.0);
+}
+
 void ABakuDrivePawn::LookBack() { Chase->LookBack(true); }
 void ABakuDrivePawn::LookAhead() { Chase->LookBack(false); }
 
@@ -427,10 +572,17 @@ void ABakuDrivePawn::FlippedCheck()
 	}
 }
 
+bool ABakuDrivePawn::IsIndoors(const FVector& At) const
+{
+	FCollisionQueryParams Rule(NAME_None, false, this);
+	if (Walker.IsValid()) { Rule.AddIgnoredActor(Walker.Get()); }
+	return GetWorld()->LineTraceTestByChannel(At, At - FVector(0, 0, 350), ECC_WorldStatic, Rule) && GetWorld()->LineTraceTestByChannel(At, At + FVector(0, 0, 3000), ECC_WorldStatic, Rule);
+}
+
 void ABakuDrivePawn::SeaCheck()
 {
 	const FVector At = GetActorLocation();
-	if (At.Z < SeaLevel - 60.0f && !DrySpots.IsEmpty())
+	if (At.Z < SeaLevel - 60.0f && !DrySpots.IsEmpty() && !IsIndoors(At))
 	{
 		// the oldest dry spot is a few seconds back, so the car doesn't roll in again at once
 		const FTransform Back = DrySpots[0];

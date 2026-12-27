@@ -1,9 +1,11 @@
 """Mixes the sounds of things that break and of the car that hits a wall, out of real recordings in art/sounds/source (all CC0, see art/sounds/README.md).
 Each is a few layers: the blow, the thing itself (wood, metal, glass), a low thump one feels, and what falls down after it. Needs ffmpeg.
-  python3 tools/sounds.py            writes unreal/Content/Sounds/*.wav, 48 kHz, one channel"""
+  python3 tools/sounds.py            writes unreal/Content/Sounds/*.wav, 48 kHz, one channel
+  python3 tools/sounds.py city       only the sounds of the city out of baku-buildings/sounds (sea, wind, birds, steps ...; loops with two channels). Its README says where each comes from.
+SOUNDS_OUT=<folder> writes somewhere else."""
 import glob, os, random, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC, OUT = os.path.join(ROOT, "art/sounds/source"), os.path.join(ROOT, "unreal/Content/Sounds")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC, OUT = os.path.join(ROOT, "art/sounds/source"), os.environ.get("SOUNDS_OUT") or os.path.join(ROOT, "unreal/Content/Sounds")
 # One layer: what (a name, several to choose from), when (s), pitch, loudness (dB), lowest and highest tone (Hz).
 def L(what, at=0.0, pitch=1.0, db=0.0, low=30, high=18000): return (what, at, pitch, db, low, high)
 CRACK = [f"crack{i:02d}" for i in range(1, 11)]; WOOD = [f"impactwood{i:02d}" for i in (1, 5, 9, 15, 16, 20, 24)]; PLANK = [f"wood_breaking_0{i}" for i in (1, 2)] + [f"wood_falling_0{i}" for i in range(1, 7)]
@@ -26,6 +28,9 @@ RECIPES = {
     "stone": (3, 1.6, lambda: [L("thump", 0, .9, -2), L(WOOD, 0, .45, 0, 40, 3000), L(SLAM, .01, .55, -2), L(TINK, .12, .5, -10, 400), L(WOOD, .25, .7, -10)]),
     # Advert box and bus stop: mostly glass.
     "glass": (4, 2.6, lambda: [L("thump", 0, 1.1, -8), L(SLAM, 0, .9, -3), L(GLASS, 0, .9, 4, 500), L(GLASS, .07, 1.1, 1, 900), L(TINK, .3, 1.0, -6), L(TINK, .55, 1.2, -9), L(BAR, .5, .8, -9)]),
+    # A car door falls shut: short and full. A step on the pavement.
+    "door": (3, .7, lambda: [L("thump", 0, 1.7, -5), L(SLAM, 0, 1.15, -4, 60, 5200), L(HIT, .004, .8, -15, 200, 6000), L(SLAM, .055, 1.5, -15, 300, 7000)]),
+    "step": (6, .24, lambda: [L("thump", 0, 2.4, -13), L(TWIG, 0, .7, -4, 500, 5200), L(WOOD, 0, 1.3, -17, 150, 2600)]),
     # The car against a wall: soft, a bumper; hard, sheet metal folds and glass goes.
     "bump": (4, 1.0, lambda: [L("thump", 0, 1.2, -4), L(SLAM, 0, .8, -1), L(SHEET, .015, .7, -5, 60, 7000)]),
     "crash": (6, 2.8, lambda: [L("thump", 0, .85, 0), L(SLAM, 0, .6, 2), L(SLAM, .035, .8, 0), L(SHEET, .01, .55, 3), L(SHEET, .07, .75, 1), L(HIT, .02, .5, 0), L(GLASS, .06, .95, 1, 900), L(BAR, .12, .7, -4), L(TINK, .5, 1.1, -10), L("metal_falling_01", .8, .8, -9)]),
@@ -80,8 +85,27 @@ def loops():
         a = read(find(what)); top = max(map(abs, a)); start = next(k for k, x in enumerate(a) if abs(x) > top * .12); a = a[max(0, start - 200):start + 46000]; loud = math.sqrt(sum(x * x for x in a[2000:16000]) / 14000)
         while abs(a[-1]) < top * .02 and len(a) > 9000: a.pop()
         write(f"horn_{i + 1}", [max(-32767, min(32767, int(x * 7500 / loud * min(1, k / 200, (len(a) - k) / 1500)))) for k, x in enumerate(a)])
+# What the game calls them, and the files of baku-buildings/sounds they are made of. door_car_3 stays out: it may only open and not shut. shout_* stays out: they sound silly.
+CITY = os.path.join(os.environ.get("BAKU_BUILDINGS", os.path.join(ROOT, "buildings")), "sounds")
+AIR = {"aircity": "city_day", "aircitynight": "city_night", "airsea": "sea", "airwind": "wind_2", "airpark": "park", "aircrickets": "crickets", "aircrowd": "crowd", "aircafe": "cafe", "airfountain": "fountain", "airunder": "passage"}
+SHORT = {"gull": "gull_*", "crow": "crow_*", "dog": "dog_*", "cat": "cat_*", "phone": "phone_*", "step": "step_stone_*", "steprun": "step_run_*", "stepgrass": "step_grass_*", "door": "door_car_[12]", "lock": "lock_*"}
+def city():
+    if not os.path.isdir(CITY): print("no sounds of the city: baku-buildings/sounds is not there"); return
+    def turn(src, dst, *how): subprocess.run(["ffmpeg", "-v", "error", "-y", *how[:how.index("|")], "-i", src, *how[how.index("|") + 1:], "-c:a", "pcm_s16le", "-map_metadata", "-1", "-bitexact", dst], check=True)
+    jobs = []
+    for name, src in AIR.items():
+        f = os.path.join(CITY, src + ".flac"); long = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f], capture_output=True, text=True, check=True).stdout)
+        # Three rounds are brought to 48 kHz and the middle one is kept: so the loop has no click where it closes.
+        jobs.append((f, os.path.join(OUT, name + "_0.wav"), "-stream_loop", "2", "|", "-af", f"aresample=48000,atrim=start_sample={round(long * 48000)}:end_sample={round(long * 48000) * 2}", "-ac", "2"))
+    for name, src in SHORT.items():
+        found = sorted(glob.glob(os.path.join(CITY, src + ".flac"))); assert found, src
+        jobs += [(f, os.path.join(OUT, f"{name}_{i}.wav"), "|", "-ar", "48000", "-ac", "1") for i, f in enumerate(found, 1)]
+    with ThreadPoolExecutor(4) as pool: list(pool.map(lambda j: turn(*j), jobs))
+    print(f"CITY OK, {len(AIR)} loops and {len(jobs) - len(AIR)} short ones")
 def main():
-    os.makedirs(OUT, exist_ok=True); loops(); dice = random.Random(12); jobs = []
+    os.makedirs(OUT, exist_ok=True)
+    if sys.argv[1:] == ["city"]: return city()
+    city(); loops(); dice = random.Random(12); jobs = []
     for name, (count, long, recipe) in RECIPES.items():
         for n in range(1, count + 1):
             layers = [(dice.choice(w) if isinstance(w, list) else w, at * dice.uniform(.85, 1.15), p * dice.uniform(.95, 1.05), db, lo, hi) for w, at, p, db, lo, hi in recipe()]

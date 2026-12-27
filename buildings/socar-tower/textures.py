@@ -9,7 +9,7 @@ save = lambda name, a, q=92: pictures.save(os.path.join(here, 'textures'), name,
 
 # Panes: 8 x 4 cells, 24 rooms and, in the top row, 8 closed strips. A pane sends back MIRROR of the sky and shows a little of the room D behind the tinted glass.
 # Base colour c and metal m are solved from c*m + .04*(1 - m) = MIRROR and c*(1 - m) = D.
-W, H = 192, 384; MIRROR = np.array([.215, .385, .405]); BLIND = np.array([.175, .290, .235]); DARK = np.array([.010, .024, .026]); BAND = np.array([.026, .066, .070])
+W, H = 192, 384; MIRROR = np.array([.185, .350, .440]); BLIND = np.array([.095, .180, .215]); DARK = np.array([.010, .024, .026]); BAND = np.array([.022, .054, .070])
 col = np.zeros((4*H, 8*W, 3)); mr = np.zeros((4*H, 8*W, 3)); v, u = np.mgrid[:H, :W]; u = (u + .5)/W; v = (v + .5)/H; near = lambda d, w: np.clip(d/w, 0, 1)
 for k in range(32):
     r = np.random.default_rng(900 + k); rough = np.full((H, W), .035 + .02*r.random()); M = MIRROR*r.uniform(.96, 1.03)

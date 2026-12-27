@@ -7,7 +7,8 @@ from mathutils import Vector
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FILES = {"astra/Promenade": "Bench Bin Lyre", "bigroads/BigRoads": "LampRoadFour LampRoadOne LampRoadTee LampRoadTwo", "seafront/Shore": "BenchLong PalmPlanter",
     "street/Street": "BinOrange BinYard FlowerPot Bollard JunctionBox LampOne LampTwin LightArm LightBox LightPost PlanterStone PoleConcrete PoleWood Sign*",
-    "trees/Trees": "AcaciaA BushCloud BushRound CypressA CypressB EldarPineA EldarPineB EldarPineC HedgePiece MulberryA OliveA OliveB PalmA PalmB PlaneA PlaneB",
+    "trees/Trees": "AcaciaA BushCloud BushRound CypressA CypressB CypressC EldarPineA EldarPineB EldarPineC EldarPineD HedgePiece MulberryA OliveA OliveB PalmA PalmB PlaneA PlaneB",
+    "spans/Quay": "BenchQuay BinQuay LampQuay PlanterQuay",
     "yards/Yards": "YardBench YardFenceLow YardTyre"}
 SOFT = ("Leaves", "Leaf", "Needles")
 
@@ -79,7 +80,7 @@ def plan(name, bm, soft):
             c = sum((mid(f) for f in one), Vector()) / len(one); i = min(range(len(mids)), key=lambda i: (c - mids[i]).length_squared)
             for f in one: where[f] = i
         return [where[f] for f in bm.faces], None
-    if name.startswith(("LightBox", "YardFenceLow", "PlanterStone", "PalmPlanter", "FlowerPot", "BinYard")):
+    if name.startswith(("LightBox", "YardFenceLow", "PlanterStone", "PlanterQuay", "PalmPlanter", "FlowerPot", "BinYard")):
         n = 4 if wide > 1.5 else 3; planes = cut(bm, across=[min(p.x for p in box) + wide * i / n for i in range(1, n)], seed=seed); more = cut(bm, [low + tall * .5], seed=seed + 1)
         return [side(mid(f), planes) * 2 + side(mid(f), more) for f in bm.faces], None
     if name.startswith(("JunctionBox", "Bin")):

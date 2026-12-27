@@ -6,8 +6,8 @@ import cladding as c
 from cladding import plates, body, grid, lines, box, boxes, beam, sheet, clip, unit
 from sizes import *
 
-CREAM = np.array([.715, .665, .550]); CORE = CREAM*.42; WHITE = np.array([.74, .73, .69]); RED = np.array([.330, .046, .020]); PINK = np.array([.690, .605, .510])
-BROWN = np.array([.125, .092, .077]); GREY = np.array([.520, .512, .450]); PAVE = np.array([.52, .495, .435]); FRAME = np.array([.66, .61, .49]); BLACK = np.array([.022, .024, .024]); STEEL = np.array([.55, .55, .54])
+CREAM = np.array([.735, .670, .525]); CORE = CREAM*.42; WHITE = np.array([.74, .73, .69]); RED = np.array([.380, .055, .020]); PINK = np.array([.720, .620, .505])
+BROWN = np.array([.125, .092, .077]); GREY = np.array([.545, .515, .425]); PAVE = np.array([.54, .50, .41]); FRAME = np.array([.66, .61, .49]); BLACK = np.array([.022, .024, .024]); STEEL = np.array([.55, .55, .54])
 AQUA = np.array([.33, .61, .55]); GLASSY = np.array([.010, .022, .018]); ZINC = np.array([.50, .53, .53]); LETTER = np.array([.40, .385, .34])
 R = lambda: c.dice
 
@@ -17,7 +17,8 @@ def shades(base, n, even=.035, warm=.010):
     r = R(); q = 1 + r.normal(0, even, n); w = r.normal(0, warm, n); return np.asarray(base)*np.stack([q*(1 + w), q, q*(1 - 1.4*w)], 1)
 
 
-def stone(Q, base=CREAM, even=.032, **k): plates(Q, shades(base, len(Q), even), **k)
+def stone(Q, base=CREAM, even=.011, **k):          # the slabs are cut flat and nearly alike: from the square one sees level lines, no chequers
+    k.setdefault('gap', .004); k.setdefault('bevel', .003); plates(Q, shades(base, len(Q), even), **k)
 
 
 LEVEL = -OUT[1]/DOWN[1]          # going in by d (below zero), the slope is met at one level when its length changes by d*LEVEL
@@ -186,6 +187,9 @@ def door(x, e):
     for u in (-.13, .13):
         beam((x + u, y0 - .09, 2.65), (x + u, y0 - .09, 4.0), .035, .035, STEEL, up=(0, 1, 0))
         for z in (2.8, 3.85): beam((x + u, y0 - .09, z), (x + u, y0, z), .02, .02, STEEL)
+    for u in (-.60, .60):                                                       # posters of the concerts, invented: a coloured sheet, a spot, two strips instead of writing
+        r = R(); a, b = r.uniform(.03, .45, 3), r.uniform(.1, .7, 3); box(x + u - .20, x + u + .20, y0 - .022, y0, 2.72, 3.52, a, 'HeroMetal', 0); box(x + u - .12, x + u + .12, y0 - .026, y0 - .01, 3.02, 3.36, b, 'HeroMetal', 0)
+        for z in (2.80, 2.89): box(x + u - .15, x + u + .15, y0 - .026, y0 - .01, z, z + .045, (.75, .74, .70), 'HeroMetal', 0)
     for u in (-.62, .62): box(x + u - .11, x + u + .11, y0 - .02, y0 + .0, 4.24, 4.36, (.8, .8, .76), 'HeroMetal', 0)
 
 
@@ -304,8 +308,8 @@ def back():
                 f = q.mean(0); du, dv = q[0] - q[1], q[2] - q[1]; lu, lv = np.linalg.norm(du), np.linalg.norm(dv); uv = lambda p: np.stack([(g % 8 + np.clip(((p - q[1])@du)/lu**2, .01, .99))/8, (g//8 + np.clip(((p - q[1])@dv)/lv**2, .01, .99)*.98 + .01)/4], -1)
                 plates([q], (.45, .47, .5), 'HeroPane', gap=.07, bevel=0, thick=.05, uv=uv, tilt=.002)
             plates([face(0, 1, a - .1, b + .1, sink - .66)], BLACK*1.2, 'HeroMetal', gap=0, bevel=0, thick=.1)
-            k = 16 if r == 0 else 8; v = a + (np.arange(k) + .5)*(b - a)/k; lie = np.array([0, 1., 0])
-            for q in v: beam(F(0.0, q, sink - .06), F(1.0, q, sink - .06), .15, .048, shades(CREAM*[1.03, 1.03, 1.04], 1, .03)[0], up=(0, -.10, 1))
+            k = 12 if r == 0 else 7; v = a + (np.arange(k) + .5)*(b - a)/k; lie = np.array([0, 1., 0])
+            for q in v: beam(F(0.0, q, sink - .06), F(1.0, q, sink + .02), .10, .075, shades(CREAM*[1.12, 1.12, 1.13], 1, .03)[0], up=(0, -.10, 1))
             for u in (.02, .42, .47, .98): beam(F(u, a, sink - .16), F(u, b, sink - .16), .045, .06, WHITE*.7, up=O)
     body([(-.02, -1.1), (end - .06 - 1.1*LEVEL, -1.1), (end - .06 - 3.4*LEVEL, -3.4), (-.02, -3.4)], lambda a, d, t: tuple(P(t*(inside(a) + .3), a, d)), -1, 1, CORE)
     # its underside

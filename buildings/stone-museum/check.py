@@ -5,7 +5,7 @@ import numpy as np
 here = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(os.path.dirname(here), 'kit'), here]
 import check
 from check import ring
-HEIGHTS = {'all heights': (-1e9, 1e9), 'foot, -3 m': (-9., -2.9), 'capitals, 17.3 to 17.9 m': (17.3, 17.9), 'gables, above 21 m': (21., 30.), 'turbine, 6.5 to 9 m': (6.6, 9.)}
+HEIGHTS = {'all heights': (-1e9, 1e9), 'foot, -3 m': (-9., -2.9), 'walls, 10 to 12 m': (10., 12.), 'capitals, 17.3 to 17.9 m': (17.3, 17.9), 'gables, above 21 m': (21., 30.), 'turbine, 6.5 to 9 m': (6.6, 9.)}
 f = os.path.join(here, 'lines.json'); LINES = json.load(open(f)) if os.path.exists(f) else {k: [0]*4 for k in HEIGHTS}          # low x, high x, low y, high y at these heights
 # Read off the photographs of 2015 and 2019 and the street map, not taken from shape.py (README.md, "How the sizes were found")
 MAP = (46.2, 32.5)                                                # way 1082401221, long and short side

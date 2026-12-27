@@ -2,12 +2,12 @@
 x to the right along the front, y to the back, z up from the paving at the front; metres; zero in the middle of the plan, like the first model."""
 import numpy as np
 from math import sin, cos, pi, tau, hypot
-import mason as m, carve, plaster, figure, statues
+import mason as m, carve, plaster, figure, statues, square
 from mason import at, rect, point, arch, moulding, boxes, box, turned, window, tube, lin
 from plaster import sheet, quad, pier, flare, balustrade, tiled, ribbon
 from atlas import uv, PLACES, rosette
 
-WALL, CREAM, WHITE, STATUE, FOOT = [np.array(c) for c in ((.520, .455, .325), (.80, .765, .69), (.845, .835, .805), (.83, .81, .77), (.40, .372, .31))]
+WALL, CREAM, WHITE, STATUE, FOOT = [np.array(c) for c in ((.482, .396, .246), (.755, .710, .610), (.775, .750, .680), (.80, .785, .74), (.40, .372, .31))]
 BROWN, GREEN, IRON, ZINC, DARK = lin('5a2c1c')*1.0, lin('1f6a48'), lin('24272a'), lin('d8d6cd'), np.array((.05, .05, .05))
 m.TRIM = CREAM; m.TONES = np.array([WHITE*f for f in (1., .985, 1.01, .995, .97)]); m.MORTAR = CREAM*.6
 HX, YF, YB = 23.335, -23.05, 22.79                    # outer lines at the foot: the faces of the lower pilasters
@@ -423,9 +423,9 @@ def roof():
 
 
 def build(parts=None):
-    todo = dict(front=front, east=lambda: flank(1, False), west=lambda: flank(3, True), back=back, corners=corners, ledges=ledges, roof=roof)
+    todo = dict(front=front, east=lambda: flank(1, False), west=lambda: flank(3, True), back=back, corners=corners, ledges=ledges, roof=roof, square=square.build)
     for k in parts or todo: todo[k]()
 
 
 def hull():
-    hb = m.hull_box; hb(-HX, HX, YF, YB, -3., LEDGE); hb(-HX + .1, HX - .1, YF + .1, YB - .1, LEDGE, 14.8); hb(-HX - .455, HX + .455, YF - .58, YB + .34, 12.9, 13.75); hb(-12.05, 12.05, YF, YF + 10.6, 14.8, 18.9); hb(HX - .3, HX + .30, YM - 2.15, YM + 2.15, -3., 4.86)
+    hb = m.hull_box; hb(-HX, HX, YF, YB, -3., LEDGE); hb(-HX + .1, HX - .1, YF + .1, YB - .1, LEDGE, 14.8); hb(-HX - .455, HX + .455, YF - .58, YB + .34, 12.9, 13.75); hb(-12.05, 12.05, YF, YF + 10.6, 14.8, 18.9); hb(HX - .3, HX + .30, YM - 2.15, YM + 2.15, -3., 4.86); square.hull()

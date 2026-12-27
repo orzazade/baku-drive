@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | All pictures in `textures/` | computed in `textures.py`, no outside source | our own |
 | Sky in the test pictures (not in the repo) | Poly Haven, kloofendal_48d_partly_cloudy_puresky: https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | CC0 |
-| Outline, name, paths and trees around | measured in OpenStreetMap (way 1082401221 and neighbours), © OpenStreetMap contributors: https://www.openstreetmap.org/copyright | ODbL |
+| Outline, name, paths and trees around; lawns, paths, road and trees in `ground.json` | from OpenStreetMap (way 1082401221 and neighbours), © OpenStreetMap contributors: https://www.openstreetmap.org/copyright | ODbL |
 | Old power station, museum since June 2015 | https://en.wikipedia.org/wiki/Stone_Chronicle_Museum and https://president.az/en/articles/view/15510 | read only |
 
 Photographs were only looked at and measured. None is in the repo and none is in a texture.

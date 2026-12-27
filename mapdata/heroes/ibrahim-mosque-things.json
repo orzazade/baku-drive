@@ -1,0 +1,6 @@
+{
+"areas": [
+{"kind": "plaza", "name": "pavement before the mosque", "paving": "slab", "rgb": [128, 122, 114], "outline": [[40.3646336, 49.8344563], [40.3646155, 49.8344567], [40.3646173, 49.8345862], [40.3646353, 49.8345858]]}],
+"trees": [
+],
+"model": "IbrahimMosque"}

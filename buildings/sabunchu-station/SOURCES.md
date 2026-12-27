@@ -5,7 +5,8 @@
 | `rough_*` | computed in `textures.py`, nothing from outside | our own |
 | `stone_*`, `wood_*` | computed in `../railway-station/textures.py` | our own |
 | `pane_*` | the painted rooms of `../government-house/` | our own |
-| Outlines of the house | OpenStreetMap, ways 195589273 and 405712555 | ODbL, © OpenStreetMap contributors |
+| `lit_*` | drawn in `shops.py`, invented names and goods | our own |
+| Outlines of the house; beds and footpaths in `ground.json` | OpenStreetMap, ways 195589273 and 405712555 and what lies round them | ODbL, © OpenStreetMap contributors |
 | Sky in the test pictures (not in the repo) | Poly Haven, kloofendal_48d_partly_cloudy_puresky: https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | CC0 |
 
 Photographs were only looked at and measured, never used as a picture. All are on Wikimedia Commons:

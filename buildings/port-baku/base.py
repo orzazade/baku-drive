@@ -8,7 +8,8 @@ from way import Way, wall as skin
 from mason import quads
 
 UP = np.array([0, 0, 1.]); BLACK, LINE, GREY, WHITE = (.035, .038, .042), (.060, .066, .072), (.20, .215, .235), (.70, .69, .66)
-BEIGE, SAND, STONE = (.565, .475, .375), (.60, .50, .395), (.60, .53, .43)
+HALL, SHOP, PICTURE = 21, np.array([22, 23, 26, 27]), np.array([28, 29, 30, 31]); lt.STRIPS = 2          # cells of the picture of the panes (textures.py)
+BEIGE, SAND, STONE = (.565, .470, .365), (.60, .50, .395), (.60, .515, .41)
 
 
 def boxes(way, u0, u1, z0, z1, d0, d1, mat, tone, even=0., size=2.4, gap=0., own=True, back=None):
@@ -58,6 +59,7 @@ def _side(w, p):
 
 def glass(w, u0, u1, Z, back=0., wide=1.5, kind='room', tone=(.8, .86, .88), line=LINE, bar=.05, out=.05, even=.07, tilt=.0016, sheet=.12, rail=None, cell=None, pick=None):
     """Panes between u0 and u1 in the rows Z, their lines, and a dark skin behind."""
+    if cell is None: cell = lambda i, j, c: np.where((c > 20) & (c < 24), c - 12, c)          # no shop in a flat
     Z = np.asarray(Z, float); A = w.cut(u0, u1, wide); f = flat(w, back); lt.panes(f, A, Z[:-1], Z[1:], kind=kind, tone=tone, tilt=tilt, bow=.002, even=even, cell=cell, pick=pick)
     if sheet: skin(w, u0, u1, Z[0] - .03, Z[-1] + .03, -back - sheet)
     b = -back; sticks(w, np.clip(A, u0 + bar/2 + .005, u1 - bar/2 - .005), bar, Z[0], Z[-1], b - .08, b + out, 'Frame', line)
@@ -82,6 +84,29 @@ def rail(w, u0, u1, z, d=-.06, high=1.05, wide=1.9, tone=(.25, .31, .30), foot=.
     """Glass plates between thin posts with a handrail. z: one height or many (balconies above each other)."""
     z = np.atleast_1d(np.asarray(z, float)); A = w.cut(u0, u1, wide); turn = turns(w, A, d); a, h = [x.ravel() for x in np.meshgrid(np.arange(len(A) - 1), z)]; bars(w, A[a] + .02 + turn[a], A[a + 1] - .02 - turn[a + 1], h + foot, h + high - .05, d - .012, d + .012, 'Glass', tone)
     a, h = [x.ravel() for x in np.meshgrid(np.where(turn > 0, A - turn - .021, A), z)]; sticks(w, np.clip(a, u0 + .021, u1 - .021), .04, h - down, h + high - .012, d - .03, d + .03, 'Frame', line); k = w.cut(u0, u1, wide if w.smooth else 30.); a, h = [x.ravel() for x in np.meshgrid(np.arange(len(k) - 1), z)]; boxes(w, k[a], k[a + 1], h + high - .045, h + high, d - .035, d + .035, 'Frame', line)
+
+
+def lit(share, cells=SHOP, seed=None):
+    """For glass(cell=): this share of the lowest row of panes shows a lit shop, two or three neighbours the same way."""
+    r = cw.rng if seed is None else np.random.default_rng(seed); a = cells[r.integers(0, len(cells), 400)]; b = r.random(400)
+    return lambda i, j, c: np.where((j == 0) & (b[i//2 % 400] < share), a[i % 400], c)
+
+
+def poster(w, u0, u1, z0, z1, d, k, frame=.12, tone=BLACK):
+    """A large lit picture in a frame, as in the bays of the shops. k: which of the four."""
+    boxes(w, u0 - frame, u1 + frame, z0 - frame, z1 + frame, d - .10, d + .06, 'Frame', tone, back=True); lt.panes(flat(w, -(d + .075)), np.array([u0, u1]), [z0], [z1], tone=(1., 1., 1.), tilt=0., bow=0., even=0., cell=lambda i, j, c: c*0 + PICTURE[k % 4])
+
+
+def name(w, u, z, text, high, d, tone=(.80, .79, .76), mat='Frame', fat=.11, upright=False):
+    """An invented name in plain raised letters, its middle at u, its foot at z. upright: it climbs."""
+    from letters import GLYPH, DOTS
+    wide = sum(GLYPH[c][0] + .10 if c != ' ' else .5 for c in text) - .10; x = -wide/2; n = 0
+    for c in text:
+        if c == ' ': x += .5; continue
+        for line, _ in GLYPH[c][1] + [([(q - .05, 1.18), (q + .05, 1.18)], 0) for q in DOTS.get(c, [])]:
+            q = np.asarray(line, float) + [x, 0]; q = (np.stack([-q[:, 1], q[:, 0]], 1) if upright else q)*high; q = q + [u, z]; t = unit(np.gradient(q, axis=0)); a = w.at(q[:, 0] + .02, 0*q[:, 1], 0.) - w.at(q[:, 0] - .02, 0*q[:, 1], 0.); a = unit(a); o = np.stack([a[:, 1], -a[:, 0], 0*a[:, 0]], 1); o = o*np.sign(((w.at(q[:, :1].mean(0), 0., 1.) - w.at(q[:, :1].mean(0), 0., 0.))[0]*o[0]).sum())
+            e = a*(-t[:, 1:]) + UP*t[:, :1]; cw.strip(w.at(q[:, 0], q[:, 1], d), e, o, ((-fat*high/2, fat*high/2), (-.03, .05 + .0011*(n % 9))), mat=mat, tone=tone); n += 1
+        x += GLYPH[c][0] + .10
 
 
 def loft(R, mat, tone, size=2.4, caps=False, closed=False, out=None):
@@ -115,6 +140,13 @@ def tree(x, y, z, high=5., r=1.8, tone=(.055, .10, .035), pot=False):
     if pot: tube([(x, y, z), (x, y, z + .15), (x, y, z + .9), (x, y, z + .95)], [.45, .62, .82, .80], 'Plate', (.72, .71, .69), 16); z = z + .6
     s = high*.42; q = np.array([(x, y, z - .05), (x + .08*g.normal(), y + .08*g.normal(), z + s*.6), (x + .15*g.normal(), y + .15*g.normal(), z + s + .5)]); tube(q, [.11, .085, .05], 'Roof', (.12, .095, .075), 7)
     for k in range(14): a, h = 2.4*k + g.uniform(-.4, .4), (k + .5)/14; d = r*np.sin(np.pi*(.18 + .74*h))**.8*g.uniform(.45, .85); lump(x + d*np.cos(a), y + d*np.sin(a), z + s*.86 + (high - s)*(.80*h), r*g.uniform(.30, .48), (high - s)*g.uniform(.25, .40), np.array(tone)*g.uniform(.65, 1.4), 7, 5)
+
+
+def leafy(x, y, z, high=5., r=1.8, tone=(.050, .085, .030), n=520):
+    """A tree near the edge of the roof, seen from the street: dark lumps inside, a coat of small closed leaves turned every way outside, so that its outline is ragged."""
+    g = cw.rng; tree(x, y, z, high, r*.80, np.asarray(tone)*.55); s = high*.36; b = g.normal(size=(n, 3)); b = unit(b)*(g.uniform(.62, 1.05, (n, 1))); k = 1 + .22*np.sin(3*np.arctan2(b[:, 1], b[:, 0]) + x) + .15*np.sin(5*b[:, 2] + y); C = np.array([x, y, z + s + (high - s)*.5]) + b*k[:, None]*[r, r, (high - s)*.52]
+    a = unit(g.normal(size=(n, 3))); c = unit(np.cross(a, g.normal(size=(n, 3)))); h = np.cross(a, c); q = g.uniform(.20, .42, (n, 1)); V = np.stack([C + a*q, C - a*q*.5 + c*q*.45, C - a*q*.5 - c*q*.45, C + h*q*.22], 1); F = np.array([(0, 2, 1), (0, 1, 3), (1, 2, 3), (2, 0, 3)]); W = V[:, F].reshape(-1, 3, 3); m = np.cross(W[:, 1] - W[:, 0], W[:, 2] - W[:, 0]); f = ((W.mean(1) - np.repeat(V.mean(1), 4, 0))*m).sum(1) < 0; W[f] = W[f][:, ::-1]; m[f] = -m[f]
+    N = unit(np.repeat(unit(m), 3, 0) + .8*np.repeat(np.repeat(unit(b), 4, 0), 3, 0)); lay('Roof', W.reshape(-1, 3), N, np.arange(len(W)*3).reshape(-1, 3), np.zeros((len(W)*3, 2)), np.repeat(np.clip(np.asarray(tone)*g.uniform(.6, 1.7, (n, 1)), 0, 1), 12, 0))
 
 
 def slabs(poly, z0, z1, mat, tone, size=2.4): body(poly, z0, z1, mat, tone, size=size)

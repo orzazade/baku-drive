@@ -4,11 +4,13 @@ import numpy as np
 from math import pi, tau, sin, cos, hypot
 import mason as m, finestone as f, carve as c, mosque as q
 
-SAND, WHITE, PALE = np.array([.512, .370, .235]), np.array([.640, .560, .445]), np.array([.590, .495, .375])
-WARM = np.array([[.512, .370, .235], [.558, .410, .268], [.485, .328, .188], [.462, .362, .258], [.590, .458, .315], [.412, .292, .180]]); SHARE = np.array([.34, .20, .17, .13, .11, .05])
+SAND, WHITE, PALE = np.array([.450, .341, .226]), np.array([.552, .480, .365]), np.array([.500, .425, .318])          # round 2: less yellow, about a sixth darker; the game's sun makes them 1.3 times lighter
+PLASTER = np.array([.455, .398, .315])                            # the ground floor of the wing: pale smooth facing
+WARM = np.array([[.450, .341, .226], [.500, .391, .272], [.430, .307, .186], [.368, .312, .234], [.522, .427, .314], [.390, .268, .162], [.436, .358, .238]]); SHARE = np.array([.28, .20, .16, .12, .11, .05, .08])          # base, cream, brown, grey, pale, rust, olive
 FRAME, BRONZE, RED, WINE = np.array([.72, .72, .70]), np.array([.285, .262, .200]), np.array([.092, .017, .012]), np.array([.150, .012, .022])
 MORTAR = SAND*.42
 ROWS = np.round(np.arange(-3.33, 36., .37), 4)                    # one height of rows all round, so that they meet at the corners
+f.JOINT = .78                                                     # hair joints filled nearly level with the face
 dice = np.random.default_rng(1926)
 _n = [500]
 def seed(): _n[0] += 1; return _n[0]
@@ -16,11 +18,11 @@ def seed(): _n[0] += 1; return _n[0]
 
 def look(kind='sand'):
     def g(n, u, z, rng):
-        if kind == 'white': t = WHITE*(1 + rng.normal(0, .04, n))[:, None]
+        if kind in ('white', 'plaster'): t = (WHITE if kind == 'white' else PLASTER)*(1 + rng.normal(0, .035 if kind == 'white' else .022, n))[:, None]
         else:
-            t = WARM[rng.choice(len(WARM), n, p=SHARE)]*(1 + rng.normal(0, .055, n))[:, None]
+            t = WARM[rng.choice(len(WARM), n, p=SHARE)]*(1 + rng.normal(0, .045, n))[:, None]
             if kind in ('even', 'back'): t = t*.45 + SAND*1.04*.55
-        return t*(1 + rng.normal(0, 1, n)[:, None]*np.array([.010, 0, -.020])), rng.normal(0, .0020, n)
+        return t*(1 + rng.normal(0, 1, n)[:, None]*np.array([.010, 0, -.020])), rng.normal(0, .0003, n)
     return g
 
 
@@ -28,8 +30,12 @@ def sand(u0, u1, z0, z1, d=0., holes=(), core=(0., 0.), drips=(), kind='sand', o
     """Sawn blocks."""
     if u1 - u0 < .02 or z1 - z0 < .02: return
     near = [h for h in holes if min(p[0] for p in h) < u1 and max(p[0] for p in h) > u0 and min(p[1] for p in h) < z1 and max(p[1] for p in h) > z0]
+    if kind == 'plaster': length = (1.2, 2.)
     if kind == 'back': length = (1.1, 1.9)                            # walls of the yard: large blocks, nobody comes near
-    f.wall(u0, u1, z0, z1, d, near, outline=outline, zs=ROWS[::2] if kind == 'back' else ROWS, length=length, look=look(kind), seed=seed(), bevel=.005, sink=.006, core=core, drips=drips, deep=-.4 if z0 < -1 else None)
+    f.wall(u0, u1, z0, z1, d, near, outline=outline, zs=ROWS[::2] if kind in ('back', 'plaster') else ROWS, length=length, look=look(kind), seed=seed(), bevel=.0018, sink=.0007, core=core, drips=drips, deep=-.4 if z0 < -1 else None)
+
+
+def spun(*a, **k): f.spun(*a, bevel=.002, sink=.0009, **k)
 
 
 def _noise(U, Z, step, salt):
@@ -39,8 +45,8 @@ def _noise(U, Z, step, salt):
     return r
 
 
-COURSE = 2.2/8
-def white(u0, u1, z0, z1, d=0., cut=None, step=.15, high=.030):
+COURSE = 2.2/12
+def white(u0, u1, z0, z1, d=0., cut=None, step=.15, high=.009):
     """Blocks with a rough, broken face, as they stand between the sawn ones: the breaks are a picture (textures.py), the skin itself swells a little. Its rim lies at d. cut(U, Z) -> True where there is stone."""
     if u1 - u0 < .05 or z1 - z0 < .05: return
     k = seed(); rng = np.random.default_rng(k); nu, nz = max(3, round((u1 - u0)/step)), max(3, round((z1 - z0)/step)); a, b = np.linspace(u0, u1, nu + 1), np.linspace(z0, z1, nz + 1)
@@ -49,7 +55,7 @@ def white(u0, u1, z0, z1, d=0., cut=None, step=.15, high=.030):
     U, Z = np.meshgrid(a, b); rim = np.minimum(np.minimum(U - u0, u1 - U), np.minimum(Z - z0, z1 - Z)); H = np.clip(rim/.03, 0, 1)*(.45 + .9*_noise(U, Z, .24, k)); Y = d + H*high; gu, gz = np.gradient(Y, a, axis=1), np.gradient(Y, b, axis=0); N = np.stack([-gu*.6, np.ones_like(gu), -gz*.6], 2); N /= np.linalg.norm(N, axis=2)[..., None]
     F = m.grid_faces(nu + 1, nz + 1)
     if cut is not None: F = F[cut(U, Z).ravel()[F].any(1)]
-    C = WHITE*(1 + .13*(_noise(U, Z, .55, k + 3) - .5))[..., None]*(1 + rng.normal(0, .015)); used = np.zeros(H.size, bool); used[F] = True; new = np.cumsum(used) - 1; uv = np.stack([U + rng.random()*2.2, Z + int(rng.integers(8))*COURSE], 2)
+    C = WHITE*(1 + .16*(_noise(U, Z, .55, k + 3) - .5))[..., None]*(1 + rng.normal(0, .015)); used = np.zeros(H.size, bool); used[F] = True; new = np.cumsum(used) - 1; uv = np.stack([U + rng.random()*2.2, Z + int(rng.integers(12))*COURSE], 2)
     m.put('HeroRough', np.stack([U, Y, Z], 2).reshape(-1, 3)[used], N.reshape(-1, 3)[used], new[F], uv.reshape(-1, 2)[used]/m.TILE, C.reshape(-1, 3)[used])
 
 

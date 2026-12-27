@@ -4,8 +4,8 @@ import sys, os
 import numpy as np
 here = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(os.path.dirname(here), 'kit'), here]
 import check, shape as sh
-HEIGHTS = {'all heights': (-1e9, 1e9)}; LINES = {'all heights': (-142.254, 147.344, -101.481, 180.727)}
-EYES = check.ring(210, 1.7, 28, y=25) + check.ring(420, 90., 12, .2, y=25) + check.ring(260, 60., 14, .4, y=25) + [(-30, -104, 1.6), (10, -104, 1.6), (54, -104, 1.6), (-34, -87, 1.6), (55, -82, 1.6), (10, -79, 1.6), (-60, -90, 1.6), (30, -96, 1.6), (38, -84, 1.6), (-12, -80, 1.6), (-90, -82, 1.6), (105, -78, 1.6), (-130, -84, 1.6), (-120, 20, 1.6), (-70, 55, 1.6), (-60, 110, 1.6), (100, 10, 1.6), (70, 60, 1.6), (50, 110, 1.6), (0, 170, 1.6)]
+HEIGHTS = {'all heights': (-1e9, 1e9)}; LINES = {'all heights': (-142.254, 147.344, -162.017, 180.727)}          # to the south the islands and hedges of the forecourt, before that the kerb at -101.48
+EYES = check.ring(210, 1.7, 28, y=25) + check.ring(420, 90., 12, .2, y=25) + check.ring(260, 60., 14, .4, y=25) + [(-30, -104, 1.6), (10, -104, 1.6), (54, -104, 1.6), (-34, -87, 1.6), (55, -82, 1.6), (10, -79, 1.6), (-60, -90, 1.6), (30, -96, 1.6), (38, -84, 1.6), (-12, -80, 1.6), (-90, -82, 1.6), (105, -78, 1.6), (-88, -112, 1.6), (0, -120, 1.6), (112, -116, 1.6), (-110, -145, 1.6), (-130, -84, 1.6), (-120, 20, 1.6), (-70, 55, 1.6), (-60, 110, 1.6), (100, 10, 1.6), (70, 60, 1.6), (50, 110, 1.6), (0, 170, 1.6)]
 # Read off the photographs with the solved cameras, not off the model: spot, how far off the nearest corner may be (README.md, "Shape")
 KNOWN = {'middle of the great rooflight, west': (-24.9, -15.5, 31.4, 1.5), 'rooflight in the middle': (2., -1., 35.6, 1.2), 'rooflight at the north tip': (-1., 108.4, 21.6, 1.2), 'foot of the wavy canopy, west': (-6.3, -81.7, 0., .6), 'foot of the wavy canopy, east': (26.6, -80.9, 0., .6), 'east tip of the wavy canopy': (43.8, -75.5, 9., 1.5), 'end of the western arm, south corner': (-115.7, 31., 16.9, .5)}
 

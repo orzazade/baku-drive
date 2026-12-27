@@ -76,7 +76,7 @@ Numbers in plan axes; `shape.to_model` turns them into model axes.
 
 - The back below 20 m and the rear hall: seen only from above and during construction (2023 to 2025). The number of machines on its roof is right in kind, not counted.
 - The end of the ramp behind its mouth is a dark wall after 5 m.
-- The three flags carry stripes and moon without the star's fine points.
+- The three poles are bare: their flags are `FlagSmall.glb` (flag-pole/places.json).
 
 ## What still differs
 

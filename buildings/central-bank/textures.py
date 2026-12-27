@@ -8,11 +8,11 @@ from pictures import enc, band, normal, orm
 save = lambda name, a, q=92: pictures.save(os.path.join(here, 'textures'), name, a, q)
 
 # Gold mirror panes: 8 x 4 cells, 24 rooms and in the top row 8 closed strips. MIRROR is the share of the sky a pane sends back, D what comes through from behind.
-W, H = 256, 512; MIRROR = np.array([.62, .285, .072]); GLOW = np.array([.150, .054, .008]); col = np.zeros((4*H, 8*W, 3)); mr = np.zeros((4*H, 8*W, 3)); v, u = np.mgrid[:H, :W]; u = (u + .5)/W; v = (v + .5)/H
+W, H = 256, 512; MIRROR = np.array([.50, .200, .074]); GLOW = np.array([.115, .040, .010]); col = np.zeros((4*H, 8*W, 3)); mr = np.zeros((4*H, 8*W, 3)); v, u = np.mgrid[:H, :W]; u = (u + .5)/W; v = (v + .5)/H
 for k in range(32):
     r = np.random.default_rng(1500 + k); rough = np.full((H, W), .035 + .012*r.random()); D = np.ones((H, W, 3))*GLOW*r.uniform(.85, 1.1); M = MIRROR*(1 + r.normal(0, .012))
     if k < 24:                                                   # windows: most look like the walls, some let the light blinds or the room through
-        if k > 13: D = np.ones((H, W, 3))*np.array([.46, .270, .040])*r.uniform(.7, 1.1); M = MIRROR*r.uniform(.78, .92)
+        if k > 13: D = np.ones((H, W, 3))*np.array([.30, .135, .036])*r.uniform(.7, 1.1); M = MIRROR*r.uniform(.78, .92)
         if k in (18, 19, 22, 23): end = r.uniform(.3, .75); D = np.where((v > end)[..., None], D, GLOW*.9)             # blind half down
         if k in (20, 21): D = np.ones((H, W, 3))*np.array([.075, .034, .007])                                                                     # no blind: the dark room
         D = D*(1 - .35*np.exp(-((v - .03)/.03)**2)[..., None]); x = r.uniform(.1, .7)

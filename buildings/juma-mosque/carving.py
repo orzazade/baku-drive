@@ -18,7 +18,7 @@ def slope(H, k):
 
 class Board:
     """A stretch of stone, w by h metres, k points for a metre. Strokes and leaves stand out of it."""
-    def __init__(s, w, h, k, wrap=False): s.k, s.w, s.h, s.wrap = k, w, h, wrap; s.H = np.zeros((round(h*k), round(w*k)))
+    def __init__(s, w, h, k, wrap=False): s.k, s.w, s.h, s.wrap = k, w, h, wrap; s.fat = 1.; s.H = np.zeros((round(h*k), round(w*k)))
     def window(s, P, r):
         lo = np.floor((P.min(0) - r)*s.k).astype(int); hi = np.ceil((P.max(0) + r)*s.k).astype(int) + 1; lo[1], hi[1] = max(lo[1], 0), min(hi[1], s.H.shape[0])
         if not s.wrap: lo[0], hi[0] = max(lo[0], 0), min(hi[0], s.H.shape[1])
@@ -52,9 +52,9 @@ class Board:
         s.dot(p, r*.24, high*1.1)
     def spiral(s, c, r, a0, way, high, rng, thick=None, turns=1.35, heart=None):
         """A tendril that rolls up round c, with leaves on its outside and a flower or a half leaf in its middle."""
-        t = np.linspace(0, 1, 34); a = a0 + way*turns*tau*t; rr = r*(1 - .80*t**.85); w = thick or np.clip(r*.19, .009, .021); q = np.stack([c[0] + rr*np.cos(a), c[1] + rr*np.sin(a)], 1); s.stroke(q, w*(1 - .35*t), high)
+        t = np.linspace(0, 1, 34); a = a0 + way*turns*tau*t; rr = r*(1 - .80*t**.85); w = s.fat*(thick or np.clip(r*.19, .009, .021)); q = np.stack([c[0] + rr*np.cos(a), c[1] + rr*np.sin(a)], 1); s.stroke(q, w*(1 - .35*t), high)
         for f in np.arange(.10, .62, .125):
-            i = int(f*33); g = a[i] + way*(pi/2 - .95 - .1*rng.random()); s.leaf(q[i], a[i] + way*.55*(-1), r*.52*(1 - .4*f), r*.27, high*.9, bend=way*1.3); i2 = min(i + 2, 32); s.leaf(q[i2], a[i2] + pi + way*.9, r*.42*(1 - .3*f), r*.22, high*.85, bend=way*1.)
+            i = int(f*33); g = a[i] + way*(pi/2 - .95 - .1*rng.random()); s.leaf(q[i], a[i] + way*.55*(-1), r*.52*(1 - .4*f)*s.fat**.5, r*.27*s.fat, high*.9, bend=way*1.3); i2 = min(i + 2, 32); s.leaf(q[i2], a[i2] + pi + way*.9, r*.42*(1 - .3*f)*s.fat**.5, r*.22*s.fat, high*.85, bend=way*1.)
         k = heart if heart is not None else rng.integers(0, 3)
         if k < 2: s.flower(q[-1], r*(.40 if k else .36), high, 5 + int(k), a[-1])
         else:
@@ -113,14 +113,14 @@ def bands():
     k = 1024; A = np.zeros((round(WIDE[1]*k), round(WIDE[0]*k))); r = np.random.default_rng(1899)
     def room(name): y0, y1 = BANDS[name]; return Board(WIDE[0], y1 - y0, k, True)
     def lay(name, b): i = round(BANDS[name][0]*k); A[i:i + b.H.shape[0]] = b.H
-    b = room('wave'); m = 8; h = b.h; t = np.linspace(0, 1, 12*m + 1); f = lambda t: np.stack([t*1.9999, h/2 + .062*np.sin(t*m/2*tau)], -1); b.stroke(f(t), .014, .018)                # a tendril in waves with a curled leaf in each bend
+    b = room('wave'); b.fat = 1.5; m = 8; h = b.h; t = np.linspace(0, 1, 12*m + 1); f = lambda t: np.stack([t*1.9999, h/2 + .062*np.sin(t*m/2*tau)], -1); b.stroke(f(t), .014, .018)                # a tendril in waves with a curled leaf in each bend
     for i in range(m):
         x = (i + .5)*2./m; up = 1 if i % 2 else -1; c = np.array([x, h/2 + up*.022]); b.spiral(c, .064, -up*pi/2 + .5, up, .018, r, .013, 1.1, 0)
         for u, l in ((-1.2, .10), (-.6, .062), (0, .05), (.6, .062), (1.2, .10)): b.leaf(np.array([x + .012*u, h/2 - up*.066]), -up*pi/2 + up*u, l, .026, .016, bend=u*.5*up)
         b.leaf(np.array([x - .085, h/2 + up*.050]), up*pi/2 + .3*up, .055, .028, .016, bend=-1.1*up); b.leaf(np.array([x + .085, h/2 + up*.050]), up*pi/2 - .3*up, .055, .028, .016, bend=1.1*up)
     for y in (.006, h - .006): b.stroke([[0, y], [1.9995, y]], .010, .014)
     lay('wave', b)
-    b = room('vine'); fill(b, lambda x, y: min(y, b.h - y) - .010, r, .068, .030, .020, .002, 5200)
+    b = room('vine'); b.fat = 1.45; fill(b, lambda x, y: min(y, b.h - y) - .010, r, .068, .030, .020, .002, 5200)
     for y in (.005, b.h - .005): b.stroke([[0, y], [1.9995, y]], .010, .016)
     lay('vine', b)
     b = room('fret'); m = 9; w = 2./m; h = b.h                                                                               # long six-sided rings, one leaning on the next
@@ -129,30 +129,27 @@ def bands():
             x0, x1 = i*w + .010 + o*.9, (i + 1)*w - .010 - o*.9; y0, y1 = .018 + o, h - .018 - o; s_ = .040*(1 - j*.18); P = [[x0 + s_, y0], [x1 - s_*.2, y0], [x1 + .012, h/2 + .0], [x1 - s_*.9, y1], [x0 + s_*.2, y1], [x0 - .012, h/2], [x0 + s_, y0]] if j < 2 else [[x0 + s_, y0], [x1 - s_*.4, y0], [x1, h/2], [x1 - s_, y1], [x0 + s_*.4, y1], [x0, h/2], [x0 + s_, y0]]
             b.stroke(P, .0135, .017, .35, .1)
     lay('fret', b)
-    b = room('plait'); m = 3; w = 2./m; h = b.h; e = .0135; D = .030; Y = (.104, .070)                                       # two straps on each side cross in a knot; between two knots lies a long six-sided ring
+    b = room('plait'); m = 3; w = 2./m; h = b.h; e = .0185; Y = (.106, .071, .036); D = (.056, 0., -.056)      # three straps on each side; in the knot they cross like a woven basket
     for i in range(m):
-        c = (i + .5)*w; L = []
-        for y, d in zip(Y, (-D, D)):
-            for s in (-1, 1): P = [[c - w/2 - .01, s*y], [c - y + d, s*y], [c + y + d, -s*y], [c + w/2 + .01, -s*y]]; b.stroke(np.array(P) + [0, h/2], e, .016, .35, .1); L.append((s, d))
-        x0, x1 = c + .088, c + w - .088; b.stroke(np.array([[x0, 0], [x0 + .034, .034], [x1 - .034, .034], [x1, 0], [x1 - .034, -.034], [x0 + .034, -.034], [x0, 0]]) + [0, h/2], e, .016, .35, .1)
-        for a, (s, d) in enumerate(L):
-            for q, (s2, d2) in enumerate(L):
-                if s < 0 or s2 > 0: continue
-                x = (d + d2)/2; y = -(x - d); p = np.array([c + x, h/2 + y]); t = np.array([1, -1.])*.0135 if (d > 0) == (d2 > 0) else np.array([1, 1.])*.0135; b.stroke([p - t, p + t], e, .0195, .3, .1, over=.005)
+        c = (i + .5)*w
+        for o in range(3):
+            for s in (-1, 1): P = [[c - w/2 - .01, s*Y[o]], [c + D[o] - Y[o], s*Y[o]], [c + D[o] + Y[2 - o], -s*Y[2 - o]], [c + w/2 + .01, -s*Y[2 - o]]]; b.stroke(np.array(P) + [0, h/2], e, .017, .22, .05)
+        for a in range(3):
+            for q in range(3): x, y = (D[a] + D[q])/2, (D[a] - D[q])/2; t = np.array([1, -1. if (a + q) % 2 else 1.])*.017; u = np.array([c + x, h/2 + (y)]); b.stroke([u - t, u + t], e, .0205, .22, .05, over=.0045)
     lay('plait', b); return A, k
 
 
 # --- the panels -------------------------------------------------------------------------------------------------------------------------------
 def gate_edge(x):
     """Upper edge of the frame round the pointed arch of the gate, over the spot x from its middle (0 is the lower edge of the panel)."""
-    return np.interp(x, [0, .365, .73, 1.09, 1.31, 1.42], [1.39, 1.18, .91, .58, .25, .06])
+    return np.interp(x, [0, .31, .67, .98, 1.18, 1.34, 1.42], [1.33, 1.20, 1.03, .74, .53, .24, .06])
 
 
 def panels():
     k = 2048/SIDE; A = np.zeros((2048, 2048)); r = np.random.default_rng(1437)
     def room(name): x0, y0, x1, y1 = PANELS[name]; return Board(x1 - x0, y1 - y0, k)
     def lay(name, b): j, i = round(PANELS[name][0]*k), round(PANELS[name][1]*k); h, w = b.H.shape; h, w = min(h, 2048 - i), min(w, 2048 - j); A[i:i + h, j:j + w] = b.H[:h, :w]
-    b = room('gate'); xs = np.linspace(0, 1.5, 200); E = np.stack([xs, gate_edge(xs)], 1); fill(b, lambda x, y: min(1.41 - x, 1.56 - y, x + .05, np.hypot(E[:, 0] - x, E[:, 1] - y).min()*(1 if y > gate_edge(x) else -1)), r, .105, .040, .021, .004, 9000); lay('gate', b)
+    b = room('gate'); b.fat = 1.5; xs = np.linspace(0, 1.5, 200); E = np.stack([xs, gate_edge(xs)], 1); fill(b, lambda x, y: min(1.41 - x, 1.56 - y, x + .05, np.hypot(E[:, 0] - x, E[:, 1] - y).min()*(1 if y > gate_edge(x) else -1)), r, .120, .034, .024, .002, 12000); lay('gate', b)
     b = room('kufic'); fill(b, lambda x, y: min(x, b.w - x, y, b.h - y), r, .10, .045, .011, .004, 2600); script(b, 'بسم الله الرحمن الرحيم', (.06, .05, 2.34, .37), .021, .006, '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', .012); lay('kufic', b)
     b = room('door'); R0, S = 1.50*.904, .885; arc = lambda x, y: np.hypot(x, y + .60*.904) - 1.50*.904                             # the field over the round arch, from its middle to the right (scale .904)
     b.H[:] = 0; fill(b, lambda x, y: min(1.19 - x, .865 - y, x + .05, arc(x, y) - .065), r, .085, .032, .020, .003, 6000, first=[((1.03, .70), .145, 1)], heart=1); t = np.linspace(.4, pi/2, 60)

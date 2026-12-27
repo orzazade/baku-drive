@@ -9,7 +9,7 @@ stop() { print -u2 -- $1; exit 1 }
 xcode-select -p > /dev/null 2>&1 || stop "Xcode is missing. Unreal needs it to build the game code."
 [[ -d /Applications/Blender.app ]] || print "Blender is not here. You need it only to change models (blender.org, free)."
 command -v cargo > /dev/null || print "Rust is not here. You need it only to change the map (rustup.rs, free)."
-free=$(( $(df -k $root | tail -1 | awk '{print $4}') / 1048576 )); (( free >= 20 )) || stop "20 GB of free disk are needed, $free GB are free."
+free=$(( $(df -k $root | tail -1 | awk '{print $4}') / 1048576 )); (( free >= 25 )) || stop "25 GB of free disk are needed, $free GB are free."
 
 mkdir -p $root/target/packs
 # One pack: its files are listed with their checksums in <pack>.sums. Each file is checked, unpacked and thrown away before the next one comes, so little room is needed.
@@ -41,8 +41,11 @@ cp -R $ue/Templates/TP_VehicleAdv/Content/VehicleTemplate $to/
 rm -rf $to/VehicleTemplate/Blueprints/OffroadCar
 cp -R $ue/Templates/TemplateResources/Standard/Vehicles/Content/. $to/Vehicles
 cp -R $ue/Templates/TemplateResources/High/Input/Content/. $to/Input
-chmod -R u+w $to/VehicleTemplate $to/Vehicles $to/Input
+# The body of the player on foot.
+mkdir -p $to/Characters; cp -R $ue/Templates/TemplateResources/High/Characters/Content/Mannequins $to/Characters/
+chmod -R u+w $to/VehicleTemplate $to/Vehicles $to/Input $to/Characters
 
 print "Building the game code (a few minutes the first time)"
 $ue/Engine/Build/BatchFiles/Mac/Build.sh BakuDriveEditor Mac Development $root/unreal/BakuDrive.uproject -waitmutex > $root/target/setup.log 2>&1 || stop "The code did not build, see $root/target/setup.log"
+print "The people on the pavements, the way the player walks and the engine sound of your car are not in here: README.md, \"What is not in here\", says how to get them."
 print "Ready. Open $root/unreal/BakuDrive.uproject in Unreal and press Play, or double-click Drive.command."

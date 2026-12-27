@@ -270,10 +270,12 @@ KINDS = {'gap': (.0023, .0028, .016), 'fine': (.0011, .0012, .010), 'edge': (.00
          'seal': (.0040, .0015, .010), 'arch': (.0002, .0055, .045), 'touch': (.0004, .0008, .008), 'soft': (.0030, .0060, .016), 'rim': (0, .003, .020)}
 
 
-def carve(skin, lines, regions, bag, side=1, step=.028, levels=None, extra=None, default=dict(tile='paint'), roll=2, back='gap', border=None, own_kinds=None):
+def carve(skin, lines, regions, bag, side=1, step=.028, levels=None, extra=None, default=dict(tile='paint'), roll=2, back='gap', border=None, own_kinds=None, prints=()):
     """Cut the skin along lines and put every piece into the bag.
 
     lines: (kind, points in the plane, closed). regions: (point inside, dict(tile=, sink=, uv=, drop=)).
+    prints: (outline in the plane, dict): every painted piece inside the outline gets this look; its edge is a line of kind 'print', a
+    seam without a gap.
     """
     KINDS = {**globals()['KINDS'], **(own_kinds or {})}
     B = np.asarray(border if border is not None else skin.border(), float)
@@ -340,7 +342,7 @@ def carve(skin, lines, regions, bag, side=1, step=.028, levels=None, extra=None,
     for e, o in zip(r[1], r[4]):
         ks = [kinds[i] for i in o if i < len(edges) and kinds[i] != 'crease']
         if ks:
-            k = ks[-1] if len(set(ks)) == 1 else next((x for x in ks if x != 'border'), 'border')
+            k = ks[-1] if len(set(ks)) == 1 else next((x for x in ks if x not in ('border', 'print')), 'border')
             kindof[min(e) * n + max(e)] = k
     # Neighbours over each edge.
     E0, E1 = T.ravel(), np.roll(T, -1, 1).ravel()
@@ -378,6 +380,16 @@ def carve(skin, lines, regions, bag, side=1, step=.028, levels=None, extra=None,
         hit = np.nonzero(np.minimum(np.minimum(d[0], d[1]), d[2]) >= -1e-12)[0]
         assert len(hit), ('no piece at', at, sp)
         spec.setdefault(lab[hit[0]], sp)
+    if len(prints):
+        from shapes import inside, PAINT
+        size = np.abs((tq[:, 1, 0] - tq[:, 0, 0]) * (tq[:, 2, 1] - tq[:, 0, 1]) - (tq[:, 2, 0] - tq[:, 0, 0]) * (tq[:, 1, 1] - tq[:, 0, 1]))
+        big = {}
+        for i in np.argsort(-size, kind='stable').tolist(): big.setdefault(int(lab[i]), i)
+        where = np.array(list(big)), tq[list(big.values())].mean(1)
+        for poly, sp in prints:
+            for l in where[0][inside(where[1], np.asarray(poly))].tolist():
+                old = spec.get(l, default)
+                if old['tile'] in PAINT and not old.get('drop') and not old.get('sink'): spec[l] = sp
     get = lambda l: spec.get(l, default)
     # Edge treatment.
     ce = np.nonzero(cut)[0]
@@ -388,7 +400,7 @@ def carve(skin, lines, regions, bag, side=1, step=.028, levels=None, extra=None,
     other = [None if twin[c] < 0 else lab[twin[c] // 3] for c in ce.tolist()]
     h, rr, dp, real = (np.zeros(len(ce)) for _ in range(4))
     for i, kd in enumerate(ck):
-        if kd == 'border': continue
+        if kd in ('border', 'print'): continue
         a, b, c = KINDS[kd]
         s0 = sinks[own[i]]
         s1 = sinks[other[i]] if other[i] is not None else 0

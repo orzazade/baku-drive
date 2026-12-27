@@ -4,7 +4,7 @@ use crate::ground::{Ground, CELL};
 use crate::level;
 use crate::mesh::Mesh;
 use crate::osm::{self, P};
-use crate::{drape, Tiles, TILE, COBBLES, GRASS, GROUND, KERBS, PAVES_AT, ROADS, WATER};
+use crate::{drape, drape_by, Tiles, TILE, COBBLES, GRASS, GROUND, KERBS, PAVES_AT, ROADS, WATER};
 use geo::{unary_union, Area, BooleanOps, Buffer, Coord, LineString, MultiPolygon, Polygon};
 use std::collections::HashMap;
 
@@ -45,6 +45,36 @@ impl Layer {
         self.shapes.push(s);
         self.kinds.push(kind as u8);
     }
+    pub fn len(&self) -> usize { self.shapes.len() }
+    /// All its shapes but those in `leave`, by their place in the row.
+    pub fn without(&self, leave: std::ops::Range<usize>) -> Layer {
+        let mut out = Layer::default();
+        for (i, (s, k)) in self.shapes.iter().zip(&self.kinds).enumerate() { if !leave.contains(&i) { out.add_kind(s.clone(), *k as usize) } }
+        out
+    }
+    /// The kinds that lie at a spot.
+    pub fn kinds_at(&self, p: P) -> Vec<u8> { self.ids(p, p).into_iter().filter(|i| { let r = rings(&self.shapes[*i as usize]); osm::inside(p, &r[0]) && !r[1..].iter().any(|h| osm::inside(p, h)) }).map(|i| self.kinds[i as usize]).collect() }
+    /// Where a photograph shows the paving of a plaza, it holds for everything that crosses the plaza, whatever we guessed for the way or the street: each shape is cut
+    /// at its edge and the part inside gets its kind. `keep`: the plazas themselves. Gives how many shapes were cut.
+    pub fn settle(&mut self, plazas: &[(Vec<P>, usize)], keep: std::ops::Range<usize>) -> usize {
+        let old = std::mem::take(self);
+        let plazas: Vec<_> = plazas.iter().map(|q| (osm::ends(&q.0), MultiPolygon(vec![poly(&q.0, &[])]), q.1)).collect();
+        let mut cut = 0;
+        for (i, (s, k)) in old.shapes.into_iter().zip(old.kinds).enumerate() {
+            let k = k as usize;
+            let (lo, hi) = osm::ends(&s.exterior().0.iter().map(|c| [c.x, c.y]).collect::<Vec<P>>());
+            let on: Vec<_> = plazas.iter().filter(|q| !keep.contains(&i) && q.2 != k && (0..2).all(|a| q.0.0[a] < hi[a] && lo[a] < q.0.1[a])).collect();
+            if on.is_empty() { self.add_kind(s, k); continue }
+            let mut left = MultiPolygon(vec![s]);
+            cut += 1;
+            for q in on {
+                for one in left.intersection(&q.1) { self.add_kind(one, q.2) }
+                left = left.difference(&q.1);
+            }
+            for one in left { self.add_kind(one, k) }
+        }
+        cut
+    }
     /// All shapes that may touch the box between two corners.
     pub fn near(&self, lo: P, hi: P) -> Vec<&Polygon<f64>> { self.ids(lo, hi).into_iter().map(|i| &self.shapes[i as usize]).collect() }
     fn ids(&self, lo: P, hi: P) -> Vec<u32> {
@@ -77,13 +107,19 @@ impl Layer {
 
 /// How far the water of a closed pool lies below its edge, metres.
 const POOL: f64 = 0.15;
+/// How far below the sea the ground lies in front of a quay, metres. `SeaWall` reaches 2 m below it.
+const SUNK: f64 = 1.5;
 
 #[derive(Default)]
 /// `corner`: where streets meet, and kerbs run in a curve.
 /// `path` is paved like `pave` but flat, without a kerb.
-pub struct Skin { pub road: Layer, pub pave: Layer, pub grass: Layer, pub house: Layer, pub path: Layer, pub water: Layer, pub corner: Layer,
+pub struct Skin {
+    /// Of `path` only the ways themselves, without what is paved between the lawns of a park: there lamps, benches and trees may stand.
+    pub stroll: Layer, pub road: Layer, pub pave: Layer, pub grass: Layer, pub house: Layer, pub path: Layer, pub water: Layer, pub corner: Layer,
     /// Closed pools whose edge, floor and islands belong to a model: here only their water, `POOL` below the ground round them.
     pub basin: Layer,
+    /// The water side of a quay: the ground lies under the sea there, right from the wall.
+    pub quay: Layer,
     /// Strips of grass or earth cut out of the pavement.
     pub bed: Layer,
     /// Asphalt that is no street: aprons, runways and car parks.
@@ -153,7 +189,8 @@ fn lay_rows(t: &mut Tiles, g: &Ground, s: &Skin, plan: &level::Plan, rows: std::
         };
         let hole = level::open_cut(plan, lo, hi).intersection(&rect);
         let basin = s.basin.within(lo, hi).intersection(&rect);
-        if [&hole, &road, &pave, &grass, &path, &water, &basin].iter().all(|l| l.0.is_empty()) {
+        let quay = s.quay.within(lo, hi).intersection(&rect);
+        if [&hole, &road, &pave, &grass, &path, &water, &basin, &quay].iter().all(|l| l.0.is_empty()) {
             sum[3] += BLOCK * BLOCK;
             let m = t.of(middle, GROUND);
             let first = m.v.len() as u32;
@@ -181,6 +218,9 @@ fn lay_rows(t: &mut Tiles, g: &Ground, s: &Skin, plan: &level::Plan, rows: std::
         let hard = hard.union(&water).union(&path);
         let grass = grass.intersection(&rect).difference(&hard);
         let bare = rect.difference(&hard).difference(&grass);
+        let (bare, sunk) = if quay.0.is_empty() { (bare, quay) } else { (bare.difference(&quay), bare.intersection(&quay)) };
+        sum[3] += sunk.unsigned_area();
+        for c in sunk.0.iter().flat_map(triangles) { drape_by(t.of(middle, GROUND), g, &c, &|p| (g.sea_level - SUNK - g.at(p)).min(0.0), false) }
         let mut parts: Vec<(usize, MultiPolygon<f64>, usize, f64)> = vec![(2, grass, GRASS, 0.0), (3, bare, GROUND, 0.0), (4, water, WATER, 0.0), (4, basin, WATER, -POOL)];
         for (k, x) in s.road.split(road, lo, hi) { parts.push((0, x, [ROADS, COBBLES][k], 0.0)) }
         for (k, x) in s.pave.split(pave, lo, hi) { parts.push((1, x, PAVES_AT + k, KERB)) }
@@ -195,4 +235,24 @@ fn lay_rows(t: &mut Tiles, g: &Ground, s: &Skin, plan: &level::Plan, rows: std::
         }
     } }
     sum
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_way_across_a_plaza_is_paved_like_the_plaza() {
+        let mut l = Layer::default();
+        l.add_kind(poly(&[[-30.0, -1.0], [30.0, -1.0], [30.0, 1.0], [-30.0, 1.0]], &[]), 0);
+        l.add_kind(poly(&[[-90.0, -1.0], [-80.0, -1.0], [-80.0, 1.0], [-90.0, 1.0]], &[]), 0);
+        let square = vec![[-10.0, -10.0], [10.0, -10.0], [10.0, 10.0], [-10.0, 10.0]];
+        assert_eq!(l.settle(&[(square, 2)], 0..0), 1);
+        let kinds = |p: P| l.shapes.iter().zip(&l.kinds).filter(|x| osm::inside(p, &rings(x.0)[0])).map(|x| *x.1).collect::<Vec<_>>();
+        assert_eq!((kinds([0.0, 0.0]), kinds([-9.0, 0.5]), kinds([-12.0, 0.0]), kinds([20.0, 0.0]), kinds([-85.0, 0.0])), (vec![2], vec![2], vec![0], vec![0], vec![0]));
+        // The plaza itself is left as it is.
+        let mut l = Layer::default();
+        l.add_kind(poly(&[[0.0, 0.0], [5.0, 0.0], [5.0, 5.0], [0.0, 5.0]], &[]), 0);
+        assert_eq!((l.settle(&[(vec![[0.0, 0.0], [5.0, 0.0], [5.0, 5.0], [0.0, 5.0]], 2)], 0..1), l.kinds[0]), (0, 0));
+    }
 }

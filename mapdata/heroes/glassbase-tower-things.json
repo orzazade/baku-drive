@@ -1,0 +1,6 @@
+{
+"areas": [
+{"kind": "plaza", "name": "pavement of Tabriz street before the house", "paving": "slab", "rgb": [150, 147, 141], "outline": [[40.3849184, 49.8504824], [40.3851501, 49.8506594], [40.3853201, 49.8507225], [40.3853258, 49.8506982], [40.3851504, 49.8506331], [40.3849273, 49.8504626]]}],
+"trees": [
+],
+"model": "GlassbaseTower"}

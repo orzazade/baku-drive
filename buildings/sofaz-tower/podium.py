@@ -86,16 +86,12 @@ def star(c, r):
     for a, b, i in zip(A[:-1], A[1:], range(16)): u, v = (r*.72, r*.46) if i % 2 == 0 else (r*.46, r*.72); plate([c - [0, .012, 0], f(a, u) - [0, .004, 0], f(b, v) - [0, .004, 0]], (0, -1, 0), 'Bronze', GOLD); plate([f(a, r*.86), f(b, r*.86), f(b, r), f(a, r)], (0, -1, 0), 'Bronze', GOLD)
 
 
-def flags():
-    """Two poles on the lawn right of the porch: the flag of the country, and the white one of the fund."""
-    for k, (x, y) in enumerate(((12.0, -35.6), (15.2, -35.2))):
-        pole(x, y, -3., 11.6, .08, .04, (.6, .6, .6)); pole(x, y, -.2, .18, .24, .22, (.45, .45, .45)); S = np.linspace(0, 1, 13); d = unit(np.array([.90, -.43, 0.])); o = np.array([-d[1], d[0], 0]); r = 1.3 + 2*k
-        P = lambda s, v: np.array([x, y, 9.6]) + d*(.07 + s*2.5) + o*(.22*s*np.sin(5.5*s + r)) + Z*(1.7*v - .9*s**1.5 + .12*np.sin(4*s + r)*s)
-        for a, b in zip(S[:-1], S[1:]):
-            for j, t in enumerate(((.03, .22, .06), (.55, .02, .03), (.0, .27, .52)) if k == 0 else ((.62, .62, .60),)*3): q = np.array([P(a, j/3), P(b, j/3), P(b, (j + 1)/3), P(a, (j + 1)/3)]); g = unit(np.cross(q[2] - q[0], q[3] - q[1])); g = g if g@o > 0 else -g; plate(q + g*.006, g, 'Paint', t); plate(q - g*.006, -g, 'Paint', t)
+def flagpoles():
+    """Two poles on the lawn right of the porch. The flags are FlagSmall.glb and FlagSmallWhite.glb, which the game moves (flag-pole/places.json)."""
+    for x, y in ((12.0, -35.6), (15.2, -35.2)): pole(x, y, -3., 11.6, .08, .04, (.6, .6, .6)); pole(x, y, -.2, .18, .24, .22, (.45, .45, .45))
 
 
-def build(): bands(); glass(); chain(); porch(); flags()
+def build(): bands(); glass(); chain(); porch(); flagpoles()
 
 
 def hull():

@@ -1,4 +1,5 @@
 #include "BakuCrashSound.h"
+#include "BakuSounds.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Sound/SoundWaveProcedural.h"
@@ -71,7 +72,7 @@ void BakuCrashSound::Play(const UObject* World, float Hit)
 	Wave->SoundGroup = SOUNDGROUP_Effects;
 	Wave->bLooping = false;
 	Wave->QueueAudio(reinterpret_cast<const uint8*>(Sound.GetData()), Sound.Num() * sizeof(int16));
-	UGameplayStatics::PlaySound2D(World, Wave);
+	BakuSounds::Once(World, Wave, 1.0f, 1.0f, Wave->Duration);
 }
 
 bool BakuCrashSound::Save(const TArray<int16>& Sound, const FString& File)

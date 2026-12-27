@@ -7,9 +7,9 @@ the heights, `hull.py` what cars bump into, `view.py` the eyes for the test pict
 
 | | |
 | --- | --- |
-| Palace | 1,167,469 triangles, 7 materials, pictures up to 2048 px, 56.2 MB |
+| Palace | 1,228,162 triangles, 7 materials, pictures up to 2048 px, 58.8 MB (the limit is 60: whatever is added has to be saved elsewhere) |
 | Hull for cars (`ShirvanshahPalaceHit.glb`) | 2,256 triangles, 123 closed bodies. No car fits through a gate or an arch here (the widest is 1.95 m), so none is open |
-| Build on a Linux laptop | 74 to 84 s, 1.6 GB of memory; two builds gave the same file |
+| Build on a Linux laptop | about 85 s |
 
 ```
 nice blender -b -t 5 --factory-startup --python-exit-code 1 -P build.py -- out=/tmp/palace/ShirvanshahPalace.glb
@@ -90,22 +90,34 @@ The first model raised everything the map calls a building from one flat floor. 
 
 ## Colour
 
-Average of the same wall in photograph 279 (afternoon sun from the west) and in the render from the same spot, sRGB, then linear red against green and green against blue:
+Average of a wall, sRGB, 0 to 255. Photograph 279 is afternoon sun from the west, 290 sun (developed very bright), 176 thin cloud, 034 cloud. "Picture" is the render `tomb`, `street` or
+`eastgarden`; "texture" is stone picture times shade, as it is in the file.
 
-| Place | Photograph | Render |
-| --- | --- | --- |
-| Tomb, wall | 189 177 150 (1.16, 1.44) | 180 165 138 (1.21, 1.49) |
-| Tomb, dome | 196 184 162 (1.16, 1.32) | 206 188 157 (1.22, 1.51) |
-| Mosque, wall | 186 159 119 (1.41, 1.88) | 184 158 120 (1.40, 1.83) |
-| Mosque, dome | 205 188 164 (1.21, 1.35) | 199 184 160 (1.19, 1.35) |
-| Wall over the baths | 191 162 117 (1.44, 2.02) | 179 150 108 (1.48, 2.02) |
-| Shaft of the minaret | 150 135 116 (1.25, 1.39) | 163 147 122 (1.26, 1.50) |
+| Place | Photograph | Texture | Picture, before | Picture, now |
+| --- | --- | --- | --- | --- |
+| Wall to the street by the gate of Murad | 156 123 71 (034) | 126 109 82 | 202 167 117 | 172 146 110 |
+| Residence, south side | 207 197 156 (290), 152 141 123 (176) | 158 145 120 | 172 144 105 | 161 143 115 |
+| Tomb, wall | 186 173 146 (279) | 156 142 118 | 176 161 135 | 177 164 141 |
+| Tomb, dome | 206 195 170 (279) | 156 145 124 | 194 177 147 | 175 163 141 |
+| Wall over the baths | 187 158 113 (279) | 123 106 79 | 168 141 103 | 138 119 92 |
 
-Six shades of stone sit in `parts.py` (`GOLD` to `NEW`), `TINT` shifts them for each kind of wall, `1.64` in `build.py` moves all stone at once.
+In shade, the wall right of the residence's portal (`front`): 111 91 67 before, 95 83 69 now; photograph 290 has no neutral shade to set beside it.
+Red less blue in the sunlit pictures is now 34 to 62, not 41 to 85 (ROUND2.md asks for 35 to 60). Six shades of stone sit in `parts.py` (`GOLD` to `NEW`), `TINT` shifts them for each kind of
+wall, `1.64` in `build.py` moves all stone at once.
+
+## Round 2, 26 Dec 2026
+
+- Domes smooth: joints 2.5 mm deep instead of 5, nearly one shade of stone. On the tomb the stars show by their cut lines and a change of shade within one kind of stone, the eight ribs lie flat (1.4 cm).
+- Stone cut flat: no lumps in the normal picture. Dusty beige instead of yellow; on the residence grey, beige and brown stones lie beside each other as on photograph 290.
+- Rain: `build.py` finds the top of every wall; under it a dark hem and runs that fade downwards; damp and moss at the foot and on ledges.
+- The outer walls to the street have thin, short stones (`SMALL`), in the east with worn, uneven faces (`old_face`, from `kit/worn.py`). To pay for it, paving slabs and the
+  stones of the inner low walls and of the baths are larger.
+- Corners of the carved portals are darker, so the carving reads from the street.
+- `ground.json`: lanes, garden across the lane, 31 trees, written by `ground_map.py`. Trees inside the walls carry `up`, their height over the model's zero: they stand on its courts.
 
 ## What stands around the palace, within 60 m
 
-For the map; none of it is in the model. Read from the photographs and OpenStreetMap.
+Read from the photographs and OpenStreetMap; `ground.json` holds what the map needs of it.
 
 - North and west, the lane along the terrace wall: dark grey cobbles (about #6F6A64) with bands and kerbs of pale stone. Cars park close to the wall.
 - Beyond that lane a garden: lawn, date palms, clipped round bushes, a path of pale and pink slabs, a low black iron fence between stone posts with ball
@@ -127,4 +139,7 @@ For the map; none of it is in the model. Read from the photographs and OpenStree
 - The outside stair over the baths is narrower and more even than the real one, which is a broad block of worn stone.
 - The low step in the paved corner north of the residence is missing.
 - The baths are about right in size and layout; every wall there was not measured. The wooden stair down to them is missing.
+- The street wall is still more even than on photograph 034, where the top is broken and whole stones are eaten away.
+- Runs of rain are as wide as a stone, the thin black threads of the photographs are missing.
+- Round 2 has not been looked at in Unreal yet.
 - The land around was read from photographs (about 0.5 m). The map's own heights may differ; see "Place and levels".

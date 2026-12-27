@@ -8,6 +8,9 @@ FIELD, FIELDS, LONG = 3.7062, 31, 57.446    # width of one field of the carpet, 
 HIGH = 3.75                                 # height of one field round the roll
 THICK = 1.10                                # the sheet
 SEAM = (-4.44, 13.73)                       # the dark groove along the roll, y and z: a line between two rows of fields
+SEAM2 = 26.25                               # a second one along the back, seven rows further round (y -26.6, z 14.7): photograph from the hill, 2024
+BEHIND = (-23.4, 1.95)                      # the pale wall at the back: where its face stands and how high; over it a strip of glass leans in under the roll
+GAP = (30.5, 38.5)                          # the recess with the doors in it
 GLASS = -8.9                                # the long glass wall under the roll
 WALL = 58.0                                 # the glass walls at both ends stand this far from the middle
 

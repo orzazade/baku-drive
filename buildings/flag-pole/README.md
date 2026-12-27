@@ -4,11 +4,12 @@ The square on the point of Bayil with the pole that was put up in 2024 and the f
 cranes, no fences: in the photographs of 2023 and 2024 the square was a building site, here it is finished.
 
 `shape.py` is the place as numbers, `square.py` the hill with its walls, stairs, ramp, entrance houses and letters, `pole.py` the pole, the marble foot, the flag and the light masts, `textures.py` the pictures,
-`view.py` the eyes for the test pictures, `check.py` the proof, `lines.json` the outer lines it holds. Shared code is in `../kit`. Sources and licences: `SOURCES.md`.
+`cloth.py`, `bake.py`, `sheet.py`, `wave.hlsl`, `film.py` and `check_wave.py` the waving of the flags (WAVE.md), `view.py` the eyes for the test pictures, `check.py` the proof, `lines.json` the outer lines it holds. Shared code is in `../kit`. Sources and licences: `SOURCES.md`.
 
 | File | Triangles | Materials | MB | Build |
 | --- | --- | --- | --- | --- |
-| `FlagPole.glb` | 218,438 | 9 | 16.2 | 9 s, 0.5 GB |
+| `FlagPole.glb` | 149,078 | 9 | 14.1 | 9 s, 0.5 GB |
+| `FlagSmall.glb`, `FlagSmallTurkey.glb`, `FlagSmallWhite.glb` | 4,096 each | 1 | 0.5, 0.2, 0.2 | with it |
 | `FlagPoleHit.glb` | 1,512 | | 0.1 | closed bodies: storeys, stairs and ramp as slopes, marble foot, pole, houses, lifts, bridges |
 
 ```
@@ -21,10 +22,11 @@ nice blender -b -t 5 --factory-startup --python-exit-code 1 -P view.py -- /tmp/b
 
 ## The flag
 
-- `Flag` is a mesh, a node and a material of its own. Nothing else uses them. It hangs in soft folds, as in a light wind, 80 x 40 m of cloth, 6 cm thick and closed.
+- `Flag` is a mesh, a node and a material of its own. Nothing else uses them. In the file it is a flat sheet, 80 x 40 m, one layer, seen from both sides (`doubleSided`). The game moves it: WAVE.md.
 - The axis of the pole is x -3.8, y 22.0. To let the flag turn with the wind, turn the node `Flag` about that upright line. Now it flies towards 200 degrees (counted from x against the clock).
-- The upper edge at the pole is 204.4 m high, the lower 164.4 m. Texture: u runs from the pole (0) to the free end (1), v from the lower edge (0) to the upper (1), so a cloth shader can move it with u.
+- The upper edge at the pole is 204.4 m high, the lower 164.4 m. TEXCOORD_0 is the picture of the flag, TEXCOORD_1 the place on the cloth, both 0..1 (as in every glTF, v counts down from the upper edge).
 - The hull has no flag.
+- `build.py` also writes the small flags for other buildings: `FlagSmall.glb` (Azerbaijan), `FlagSmallTurkey.glb`, `FlagSmallWhite.glb`, each 4 x 2 m, 4,096 triangles. Zero is the upper corner at the pole. Where they go: `places.json`.
 
 ## Light
 

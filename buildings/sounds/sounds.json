@@ -1,0 +1,1229 @@
+{
+  "city_day": {
+    "file": "city_day.flac",
+    "seconds": 44.0,
+    "channels": 2,
+    "loop": true,
+    "lufs": -23.0,
+    "peak_dbfs": -11.7,
+    "true_peak_dbtp": -11.7,
+    "from": [
+      {
+        "source": "city_near",
+        "title": "R20-05-Distant Traffic in City.wav",
+        "page": "https://archive.org/details/Red_Library_Ambience_2",
+        "licence": "CC0 1.0 Universal"
+      },
+      {
+        "source": "city_air",
+        "title": "R10-02-Urban Ambient Noise Whoosh and Hum.wav",
+        "page": "https://archive.org/details/Red_Library_Ambience_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "city_night": {
+    "file": "city_night.flac",
+    "seconds": 46.0,
+    "channels": 2,
+    "loop": true,
+    "lufs": -23.0,
+    "peak_dbfs": -8.0,
+    "true_peak_dbtp": -8.0,
+    "from": [
+      {
+        "source": "city_far",
+        "title": "AMBTraf_Distant traffic rumble_CS_USC.wav",
+        "page": "https://archive.org/details/SSE_Library_AMBIENCE",
+        "licence": "CC0 1.0 Universal"
+      },
+      {
+        "source": "wind_dull",
+        "title": "R22-15-Noisy Dull Wind.wav",
+        "page": "https://archive.org/details/Red_Library_Nature_Wind",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": "the two cars far away"
+  },
+  "sea": {
+    "file": "sea.flac",
+    "seconds": 42.0,
+    "channels": 2,
+    "loop": true,
+    "lufs": -23.0,
+    "peak_dbfs": -6.8,
+    "true_peak_dbtp": -6.8,
+    "from": [
+      {
+        "source": "pier",
+        "title": "G54-04-Pier Lap.wav",
+        "page": "https://archive.org/details/GOLD_TAPE_53_54_Water",
+        "licence": "CC0 1.0 Universal"
+      },
+      {
+        "source": "caspian",
+        "title": "Сквер им. Стальского, Махачкала, Респ. Дагестан, Россия, 367013 - Caspian Sea",
+        "page": "https://archive.org/details/aporee_51450_58707",
+        "licence": "Public Domain Mark 1.0"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "wind_1": {
+    "file": "wind_1.flac",
+    "seconds": 40.0,
+    "channels": 2,
+    "loop": true,
+    "lufs": -23.0,
+    "peak_dbfs": -9.8,
+    "true_peak_dbtp": -9.8,
+    "from": [
+      {
+        "source": "wind_steady",
+        "title": "G55-13-Steady Wind.wav",
+        "page": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": "the slow gusts (only louder and softer)"
+  },
+  "wind_2": {
+    "file": "wind_2.flac",
+    "seconds": 42.0,
+    "channels": 2,
+    "loop": true,
+    "lufs": -23.0,
+    "peak_dbfs": -9.1,
+    "true_peak_dbtp": -9.1,
+    "from": [
+      {
+        "source": "wind_blow",
+        "title": "G56-26-Steady Blowing Wind.wav",
+        "page": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
+        "licence": "CC0 1.0 Universal"
+      },
+      {
+        "source": "wind_gusts",
+        "title": "G56-14-Dry Wind Gusts.wav",
+        "page": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": "part of the gusts (only louder and softer)"
+  },
+  "park": {
+    "file": "park.flac",
+    "seconds": 40.0,
+    "channels": 2,
+    "loop": true,
+    "lufs": -23.0,
+    "peak_dbfs": -5.7,
+    "true_peak_dbtp": -5.7,
+    "from": [
+      {
+        "source": "trees",
+        "title": "G55-03-Wind in Trees.wav",
+        "page": "https://archive.org/details/GOLD_TAPE_55_56_Weather-Wind",
+        "licence": "CC0 1.0 Universal"
+      },
+      {
+        "source": "sparrows",
+        "title": "Plymouth, UK - Sparrows, Kinterbury Creek",
+        "page": "https://archive.org/details/aporee_21145_24569",
+        "licence": "Public Domain Mark 1.0"
+      },
+      {
+        "source": "pigeon",
+        "title": "R01-28-Pigeon Coos.wav",
+        "page": "https://archive.org/details/Red_Library_Animals_Birds",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "crickets": {
+    "file": "crickets.flac",
+    "seconds": 40.0,
+    "channels": 2,
+    "loop": true,
+    "lufs": -23.0,
+    "peak_dbfs": -7.4,
+    "true_peak_dbtp": -7.1,
+    "from": [
+      {
+        "source": "crickets",
+        "title": "G16-07-Crickets Near and Far.wav",
+        "page": "https://archive.org/details/GOLD_TAPE_16_17_18_Ambience",
+        "licence": "CC0 1.0 Universal"
+      },
+      {
+        "source": "wind_dull",
+        "title": "R22-15-Noisy Dull Wind.wav",
+        "page": "https://archive.org/details/Red_Library_Nature_Wind",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": "crickets 1/8 faster and higher, as on a warm night"
+  },
+  "crowd": {
+    "file": "crowd.flac",
+    "seconds": 42.0,
+    "channels": 2,
+    "loop": true,
+    "lufs": -23.0,
+    "peak_dbfs": -11.5,
+    "true_peak_dbtp": -11.5,
+    "from": [
+      {
+        "source": "crowd_out",
+        "title": "G30-69-Outdoor Crowd Walla.wav",
+        "page": "https://archive.org/details/GOLD_TAPE_28_29_30_Crowds",
+        "licence": "CC0 1.0 Universal"
+      },
+      {
+        "source": "crowd_picnic",
+        "title": "CRWDMisc_Large walla at outdoor picnic event_CS_USC.wav",
+        "page": "https://archive.org/details/SSE_Library_CROWDS",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "cafe": {
+    "file": "cafe.flac",
+    "seconds": 42.0,
+    "channels": 2,
+    "loop": true,
+    "lufs": -23.0,
+    "peak_dbfs": -9.4,
+    "true_peak_dbtp": -9.4,
+    "from": [
+      {
+        "source": "cafe_walla",
+        "title": "AMBRest_Cafe ambience; good walla_CS_USC.wav",
+        "page": "https://archive.org/details/SSE_Library_AMBIENCE",
+        "licence": "CC0 1.0 Universal"
+      },
+      {
+        "source": "cafe_dishes",
+        "title": "AMBRest_Restaurant background walla and dishes_CS_USC.wav",
+        "page": "https://archive.org/details/SSE_Library_AMBIENCE",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "metro": {
+    "file": "metro.flac",
+    "seconds": 42.0,
+    "channels": 2,
+    "loop": true,
+    "lufs": -23.0,
+    "peak_dbfs": -9.8,
+    "true_peak_dbtp": -9.8,
+    "from": [
+      {
+        "source": "escalator_hall",
+        "title": "Budapest, Deak Ferenc Ter Metro Station - Escalator",
+        "page": "https://archive.org/details/aporee_34266_39393",
+        "licence": "Public Domain Mark 1.0"
+      },
+      {
+        "source": "escalator",
+        "title": "MACHEscl_Escalator with odd high frequency element_CHS_USC.wav",
+        "page": "https://archive.org/details/SSE_Library_MACHINES",
+        "licence": "CC0 1.0 Universal"
+      },
+      {
+        "source": "station_hall",
+        "title": "G17-32-Interior Train Station.wav",
+        "page": "https://archive.org/details/GOLD_TAPE_16_17_18_Ambience",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": "more echo on the people"
+  },
+  "passage": {
+    "file": "passage.flac",
+    "seconds": 42.0,
+    "channels": 2,
+    "loop": true,
+    "lufs": -23.0,
+    "peak_dbfs": -10.2,
+    "true_peak_dbtp": -10.2,
+    "from": [
+      {
+        "source": "underpass",
+        "title": "Poznan, Ogrody district, near Rusalka lake - underpass",
+        "page": "https://archive.org/details/aporee_22497_26104",
+        "licence": "Public Domain Mark 1.0"
+      }
+    ],
+    "made_by_code": "hum of the lamps, more echo"
+  },
+  "fountain": {
+    "file": "fountain.flac",
+    "seconds": 40.0,
+    "channels": 2,
+    "loop": true,
+    "lufs": -23.0,
+    "peak_dbfs": -9.8,
+    "true_peak_dbtp": -9.4,
+    "from": [
+      {
+        "source": "fountain_yard",
+        "title": "WATRFoun_Water fountain; decorative; courtyard_CS_USC.wav",
+        "page": "https://archive.org/details/SSE_Library_WATER",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "rain": {
+    "file": "rain.flac",
+    "seconds": 40.0,
+    "channels": 2,
+    "loop": true,
+    "lufs": -23.0,
+    "peak_dbfs": -10.7,
+    "true_peak_dbtp": -10.7,
+    "from": [
+      {
+        "source": "rain_heavy",
+        "title": "R30-25a-Steady Heavy Rain.wav",
+        "page": "https://archive.org/details/Red_Library_Nature_Rain",
+        "licence": "CC0 1.0 Universal"
+      },
+      {
+        "source": "rain_hard",
+        "title": "R22-16-Rain on Hard Surface.wav",
+        "page": "https://archive.org/details/Red_Library_Nature_Rain",
+        "licence": "CC0 1.0 Universal"
+      },
+      {
+        "source": "rain_hard_2",
+        "title": "R22-21-Rain on Hard Surface.wav",
+        "page": "https://archive.org/details/Red_Library_Nature_Rain",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_stone_1": {
+    "file": "step_stone_1.flac",
+    "seconds": 0.256,
+    "channels": 1,
+    "loop": false,
+    "lufs": -22.4,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_stone",
+        "title": "R10-55-Slow Confident Footsteps.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_stone_2": {
+    "file": "step_stone_2.flac",
+    "seconds": 0.259,
+    "channels": 1,
+    "loop": false,
+    "lufs": -22.3,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_stone",
+        "title": "R10-55-Slow Confident Footsteps.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_stone_3": {
+    "file": "step_stone_3.flac",
+    "seconds": 0.273,
+    "channels": 1,
+    "loop": false,
+    "lufs": -23.5,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_stone",
+        "title": "R10-55-Slow Confident Footsteps.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_stone_4": {
+    "file": "step_stone_4.flac",
+    "seconds": 0.258,
+    "channels": 1,
+    "loop": false,
+    "lufs": -20.5,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_stone",
+        "title": "R10-55-Slow Confident Footsteps.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_stone_5": {
+    "file": "step_stone_5.flac",
+    "seconds": 0.263,
+    "channels": 1,
+    "loop": false,
+    "lufs": -21.5,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_stone",
+        "title": "R10-55-Slow Confident Footsteps.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_stone_6": {
+    "file": "step_stone_6.flac",
+    "seconds": 0.275,
+    "channels": 1,
+    "loop": false,
+    "lufs": -23.4,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_stone",
+        "title": "R10-55-Slow Confident Footsteps.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_stone_7": {
+    "file": "step_stone_7.flac",
+    "seconds": 0.26,
+    "channels": 1,
+    "loop": false,
+    "lufs": -24.0,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -2.9,
+    "from": [
+      {
+        "source": "steps_stone",
+        "title": "R10-55-Slow Confident Footsteps.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_stone_8": {
+    "file": "step_stone_8.flac",
+    "seconds": 0.229,
+    "channels": 1,
+    "loop": false,
+    "lufs": -24.1,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -2.9,
+    "from": [
+      {
+        "source": "steps_stone",
+        "title": "R10-55-Slow Confident Footsteps.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_grass_1": {
+    "file": "step_grass_1.flac",
+    "seconds": 0.336,
+    "channels": 1,
+    "loop": false,
+    "lufs": -25.4,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -2.9,
+    "from": [
+      {
+        "source": "steps_ground",
+        "title": "R10-48-Light but Quick Steps on Ground.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_grass_2": {
+    "file": "step_grass_2.flac",
+    "seconds": 0.353,
+    "channels": 1,
+    "loop": false,
+    "lufs": -22.2,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_ground",
+        "title": "R10-48-Light but Quick Steps on Ground.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_grass_3": {
+    "file": "step_grass_3.flac",
+    "seconds": 0.352,
+    "channels": 1,
+    "loop": false,
+    "lufs": -22.1,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_ground",
+        "title": "R10-48-Light but Quick Steps on Ground.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_grass_4": {
+    "file": "step_grass_4.flac",
+    "seconds": 0.348,
+    "channels": 1,
+    "loop": false,
+    "lufs": -20.1,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_ground",
+        "title": "R10-48-Light but Quick Steps on Ground.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_grass_5": {
+    "file": "step_grass_5.flac",
+    "seconds": 0.342,
+    "channels": 1,
+    "loop": false,
+    "lufs": -20.8,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_ground",
+        "title": "R10-48-Light but Quick Steps on Ground.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_grass_6": {
+    "file": "step_grass_6.flac",
+    "seconds": 0.346,
+    "channels": 1,
+    "loop": false,
+    "lufs": -22.7,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_ground",
+        "title": "R10-48-Light but Quick Steps on Ground.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_run_1": {
+    "file": "step_run_1.flac",
+    "seconds": 0.221,
+    "channels": 1,
+    "loop": false,
+    "lufs": -20.1,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_run",
+        "title": "R10-40-Muffled Running or Jogging.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_run_2": {
+    "file": "step_run_2.flac",
+    "seconds": 0.235,
+    "channels": 1,
+    "loop": false,
+    "lufs": -19.3,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_run",
+        "title": "R10-40-Muffled Running or Jogging.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_run_3": {
+    "file": "step_run_3.flac",
+    "seconds": 0.27,
+    "channels": 1,
+    "loop": false,
+    "lufs": -18.9,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_run",
+        "title": "R10-40-Muffled Running or Jogging.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_run_4": {
+    "file": "step_run_4.flac",
+    "seconds": 0.265,
+    "channels": 1,
+    "loop": false,
+    "lufs": -21.1,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_run",
+        "title": "R10-40-Muffled Running or Jogging.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_run_5": {
+    "file": "step_run_5.flac",
+    "seconds": 0.251,
+    "channels": 1,
+    "loop": false,
+    "lufs": -19.9,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_run",
+        "title": "R10-40-Muffled Running or Jogging.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_run_6": {
+    "file": "step_run_6.flac",
+    "seconds": 0.259,
+    "channels": 1,
+    "loop": false,
+    "lufs": -19.5,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_run",
+        "title": "R10-40-Muffled Running or Jogging.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_run_7": {
+    "file": "step_run_7.flac",
+    "seconds": 0.231,
+    "channels": 1,
+    "loop": false,
+    "lufs": -21.3,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_run",
+        "title": "R10-40-Muffled Running or Jogging.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "step_run_8": {
+    "file": "step_run_8.flac",
+    "seconds": 0.233,
+    "channels": 1,
+    "loop": false,
+    "lufs": -20.8,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "steps_run",
+        "title": "R10-40-Muffled Running or Jogging.wav",
+        "page": "https://archive.org/details/Red_Library_Footsteps_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "gull_1": {
+    "file": "gull_1.flac",
+    "seconds": 0.537,
+    "channels": 1,
+    "loop": false,
+    "lufs": -10.1,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -2.9,
+    "from": [
+      {
+        "source": "gulls",
+        "title": "XC707075 - European Herring Gull - Larus argentatus.mp3",
+        "page": "https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "gull_2": {
+    "file": "gull_2.flac",
+    "seconds": 0.578,
+    "channels": 1,
+    "loop": false,
+    "lufs": -12.3,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "gulls",
+        "title": "XC707075 - European Herring Gull - Larus argentatus.mp3",
+        "page": "https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "gull_3": {
+    "file": "gull_3.flac",
+    "seconds": 0.662,
+    "channels": 1,
+    "loop": false,
+    "lufs": -12.6,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -2.9,
+    "from": [
+      {
+        "source": "gulls",
+        "title": "XC707075 - European Herring Gull - Larus argentatus.mp3",
+        "page": "https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "gull_4": {
+    "file": "gull_4.flac",
+    "seconds": 0.587,
+    "channels": 1,
+    "loop": false,
+    "lufs": -10.4,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -2.9,
+    "from": [
+      {
+        "source": "gulls",
+        "title": "XC707075 - European Herring Gull - Larus argentatus.mp3",
+        "page": "https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "gull_5": {
+    "file": "gull_5.flac",
+    "seconds": 1.009,
+    "channels": 1,
+    "loop": false,
+    "lufs": -14.0,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -2.9,
+    "from": [
+      {
+        "source": "gulls",
+        "title": "XC707075 - European Herring Gull - Larus argentatus.mp3",
+        "page": "https://commons.wikimedia.org/wiki/File:XC707075_-_European_Herring_Gull_-_Larus_argentatus.mp3",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "crow_1": {
+    "file": "crow_1.flac",
+    "seconds": 0.329,
+    "channels": 1,
+    "loop": false,
+    "lufs": -15.5,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "crows",
+        "title": "Poznan, Jana III Sobieskiego housing estate - crows occupying tall trees",
+        "page": "https://archive.org/details/aporee_21902_25451",
+        "licence": "Public Domain Mark 1.0"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "crow_2": {
+    "file": "crow_2.flac",
+    "seconds": 2.083,
+    "channels": 1,
+    "loop": false,
+    "lufs": -17.4,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "crows",
+        "title": "Poznan, Jana III Sobieskiego housing estate - crows occupying tall trees",
+        "page": "https://archive.org/details/aporee_21902_25451",
+        "licence": "Public Domain Mark 1.0"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "crow_3": {
+    "file": "crow_3.flac",
+    "seconds": 0.377,
+    "channels": 1,
+    "loop": false,
+    "lufs": -14.3,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "crows",
+        "title": "Poznan, Jana III Sobieskiego housing estate - crows occupying tall trees",
+        "page": "https://archive.org/details/aporee_21902_25451",
+        "licence": "Public Domain Mark 1.0"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "crow_4": {
+    "file": "crow_4.flac",
+    "seconds": 0.358,
+    "channels": 1,
+    "loop": false,
+    "lufs": -14.4,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -2.9,
+    "from": [
+      {
+        "source": "crows",
+        "title": "Poznan, Jana III Sobieskiego housing estate - crows occupying tall trees",
+        "page": "https://archive.org/details/aporee_21902_25451",
+        "licence": "Public Domain Mark 1.0"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "dog_1": {
+    "file": "dog_1.flac",
+    "seconds": 1.551,
+    "channels": 1,
+    "loop": false,
+    "lufs": -16.0,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "dog_large",
+        "title": "R29-56-Large Dog Barks Outdoors.wav",
+        "page": "https://archive.org/details/Red_Library_Animals_Dogs",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": "distance: duller, echo from houses"
+  },
+  "dog_2": {
+    "file": "dog_2.flac",
+    "seconds": 2.852,
+    "channels": 1,
+    "loop": false,
+    "lufs": -18.0,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "dog_single",
+        "title": "R01-62-Single Dog Barks.wav",
+        "page": "https://archive.org/details/Red_Library_Animals_Dogs",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": "distance: duller, echo from houses"
+  },
+  "dog_3": {
+    "file": "dog_3.flac",
+    "seconds": 2.104,
+    "channels": 1,
+    "loop": false,
+    "lufs": -15.9,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "dog_medium",
+        "title": "R29-50-Medium Dog Barks.wav",
+        "page": "https://archive.org/details/Red_Library_Animals_Dogs",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": "distance: duller, echo from houses"
+  },
+  "dog_4": {
+    "file": "dog_4.flac",
+    "seconds": 1.879,
+    "channels": 1,
+    "loop": false,
+    "lufs": -16.7,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "dog_large",
+        "title": "R29-56-Large Dog Barks Outdoors.wav",
+        "page": "https://archive.org/details/Red_Library_Animals_Dogs",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": "distance: duller, echo from houses"
+  },
+  "cat_1": {
+    "file": "cat_1.flac",
+    "seconds": 0.645,
+    "channels": 1,
+    "loop": false,
+    "lufs": -11.7,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "cats",
+        "title": "G12-36-Cat Meows.wav",
+        "page": "https://archive.org/details/GOLD_TAPE_12_Animals",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "cat_2": {
+    "file": "cat_2.flac",
+    "seconds": 1.257,
+    "channels": 1,
+    "loop": false,
+    "lufs": -12.7,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -2.9,
+    "from": [
+      {
+        "source": "cats",
+        "title": "G12-36-Cat Meows.wav",
+        "page": "https://archive.org/details/GOLD_TAPE_12_Animals",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "cat_3": {
+    "file": "cat_3.flac",
+    "seconds": 0.857,
+    "channels": 1,
+    "loop": false,
+    "lufs": -15.9,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "cats",
+        "title": "G12-36-Cat Meows.wav",
+        "page": "https://archive.org/details/GOLD_TAPE_12_Animals",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "shout_1": {
+    "file": "shout_1.flac",
+    "seconds": 0.403,
+    "channels": 1,
+    "loop": false,
+    "lufs": -13.3,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "yells",
+        "title": "R28-33-Man Long and Short Yells.wav",
+        "page": "https://archive.org/details/Red_Library_Voices_Men_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "shout_2": {
+    "file": "shout_2.flac",
+    "seconds": 0.383,
+    "channels": 1,
+    "loop": false,
+    "lufs": -13.6,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "gasps_1",
+        "title": "G29-58-Woman Gasps in Surprise.wav",
+        "page": "https://archive.org/details/GOLD_TAPE_28_29_30_Crowds",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "shout_3": {
+    "file": "shout_3.flac",
+    "seconds": 0.419,
+    "channels": 1,
+    "loop": false,
+    "lufs": -13.4,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "yells",
+        "title": "R28-33-Man Long and Short Yells.wav",
+        "page": "https://archive.org/details/Red_Library_Voices_Men_2",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "shout_4": {
+    "file": "shout_4.flac",
+    "seconds": 0.472,
+    "channels": 1,
+    "loop": false,
+    "lufs": -16.3,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "gasps_2",
+        "title": "G29-58-Woman Gasps in Surprise.wav",
+        "page": "https://archive.org/details/GOLD_TAPE_28_29_30_Crowds",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "shout_5": {
+    "file": "shout_5.flac",
+    "seconds": 0.756,
+    "channels": 1,
+    "loop": false,
+    "lufs": -12.9,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "drover",
+        "title": "R21-19-Man Shout for Cattle Drive.wav",
+        "page": "https://archive.org/details/Red_Library_Voices_Men_1",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "shout_6": {
+    "file": "shout_6.flac",
+    "seconds": 0.551,
+    "channels": 1,
+    "loop": false,
+    "lufs": -14.5,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -2.9,
+    "from": [
+      {
+        "source": "gasps_2",
+        "title": "G29-58-Woman Gasps in Surprise.wav",
+        "page": "https://archive.org/details/GOLD_TAPE_28_29_30_Crowds",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "phone_1": {
+    "file": "phone_1.flac",
+    "seconds": 2.95,
+    "channels": 1,
+    "loop": false,
+    "lufs": -8.7,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [],
+    "made_by_code": "all of it"
+  },
+  "phone_2": {
+    "file": "phone_2.flac",
+    "seconds": 1.75,
+    "channels": 1,
+    "loop": false,
+    "lufs": -9.2,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [],
+    "made_by_code": "all of it"
+  },
+  "phone_3": {
+    "file": "phone_3.flac",
+    "seconds": 2.0,
+    "channels": 1,
+    "loop": false,
+    "lufs": -16.0,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [],
+    "made_by_code": "all of it"
+  },
+  "door_car_1": {
+    "file": "door_car_1.flac",
+    "seconds": 2.435,
+    "channels": 1,
+    "loop": false,
+    "lufs": -25.1,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "car_door",
+        "title": "VEHDoor_Car door movement_CS_USC.wav",
+        "page": "https://archive.org/details/SSE_Library_VEHICLES",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "door_car_2": {
+    "file": "door_car_2.flac",
+    "seconds": 2.345,
+    "channels": 1,
+    "loop": false,
+    "lufs": -27.7,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "car_door",
+        "title": "VEHDoor_Car door movement_CS_USC.wav",
+        "page": "https://archive.org/details/SSE_Library_VEHICLES",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "door_car_3": {
+    "file": "door_car_3.flac",
+    "seconds": 1.036,
+    "channels": 1,
+    "loop": false,
+    "lufs": -22.0,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -3.0,
+    "from": [
+      {
+        "source": "car_door_2",
+        "title": "G31-44-Car Door Opening Twice.wav",
+        "page": "https://archive.org/details/GOLD_TAPE_31_Doors",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "lock_1": {
+    "file": "lock_1.flac",
+    "seconds": 0.844,
+    "channels": 1,
+    "loop": false,
+    "lufs": -24.3,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -2.8,
+    "from": [
+      {
+        "source": "lock",
+        "title": "MECHLock_Lock opens; could be door; gun or other small_CS_USC.wav",
+        "page": "https://archive.org/details/SSE_Library_MECHANICAL",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  },
+  "lock_2": {
+    "file": "lock_2.flac",
+    "seconds": 0.523,
+    "channels": 1,
+    "loop": false,
+    "lufs": -24.6,
+    "peak_dbfs": -3.0,
+    "true_peak_dbtp": -2.9,
+    "from": [
+      {
+        "source": "lock",
+        "title": "MECHLock_Lock opens; could be door; gun or other small_CS_USC.wav",
+        "page": "https://archive.org/details/SSE_Library_MECHANICAL",
+        "licence": "CC0 1.0 Universal"
+      }
+    ],
+    "made_by_code": ""
+  }
+}

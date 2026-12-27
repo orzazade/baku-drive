@@ -6,7 +6,7 @@ use crate::surface::rings;
 use crate::{chance, dist, mix, to_wall};
 
 /// Points a piece of 1 along a wall, with its front to `out`.
-fn along(part: &'static str, at: [f64; 3], out: P, size: [f64; 3]) -> Piece {
+pub fn along(part: &'static str, at: [f64; 3], out: P, size: [f64; 3]) -> Piece {
     // Right of someone who looks at the front: see the note on turns in kit.rs.
     let right = [-out[1], out[0]];
     Piece { part, at, turn: (-right[1]).atan2(right[0]).to_degrees(), pitch: 0.0, roll: 0.0, size, colour: [1.0; 3] }

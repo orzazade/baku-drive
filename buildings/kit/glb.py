@@ -43,11 +43,12 @@ def count(S, heavy=12):
     n = np.bincount(np.concatenate([s['W'] for s in S.values()]), minlength=len(mason.makers)); print(' | '.join(f'{mason.makers[i]} {n[i]/1000:.1f}k' for i in np.argsort(-n)[:heavy])); print('total', n.sum(), 'triangles')
 
 
-def write(out, name, S, look, pictures, flat=(), glow=None, own=None, bare=()):
+def write(out, name, S, look, pictures, flat=(), glow=None, own=None, bare=(), both=()):
     """look: material -> (picture or None, roughness, metal). pictures: the folder with <picture>_color.jpg, _orm.jpg and _normal.jpg.
     Pictures in `flat` have no _normal.jpg. glow: material -> (red, green, blue) of its own light, 0 to 1, for lamps the game switches on at night.
     bare: materials without a picture whose corners need no place in one (8 bytes less for each corner; for large files).
-    own: material -> name of a mesh of its own (a flag that moves); all others go into the mesh `name`."""
+    own: material -> name of a mesh of its own (a flag that moves); all others go into the mesh `name`.
+    both: materials seen from both sides, for a sheet without thickness. A material with 'UV1' beside 'UV' gets that as its second place (TEXCOORD_1)."""
     blob, views, acc, images, textures, mats, prims = bytearray(), [], [], [], [], [], []; home = []
     def view(b, target=None):
         while len(blob) % 4: blob.append(0)
@@ -63,12 +64,13 @@ def write(out, name, S, look, pictures, flat=(), glow=None, own=None, bare=()):
             g['pbrMetallicRoughness']['baseColorTexture'] = dict(index=picture(tex + '_color')); o = picture(tex + '_orm'); g['pbrMetallicRoughness']['metallicRoughnessTexture'] = dict(index=o)
             if tex not in flat: g['normalTexture'] = dict(index=picture(tex + '_normal')); g['occlusionTexture'] = dict(index=o)
         if glow and k in glow: g['emissiveFactor'] = [float(x) for x in glow[k]]
-        home.append((own or {}).get(k, name)); mats.append(g); V, N, F, UV, C = s['V'], s['N'], s['F'], s['UV'].copy(), s['C']; P = np.stack([V[:, 0], V[:, 2], -V[:, 1]], 1).astype('<f4'); Q = np.stack([N[:, 0], N[:, 2], -N[:, 1]], 1).astype('<f4'); UV[:, 1] = 1 - UV[:, 1]
+        if k in both: g['doubleSided'] = True
+        home.append((own or {}).get(k, name)); mats.append(g); V, N, F, UV, C = s['V'], s['N'], s['F'], s['UV'].copy(), s['C']; P = np.stack([V[:, 0], V[:, 2], -V[:, 1]], 1).astype('<f4'); Q = np.stack([N[:, 0], N[:, 2], -N[:, 1]], 1).astype('<f4'); UV[:, 1] = 1 - UV[:, 1]; U1 = s['UV1']*[1, -1] + [0, 1] if 'UV1' in s else None
         # Two corners in one spot: nobody sees such a triangle, but Unreal compares each one with all the others and stands still for an hour.
         t = P[F]; thin = (t[:, 0] == t[:, 1]).all(1) | (t[:, 1] == t[:, 2]).all(1) | (t[:, 0] == t[:, 2]).all(1)
-        if thin.any(): used, F = np.unique(F[~thin], return_inverse=True); F = F.reshape(-1, 3); P, Q, UV, C = P[used], Q[used], UV[used], C[used]; print(f'{k}: {thin.sum():,} triangles without a size left out')
+        if thin.any(): used, F = np.unique(F[~thin], return_inverse=True); F = F.reshape(-1, 3); P, Q, UV, C = P[used], Q[used], UV[used], C[used]; U1 = U1 if U1 is None else U1[used]; print(f'{k}: {thin.sum():,} triangles without a size left out')
         col = np.concatenate([np.round(C*255), np.full((len(C), 1), 255)], 1).astype('u1')
-        prims.append(dict(attributes=dict(POSITION=accessor(P, 'VEC3', 5126, min=P.min(0).tolist(), max=P.max(0).tolist()), NORMAL=accessor(Q, 'VEC3', 5126), **({} if k in bare and not tex else dict(TEXCOORD_0=accessor(UV.astype('<f4'), 'VEC2', 5126))), COLOR_0=accessor(col, 'VEC4', 5121, normalized=True)), indices=accessor(F.astype('<u4').ravel(), 'SCALAR', 5125), material=len(mats) - 1))
+        prims.append(dict(attributes=dict(POSITION=accessor(P, 'VEC3', 5126, min=P.min(0).tolist(), max=P.max(0).tolist()), NORMAL=accessor(Q, 'VEC3', 5126), **({} if k in bare and not tex else dict(TEXCOORD_0=accessor(UV.astype('<f4'), 'VEC2', 5126))), **({} if U1 is None else dict(TEXCOORD_1=accessor(U1.astype('<f4'), 'VEC2', 5126))), COLOR_0=accessor(col, 'VEC4', 5121, normalized=True)), indices=accessor(F.astype('<u4').ravel(), 'SCALAR', 5125), material=len(mats) - 1))
     while len(blob) % 4: blob.append(0)
     parts = [name] + sorted(set(home) - {name})
     doc = dict(asset=dict(version='2.0', generator='baku-buildings build.py'), scene=0, scenes=[dict(nodes=list(range(len(parts))))], nodes=[dict(name=k, mesh=i) for i, k in enumerate(parts)], meshes=[dict(name=k, primitives=[p for p, h in zip(prims, home) if h == k]) for k in parts], materials=mats, images=images, textures=textures, samplers=[dict(magFilter=9729, minFilter=9987)], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(blob))])

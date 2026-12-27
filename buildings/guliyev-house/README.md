@@ -1,8 +1,8 @@
 # The house of Ağabala Quliyev (Murtuza Muxtarov 24, 1899)
 
 Folder `guliyev-house/`, name `GuliyevHouse`: the town house on the corner of Murtuza Muxtarov and Tolstoy streets, now the Union of Architects of Azerbaijan.
-Shown as in the photographs of 2024 to September 2026: cleaned stone, white window frames, no coolers on the wall, no wires. The street signs and the marble plate at the
-corner are left out; the two brass plates at the door are there without their writing.
+Shown as in the photographs of 2024 to September 2026: cleaned stone, white window frames, no coolers on the wall, no wires. The street sign and the marble plate at the
+corner and the two brass plates at the door are there without their writing.
 Made by code; no outside texture, no photo.
 
     blender -b --factory-startup --python-exit-code 1 -P build.py -- out=<dir>/GuliyevHouse.glb
@@ -10,7 +10,28 @@ Made by code; no outside texture, no photo.
     blender -b --factory-startup -P view.py -- <dir>/GuliyevHouse.glb <pictures> [corner long door south portal window tower street above yard]
 
 `build.py` also takes `gpu=OPTIX` (faster, not for the finished file), `quick` (no soft shadows), `keep=1` (hidden faces stay), `heavy=30` (which part
-costs most) and the names of parts (`low ledge high towers corbels entry portal roofs`). `house.py` is the whole house, on top of the files in `kit/`.
+costs most) and the names of parts (`low ledge high towers corbels entry portal roofs`). `ground.py` writes `ground.json`. `house.py` is the whole house, on top of the files in `kit/`.
+
+## Round 2, 27 December 2026
+
+Shape and sizes were right already and stay. The five largest differences beside photographs of 2023 to September 2026, worst first:
+
+1. **Stone.** Grey, as under a cloud. Now light warm beige.
+2. **Windows.** All had the same blue curtains. Now cream blinds on the ground floor, white curtains above, dark small lights in the arches, and thicker white frames (`textures.py`).
+3. **Niches of the towers.** The rows of cells looked like flat scales. Now drops hang from every row and throw shadows.
+4. **Front door.** The opening has the steps and points of the real one, richer iron in the light, darker brown wood.
+5. **The foot.** The cellar windows were half as high as the real ones (now .52 m). The marble plate and the blue street sign are at the corner, without words. `ground.json` lays the narrow pavements.
+
+| Wall, picture values | Red, green, blue | Red less blue |
+| --- | --- | --- |
+| Photograph "(2024) 4", in soft light | 216 203 184 | 32 |
+| Photograph of September 2026, 03, half shade | 128 111 95 | 33 |
+| Model before, half shade | 104 97 90 | 14 |
+| Model now, half shade | 119 108 95 | 24 |
+| Model now, in the sun | 147 131 109 | 38 |
+
+Place, turn, zero, height and room are the same as before. **The posts with a chain at the kerb are left out on purpose:** the street map draws the middle of Murtuza Muxtarov street
+1.3 m from the wall (see "What the house replaces"), so in the game they could stand where cars drive.
 
 ## What stands here
 
@@ -49,24 +70,9 @@ small arches 10.06 to 10.36, main cornice 11.68, cornice of the towers 12.30, te
 
 Zero is the pavement at the corner. Along Tolstoy street it falls by about 0.45 m to the second door, whose step lies at -0.42. The walls go 3.5 m into the ground.
 
-## Colour
-
-Shares of light sent back, averaged in linear light, red against green and blue against green:
-
-| | red to green | blue to green |
-| --- | --- | --- |
-| wall in the sun, photographs of 2023 and 2018 | 1.08 to 1.13 | .81 to .83 |
-| wall in the evening sun | 1.29 | .72 |
-| wall of the model in the sun, same view as 2023 | 1.17 | .80 |
-| wall in the shade, 2023 | 1.01 | .90 |
-| wall of the model in the shade | 1.15 | .84 |
-
-One photograph of 2024 shows the front much browner. Its colours were strengthened by whoever took it (the sky is too blue and the shadows are black), so it was used
-for shapes only.
-
 ## What still differs from the photographs
 
-- The stalactites have one kind of cell in even rows; the real ones change between two sizes and carry small crosses and flowers.
+- The stalactites have one kind of cell and one kind of drop in even rows; the real ones change between two sizes and carry small crosses and flowers.
 - The brackets under the cornices are plain steps; the real ones have small carved leaves. Under the tower cornice a row of little arches hangs, here small blocks.
 - The panel with writing between the brackets of the oriel is left out.
 
@@ -87,5 +93,5 @@ In metres of the model, x right as seen from Tolstoy street, y to the north, zer
 
 ## Numbers
 
-695,448 triangles, 6 materials, 32.9 MB; the hull for cars has 72 triangles. A build takes 64 s on the processor (5 threads), the check 11 s.
+704,975 triangles, 6 materials, 33 MB; the hull for cars has 72 triangles. A build takes 66 s on the processor, the check 11 s.
 The check ends with 0: no open edges, none of 171,349 looks ends on the back of a stone, no doubled faces, outer lines of the hull within 29 cm of the house.

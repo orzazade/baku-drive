@@ -179,7 +179,7 @@ def doorway(k):
 def minaret():
     """From the roof of its base to the golden tip, about its own axis."""
     q.loft([q.rect(3.9, 3.9, cut=.02), q.rect(3.86, 3.86, cut=.35), q.rect(3.80, 3.80, cut=1.09)], [TOP - .06, TOP + .10, 13.30], col=P(.97), soft=.9); q.turn([(1.6, 13.04), (1.95, 13.06), (1.95, 13.36), (1.90, 13.50), (1.6, 13.51)], n=40, col=P(1.02), top=False)
-    n = 25; R = lambda z: 1.87 - (z - 13.4)*.0205; Z = np.linspace(13.46, 23.72, n); finestone.spun(0, 0, [(R(z), z) for z in Z], 0, look=p.look, core=.012, seed=17, size=(.6, 1.1), bevel=.004, sink=.004)
+    n = 25; R = lambda z: 1.87 - (z - 13.4)*.0205; Z = np.linspace(13.46, 23.72, n); finestone.spun(0, 0, [(R(z), z) for z in Z], 0, look=p.look, core=.012, seed=17, size=(.6, 1.1), bevel=.0018, sink=.0014)
     r = R(23.7); q.turn([(r - .05, 23.70), (r + .06, 23.72), (r + .06, 23.80), (r + .015, 23.82)], n=40, col=P(1.03), top=False); band_ring(r + .012, 23.80, 24.28); q.turn([(r - .1, 24.26), (r + .07, 24.28), (r + .07, 24.36), (r + .02, 24.40), (r + .02, 25.2)], n=40, col=P(1.02), top=False)
     for rr, z, k, h in ((r + .10, 24.74, 30, .36), (r + .23, 24.94, 30, .36), (r + .37, 25.12, 30, .36)):                       # three rows of hanging niches under the walk
         w = 2*rr*sin(pi/k)
@@ -334,7 +334,13 @@ def side_porch():
 
 
 # --- the dome ---------------------------------------------------------------------------------------------------------------------------------------
-LINE = [(9.32, 15.0), (9.10, 16.2), (8.72, 17.7), (8.05, 19.4), (7.10, 20.8), (5.85, 21.95), (4.40, 22.80), (2.60, 23.36)]
+LINE = [(9.12, 15.0), (8.76, 16.2), (8.34, 17.6), (7.66, 19.3), (6.70, 20.75), (5.38, 21.9), (3.92, 22.75), (2.60, 23.34)]
+
+
+def round_off(have, L):
+    """One smooth skin: every corner of the dome's stones looks the way the curve does there, so rows and joints are seen by their colour only."""
+    o, S = m.here[-1][0], m.store['HeroStone']; t = np.gradient(L, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]
+    for V, N in zip(S['V'][have:], S['N'][have:]): d = V[:, :2] - o[:2]; r = np.maximum(np.hypot(*d.T), 1e-6); z = V[:, 2]; a, b = np.interp(z, L[:, 1], t[:, 1]), -np.interp(z, L[:, 1], t[:, 0]); N[:] = np.column_stack([d/r[:, None]*a[:, None], b])
 
 
 def dome():
@@ -349,12 +355,13 @@ def dome():
             q.band(A, M, .10, col=P(1.03)); q.band(M, Q, .13, 'HeroGold', GOLD); q.soffit(A, -.02, .10, col=P(.95)); q.soffit(M, .09, .13, 'HeroGold', GOLD); q.soffit(Q[1:-1][::-1], -2.6, .13, col=P(1.02))
             for s in (-1, 1): e = abs(Q[1][0]); t = np.tan(pi/n); m.put('HeroStone', [(s*e, .13, zv + .24), (s*(w/2 + .13*t), .13, zv + .24), (s*(w/2 - 1.1*t), -1.1, zv + .24), (s*e, -1.1, zv + .24)], [(0, 0, 1)]*4, [(0, 1, 2), (0, 2, 3)], np.array([(0, 0), (.2, 0), (.2, .5), (0, .5)]), P(1.02))
     q.copies(bay, [(0, 0, k*4/n) for k in range(n)])
-    L = q.meridian(LINE, 24); finestone.spun(0, 0, [(x, z) for x, z in L], 0, look=p.calm, core=.036, seed=21, size=(.8, 1.3), bevel=.004, sink=.004); q.turn([(9.1, 13.9), (9.34, 14.0), (9.36, 15.02), (9.2, 15.08)], n=72, col=P(1.), top=False)
+    L = q.meridian(LINE, 34); have = len(m.store['HeroStone']['V']) if 'HeroStone' in m.store else 0; finestone.JOINT, dark = .93, finestone.JOINT; finestone.spun(0, 0, [(x, z) for x, z in L], 0, look=p.calm, core=.036, seed=21, size=(.7, 1.1), bevel=.0025, sink=.0002); finestone.JOINT = dark; round_off(have, L); q.turn([(9.0, 13.9), (9.14, 14.0), (9.15, 15.02), (9.0, 15.08)], n=72, col=P(1.), top=False)
     zz, rr = L[:, 1], L[:, 0]; R = lambda z: np.interp(z, zz, rr); G = 12; at_ = lambda x, z, o=.03: ((R(z) + o)*cos(x), (R(z) + o)*sin(x), z)
     for k in range(G):                                                   # the golden lines round the twelve fields
-        c = k*tau/G - pi/2; half = lambda z: pi/G - .30/R(z); s_ = np.linspace(22.85, 19.35, 12); L1 = [(half(z), z) for z in s_]; h = half(19.35); f = lambda b: b/R(18.9)
-        L1 += [(h + f(.10), 19.18), (h + f(.02), 18.98), (h - f(.16), 18.84), (h - f(.34), 18.74), (h - f(.44), 18.60), (h - f(.46), 18.36)]; e = L1[-1][0]; pts = L1 + [(x, 18.36) for x in np.linspace(e, -e, 9)[1:-1]] + [(-x, z) for x, z in L1[::-1]]; top = [(x, 22.85) for x in np.linspace(-half(22.85), half(22.85), 5)[1:]]
-        m.tube([at_(c + x, z) for x, z in pts + top], .075, 6, 'HeroGold', GOLD); word(c)
+        c = k*tau/G - pi/2; half = lambda z: pi/G - .30/R(z); s_ = np.linspace(22.60, 17.72, 15); L1 = [(half(z), z) for z in s_]; h = half(17.72); f = lambda b: b/R(17.3)
+        L1 += [(h + f(.07), 17.60), (h + f(.02), 17.44), (h - f(.14), 17.30), (h - f(.32), 17.16), (h - f(.43), 16.98), (h - f(.46), 16.72)]; e = L1[-1][0]; pts = L1 + [(x, 16.72) for x in np.linspace(e, -e, 9)[1:-1]] + [(-x, z) for x, z in L1[::-1]]; top = [(x, 22.60) for x in np.linspace(-half(22.60), half(22.60), 5)[1:]]
+        m.tube([at_(c + x, z) for x, z in pts + top], .075, 8, 'HeroGold', GOLD); word(c)
+    for k in range(60): x = k*tau/60; m.tube([at_(x, z, .02) for z in (22.76, 23.0, 23.26)], .040, 5, 'HeroGold', GOLD)          # the short golden bars under the rim
     q.turn([(2.30, 23.36), (2.68, 23.28), (2.74, 23.36), (2.66, 23.46), (2.50, 23.50)], n=48, mat='HeroGold', col=GOLD, top=False, foot=True); q.turn([(2.52, 23.44), (1.5, 23.72), (.40, 23.96), (.30, 24.0)], n=48, col=P(1.02), top=False)
     for k in range(24): x = k*tau/24; m.tube([(b*cos(x), b*sin(x), z) for b, z in ((2.50, 23.50), (1.5, 23.76), (.42, 24.0))], .045, 5, 'HeroGold', GOLD)
     q.turn([(.44, 23.94), (.46, 24.02), (.30, 24.10), (.16, 24.22), (.24, 24.34), (.24, 24.44), (.13, 24.52), (.20, 24.64), (.19, 24.80), (.08, 24.94), (.01, 25.0)], n=14, mat='HeroGold', col=GOLD, foot=True)
@@ -368,12 +375,12 @@ MARK = [(302, 128), (338, 122), (372, 128), (384, 96), (412, 90), (444, 108), (4
 
 def word(a):
     """Lays the word on the dome at the angle a, leaning with it."""
-    k = .00222; z0 = 18.95; r = float(np.interp(z0, [z for _, z in LINE], [x for x, _ in LINE])) - .05; lean = atan2(8.30 - 7.25, 20.6 - 18.95); o, u, d = m.here[-1]
+    k = .00222; z0 = 17.32; at = lambda z: float(np.interp(z, [z for _, z in LINE], [x for x, _ in LINE])); r = at(z0) - .05; lean = atan2(at(z0) - at(z0 + 1.55), 1.55); o, u, d = m.here[-1]
     out, side = np.array([cos(a), sin(a)]), np.array([sin(a), -cos(a)])                    # in the frame of the dome: d points outwards, u to the right
     f = lambda L: [((433 - x)*-k, (776 - y)*k) for x, y in L]
     def bend(V, N):
         def turn(A): x, y, z = A.T; h, w = y*cos(lean) - z*sin(lean), y*sin(lean) + z*cos(lean); xy = np.outer(x, side) + np.outer(h, out); return np.outer(xy[:, 0], u) + np.outer(xy[:, 1], d) + np.outer(w, (0, 0, 1.))
-        base = o + (r + .16)*(cos(a)*u + sin(a)*d) + np.array([0, 0, z0]); return base + turn(V), turn(N)
+        base = o + (r + .10)*(cos(a)*u + sin(a)*d) + np.array([0, 0, z0]); return base + turn(V), turn(N)
     old = m.warp; m.warp = bend
     try:
         for L, H in ((WORD, HOLES), (MARK, [[(503 + 18*cos(t), 110 + 13*sin(t)) for t in np.linspace(0, tau, 8, endpoint=False)]])): carve.plate(f(L), [f(h) for h in H], -.20, .10, bevel=.012, mat='HeroGold', tone=GOLD)

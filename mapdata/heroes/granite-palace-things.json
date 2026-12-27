@@ -1,0 +1,7 @@
+{
+"areas": [
+{"kind": "plaza", "name": "pavement before the granite wall", "paving": "slab", "rgb": [158, 154, 146], "outline": [[40.3707789, 49.8338101], [40.370803, 49.8339014], [40.3711606, 49.8337404], [40.3711366, 49.8336491]]},
+{"kind": "plaza", "name": "yard behind the fence", "paving": "slab", "rgb": [158, 154, 146], "outline": [[40.3707271, 49.8337363], [40.3707663, 49.8337187], [40.3706109, 49.8331287], [40.3705717, 49.8331463]]}],
+"trees": [
+],
+"model": "GranitePalace"}

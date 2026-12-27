@@ -3,7 +3,7 @@
 | What | From | Licence |
 | --- | --- | --- |
 | `stone_*` | computed in `../railway-station/textures.py`, nothing from outside | our own |
-| `pane_*` | the painted rooms of `../government-house/` | our own |
+| `pane_*` | computed in `textures.py` with `../kit/darkpanes.py` | our own |
 | Outlines of the houses | OpenStreetMap, ways named in `README.md` | ODbL, © OpenStreetMap contributors |
 | Sky in the test pictures (not in the repo) | Poly Haven, kloofendal_48d_partly_cloudy_puresky: https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | CC0 |
 

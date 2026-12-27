@@ -5,4 +5,4 @@ Looked at and measured, never used as a texture: photographs on Wikimedia Common
 "Building on 24 Murtuza Mukhtarov Street" and the drawn section "Ağabala Quliyevin evinin kəsimi" (licences CC0, CC BY and CC BY-SA). The sizes come from the first of
 these, the one of 2018 and "(2024) 5". Streets around the house: OpenStreetMap (ODbL), only looked at.
 
-Pictures of stone, step, roof and windows: those of `government-house/` (see its SOURCES.md, CC0). Nothing else comes from outside.
+Pictures of stone, step and roof: those of `government-house/` (see its SOURCES.md, CC0). The windows (`textures/pane_*`) are computed by `textures.py`. Nothing else comes from outside.

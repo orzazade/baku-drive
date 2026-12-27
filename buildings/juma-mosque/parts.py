@@ -4,13 +4,13 @@ from math import cos, sin, pi, tau
 from mathutils import Vector
 from mathutils.geometry import tessellate_polygon
 import mason as m, carve, finestone as fs, carving as cv
-LIME = np.array([.657, .511, .315]); OLD = np.array([.486, .380, .238]); WOOD = np.array([.060, .024, .016]); IRON = np.array([.022, .021, .022]); PAVE = np.array([.43, .385, .315])
+LIME = np.array([.548, .440, .290]); OLD = np.array([.400, .322, .222]); WOOD = np.array([.072, .021, .015]); MAHOGANY = np.array([.088, .024, .017]); IRON = np.array([.022, .021, .022]); PAVE = np.array([.43, .385, .315])
 
-fs.JOINT = .50          # these joints are deep and dark
+fs.JOINT = .34          # these joints are narrow, open and dark
 
 def look(n, u, z, rng):
-    """Cut limestone: most stones alike, some paler, some more yellow, few grey."""
-    k = rng.choice(5, n, p=[.50, .20, .16, .10, .04]); T = np.array([[1, 1, 1], [1.10, 1.10, 1.09], [1.02, .97, .87], [.90, .90, .90], [.80, .80, .82]])[k]; return LIME*T*(1 + rng.normal(0, .035, n))[:, None], rng.normal(0, .002, n)
+    """Cut limestone, flat: most stones alike, some a little paler, some a little more yellow, few grey. They differ in colour, hardly in how far they stand out."""
+    k = rng.choice(5, n, p=[.50, .20, .16, .10, .04]); T = np.array([[1, 1, 1], [1.05, 1.05, 1.05], [1.02, .985, .93], [.94, .94, .95], [.88, .88, .90]])[k]; return LIME*T*(1 + rng.normal(0, .022, n))[:, None], rng.normal(0, .0005, n)
 
 
 def trim(n=1, tone=1.03): return LIME*tone*(1 + m.rng.normal(0, .03, (n, 1)))
@@ -55,8 +55,9 @@ def panel(name, P, tone, flip=False, turn=False, box=None, mat='HeroPanel'):
     P = np.asarray(P, float); g = np.cross(P[1] - P[0], P[3] - P[0]); face(mat, P[None], U[None]/cv.SIDE, tone, (0, 1., 0) if abs(g[1]) > 1e-9 else g)
 
 
-def around(P, prof, tone=None, mat='HeroStone', shut=True, piece=1.1, first=True, last=True):
-    """A moulding round the plan P (x, y; against the clock), mitred at the corners. prof: open line (d, z) from its foot over its front to its back."""
+def around(P, prof, tone=None, mat='HeroStone', shut=True, piece=1.1, up=0.):
+    """A moulding round the plan P (x, y; against the clock), mitred at the corners. prof: open line (d, z) from its foot over its front to its back; up: so much higher."""
+    prof = np.asarray(prof, float) + [0, up]
     P = np.asarray(P, float); n = len(P); q = np.roll(P, -1, 0) - P; q = q if shut else q[:-1]; t = q/np.linalg.norm(q, axis=1)[:, None]; N = np.stack([t[:, 1], -t[:, 0]], 1); k = len(N)
     a = np.roll(N, 1, 0) if shut else np.concatenate([N[:1], N]); b = N if shut else np.concatenate([N, N[-1:]]); M = (a + b)/(1 + (a*b).sum(1))[:, None]; pr = np.asarray(prof, float); s = np.r_[0, np.cumsum(np.hypot(*np.diff(pr, axis=0).T))]
     for i in range(k):
@@ -95,10 +96,11 @@ def box(u0, u1, d0, d1, z0, z1, tone, mat='HeroStone', sides='udDz', size=2.2):
 ALL = 'udDzZ'
 
 
-def shaped(u0, u1, prof, tone, mat='HeroStone'):
-    """A bar with the outline prof (d, z; closed), from u0 to u1, with both ends."""
-    p = np.asarray(prof, float); a = sum(p[i][0]*p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0]*p[i][1] for i in range(len(p))); p = p if a > 0 else p[::-1]; q = np.roll(p, -1, 0); Q = [[[u0, *a], [u1, *a], [u1, *b], [u0, *b]] for a, b in zip(p, q)]; N = [[0, b[1] - a[1], a[0] - b[0]] for a, b in zip(p, q)]; plain(mat, Q, tone, N)
-    T = [t for t in tessellate_polygon([[Vector((*q, 0.)) for q in p]]) if abs(np.cross(p[t[1]] - p[t[0]], p[t[2]] - p[t[0]])) > 1e-7]; plain(mat, [[[u, *p[i]], [u, *p[j]], [u, *(p[j] + p[k])/2], [u, *p[k]]] for u in (u0, u1) for i, j, k in T], tone, [[-1., 0, 0]]*len(T) + [[1., 0, 0]]*len(T))
+def shaped(u0, u1, prof, tone, mat='HeroStone', rise=0.):
+    """A bar with the outline prof (d, z; closed), from u0 to u1, with both ends. rise: so much higher at u1, lower at u0."""
+    lift = lambda Q: np.asarray(Q, float) + np.where(np.asarray(Q, float)[..., :1] > (u0 + u1)/2, rise, -rise)*[0, 0, 1.]
+    p = np.asarray(prof, float); a = sum(p[i][0]*p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0]*p[i][1] for i in range(len(p))); p = p if a > 0 else p[::-1]; q = np.roll(p, -1, 0); Q = [[[u0, *a], [u1, *a], [u1, *b], [u0, *b]] for a, b in zip(p, q)]; N = [[0, b[1] - a[1], a[0] - b[0]] for a, b in zip(p, q)]; plain(mat, lift(Q), tone, N)
+    T = [t for t in tessellate_polygon([[Vector((*q, 0.)) for q in p]]) if abs(np.cross(p[t[1]] - p[t[0]], p[t[2]] - p[t[0]])) > 1e-7]; plain(mat, lift([[[u, *p[i]], [u, *p[j]], [u, *(p[j] + p[k])/2], [u, *p[k]]] for u in (u0, u1) for i, j, k in T]), tone, [[-1., 0, 0]]*len(T) + [[1., 0, 0]]*len(T))
 
 
 def rod(p, q, r, tone=IRON, n=6, mat='HeroIron'):

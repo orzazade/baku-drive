@@ -1,0 +1,12 @@
+{
+"areas": [
+{"kind": "plaza", "name": "pavement before the shops", "paving": "slab", "rgb": [140, 136, 128], "outline": [[40.3863971, 49.8256118], [40.3864327, 49.825599], [40.3862787, 49.8248679], [40.3862431, 49.8248807]]}],
+"trees": [
+{"kind": "plane", "lat": 40.3864127, "lon": 49.8255305},
+{"kind": "plane", "lat": 40.3863912, "lon": 49.8254283},
+{"kind": "plane", "lat": 40.3863696, "lon": 49.8253261},
+{"kind": "plane", "lat": 40.3863481, "lon": 49.825224},
+{"kind": "plane", "lat": 40.3863266, "lon": 49.8251218},
+{"kind": "plane", "lat": 40.3863051, "lon": 49.8250196},
+{"kind": "plane", "lat": 40.3862835, "lon": 49.8249175}],
+"model": "SisterArcades"}

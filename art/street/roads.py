@@ -105,22 +105,23 @@ def light(kind,state):
     return m
 
 def ironwork():
+    # Cast iron worn by wheels is dull. As Steel a flat lid mirrored the low sun and was white.
     lid=Piece('ManholeLid',False)
     lid.post('353435',0,0,[(0,.458),(.002,.447)],32,'Stone')
-    lid.post('787066',0,0,[(.001,.425),(.008,.425),(.01,.416),(.01,.403),(.006,.399)],64)
-    lid.post('27272a',0,0,[(.003,.398),(.005,.398)],48)
-    lid.post('58534c',0,0,[(.004,.39),(.007,.39),(.008,.38),(.008,.315),(.006,.31)],64)
+    lid.post('5a554d',0,0,[(.001,.425),(.008,.425),(.01,.416),(.01,.403),(.006,.399)],64,'Stone')
+    lid.post('27272a',0,0,[(.003,.398),(.005,.398)],48,'Stone')
+    lid.post('45413c',0,0,[(.004,.39),(.007,.39),(.008,.38),(.008,.315),(.006,.31)],64,'Stone')
     lid.shell('797264',[[(x*r,y*r,z) for x,y in circle(64)] for z,r in
                          [(.005,.31),(.009,.31)]],print_name='Tread')
     for a,b in circle(18):
-        lid.post('3b3732',a*.35,b*.35,[(.0075,.017),(.0085,.017)],10)
-        lid.post('887e71',a*.35,b*.35,[(.008,.013),(.01,.011)],8)
+        lid.post('3b3732',a*.35,b*.35,[(.0075,.017),(.0085,.017)],10,'Stone')
+        lid.post('6b6358',a*.35,b*.35,[(.008,.013),(.01,.011)],8,'Stone')
     drain=Piece('StreetDrain',False)
-    drain.box('17191a',0,0,0,.4,.6,.003,r=.019)
+    drain.box('17191a',0,0,0,.4,.6,.003,r=.019,mat='Stone')
     for x in (-.184,0,.184):
-        drain.box('555450',x,0,.002,.032,.588,.008,r=.006)
+        drain.box('454440',x,0,.002,.032,.588,.008,r=.006,mat='Stone')
     for i in range(10):
-        drain.box('787066',0,-.281+i*.562/9,.0025,.389,.024,.0065,r=.006)
+        drain.box('5a554d',0,-.281+i*.562/9,.0025,.389,.024,.0065,r=.006,mat='Stone')
     return [lid,drain]
 
 def pieces():

@@ -174,6 +174,9 @@ pub fn place(out: &mut Vec<Piece>, taken: &mut Taken, seen: &[Thing], s: &Street
     for t in seen {
         let Some((part, spot, apart)) = part_of(&t.kind) else { continue };
         let c = count.entry(part).or_default();
+        // In a park, away from every street, there are no wires: what looked like their pole was the post of a lamp.
+        let garden = part == "PoleConcrete" && s.at(t.at, &|r| m.roads[r].kind != "service").is_none_or(|x| x.3 > 7.0) && m.greens.iter().zip(&m.leafy).any(|(p, leafy)| *leafy > 0.2 && crate::osm::inside(t.at, p));
+        let (part, apart) = if garden { ("Lamp", 12.0) } else { (part, apart) };
         let mine = same.entry(part).or_default();
         if !mine.free(t.at, apart) { continue }
         mine.add(t.at, 0.0);
@@ -263,30 +266,77 @@ pub fn bus_stops(out: &mut Vec<Piece>, taken: &mut Taken, stops: &[P], s: &Stree
     made
 }
 
+/// A low stone wall and a cut hedge behind it on both sides of a walk, as photos show them. `walks`: line and width. Gives the metres of hedge.
+pub fn beside(out: &mut Vec<Piece>, taken: &Taken, walks: &[&(Vec<P>, f64)], g: &Ground, hard: &dyn Fn(P) -> bool, low: &mut Vec<Vec<P>>) -> f64 {
+    let mut sum = 0.0;
+    for (line, wide) in walks.iter().map(|w| (&w.0, w.1)) { for side in [-1.0, 1.0] {
+        let mut run: Vec<P> = vec![];
+        let mut end = |run: &mut Vec<P>| if run.len() > 1 { low.push(std::mem::take(run)) } else { run.clear() };
+        for w in line.windows(2) {
+            let d = dist(w[0], w[1]);
+            if d < 0.5 { continue }
+            let u = [(w[1][0] - w[0][0]) / d, (w[1][1] - w[0][1]) / d];
+            let n = (d / 2.0).round().max(1.0);
+            for k in 0..n as usize {
+                let at = |e: f64, off: f64| { let m = mix(w[0], w[1], (k as f64 + 0.5 + e) / n); let o = (wide / 2.0 + off) * side; [m[0] - u[1] * o, m[1] + u[0] * o] };
+                let p = at(0.0, 1.3);
+                // Where another walk comes in, or something stands, both stop.
+                if !taken.free(p, 0.7) || [-0.6, 0.0, 0.6].iter().any(|e| hard(at(*e, 1.3)) || hard(at(*e, 0.35))) { end(&mut run); continue }
+                for e in [-0.5, 0.5] { let q = at(e, 0.35); if run.last().is_none_or(|l| dist(*l, q) > 0.5) { run.push(q) } }
+                let mut piece = Piece::new("HedgePiece", [p[0], p[1], g.at(p)], (-u[1]).atan2(u[0]).to_degrees());
+                piece.size[0] = d / n / 2.0;
+                out.push(piece);
+                sum += d / n;
+            }
+        }
+        end(&mut run);
+    } }
+    sum
+}
+
 /// Clipped hedges around lawns and parks, open where a path comes in. `hard`: paved, wet or built on.
-pub fn hedges(out: &mut Vec<Piece>, taken: &Taken, greens: &[Vec<P>], s: &Streets, g: &Ground, hard: &dyn Fn(P) -> bool) -> usize {
+/// `low`: lines for a low stone wall. The parks at the big streets stand behind one, the hedge then grows behind the wall.
+pub fn hedges(out: &mut Vec<Piece>, taken: &Taken, greens: &[Vec<P>], s: &Streets, g: &Ground, hard: &dyn Fn(P) -> bool, big: &dyn Fn(usize) -> bool, sure: &[P], low: &mut Vec<Vec<P>>) -> usize {
     let before = out.len();
     for ring in greens {
         let area = crate::osm::area(ring);
-        // Half of the parks, and only where a street runs past: nobody sees the others.
-        if area.abs() < 500.0 || chance(ring[0], 92) > 0.6 { continue }
+        // Most of the parks, and only where a street runs past: nobody sees the others.
+        // `sure`: a spot in each park whose hedge and wall are on a photograph.
+        let sure = sure.iter().any(|p| crate::osm::inside(*p, ring));
+        if area.abs() < 500.0 || !sure && chance(ring[0], 92) > 0.85 { continue }
+        let walled = sure || area.abs() > 1500.0 && chance(ring[0], 93) < 0.7;
+        let (mut line, mut skipped): (Vec<P>, f64) = (vec![], 0.0);
         let inward = if area > 0.0 { 1.0 } else { -1.0 };
         for i in 0..ring.len() {
             let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
             let d = dist(a, b);
-            if d < 2.0 { continue }
+            // A few short edges are a corner, a long row of them is a bend: no straight wall across it.
+            if d < 2.0 { skipped += d; if skipped > 2.0 { if line.len() > 1 { low.push(std::mem::take(&mut line)) } else { line.clear() } } continue }
+            skipped = 0.0;
             let u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d];
             let n = (d / 2.0).round().max(1.0);
+            // Where the pavement is so wide that it lies over the edge of the park, the hedge stands behind it, as far in as most of this side needs.
+            let out_of = |q: P| [q[0] - u[1] * 0.7 * inward, q[1] + u[0] * 0.7 * inward];
+            let clear = |back: f64| (0..n as usize).filter(|k| { let q = mix(a, b, (*k as f64 + 0.5) / n); !hard(out_of([q[0] - u[1] * back * inward, q[1] + u[0] * back * inward])) }).count() as f64 >= 0.6 * n;
+            let back = if sure { (0..=16).map(|k| k as f64 * 0.5).find(|b| clear(*b)).unwrap_or(0.0) } else { 0.0 };
             for k in 0..n as usize {
                 let m = mix(a, b, (k as f64 + 0.5) / n);
-                let p = [m[0] - u[1] * 0.7 * inward, m[1] + u[0] * 0.7 * inward];
+                let m = [m[0] - u[1] * back * inward, m[1] + u[0] * back * inward];
+                let lane = s.lane(m);
+                let wall = walled && lane.as_ref().is_some_and(|x| x.off < 16.0 && big(x.road));
+                let deep = if wall { 1.25 } else { 0.7 };
+                let p = [m[0] - u[1] * deep * inward, m[1] + u[0] * deep * inward];
                 let end = |e: f64| [p[0] + u[0] * e, p[1] + u[1] * e];
-                if s.lane(p).is_none_or(|x| x.off > 16.0 || x.off < 0.8) || g.is_sea(p) || !taken.free(p, 0.7) || [-1.4, 0.0, 1.4].iter().any(|e| hard(end(*e))) { continue }
+                if s.lane(p).is_none_or(|x| x.off > 16.0 || x.off < 0.8) || g.is_sea(p) || !taken.free(p, 0.7) || [-1.4, 0.0, 1.4].iter().any(|e| hard(end(*e))) { if line.len() > 1 { low.push(std::mem::take(&mut line)) } else { line.clear() } continue }
+                let wall = wall && ![-0.5, 0.0, 0.5].iter().any(|e| hard([m[0] - u[1] * 0.3 * inward + u[0] * e * d / n, m[1] + u[0] * 0.3 * inward + u[1] * e * d / n]));
+                if wall { for e in [-0.5, 0.5] { let q = [m[0] - u[1] * 0.3 * inward + u[0] * e * d / n, m[1] + u[0] * 0.3 * inward + u[1] * e * d / n]; if line.last().is_none_or(|l| dist(*l, q) > 0.5) { line.push(q) } } }
+                else if line.len() > 1 { low.push(std::mem::take(&mut line)) } else { line.clear() }
                 let mut piece = Piece::new("HedgePiece", [p[0], p[1], g.at(p)], (-u[1]).atan2(u[0]).to_degrees());
                 piece.size[0] = d / n / 2.0;
                 out.push(piece);
             }
         }
+        if line.len() > 1 { low.push(line) }
     }
     out.len() - before
 }
@@ -295,13 +345,16 @@ pub fn hedges(out: &mut Vec<Piece>, taken: &Taken, greens: &[Vec<P>], s: &Street
 /// A street keeps `LANE` metres free between the rows, or it can't be driven with keys: the player's car is 2 m wide.
 /// Where two rows would leave less, cars stand on one side only, on the side a photo shows or on one we pick for the whole street.
 const LANE: f64 = 4.4;
-pub fn park(taken: &mut Taken, s: &Streets, m: &Map, net: &Net, wide: &[Vec<f64>], g: &Ground, arms: &[(f64, usize)], kinds: &Kinds, free: &dyn Fn(P, f64) -> bool, paved: &dyn Fn(P) -> f64, real: &crate::real::Real) -> Vec<Piece> {
+/// How many of the cars that photos show at the kerbs and along the yard ways stand there, 0 to 1. None: with them the streets are too narrow to drive,
+/// so cars stand in car parks only.
+const BY_THE_WAY: f64 = 0.0;
+pub fn park(taken: &mut Taken, s: &Streets, m: &Map, net: &Net, wide: &[Vec<f64>], g: &Ground, arms: &[(f64, usize)], kinds: &Kinds, free: &dyn Fn(P, f64) -> bool, paved: &dyn Fn(P) -> f64, real: &crate::real::Real, lived: &dyn Fn(P) -> bool) -> Vec<Piece> {
     let (mut cars, sizes) = (vec![], &kinds.sizes);
     for (road, l) in net.roads.iter().enumerate() {
         let r = &m.roads[road];
         // How full the kerbs are.
-        let full = match r.kind.as_str() { "residential" | "unclassified" | "living_street" => 0.78, "tertiary" => 0.62, "secondary" => 0.35, "service" => 0.45, _ => 0.0 };
-        if r.level != 0 || l.len() < 3 { continue }
+        let full = match r.kind.as_str() { "residential" | "unclassified" | "living_street" => 0.78, "tertiary" => 0.72, "secondary" => 0.55, "service" => 0.45, _ => 0.0 };
+        if r.level != 0 || l.len() < 3 || chance(net.p[l[0]], 97) >= BY_THE_WAY { continue }
         let line: Vec<P> = l.iter().map(|i| net.p[*i]).collect();
         let mut run = vec![0.0];
         for w in line.windows(2) { run.push(run[run.len() - 1] + dist(w[0], w[1])) }
@@ -328,8 +381,12 @@ pub fn park(taken: &mut Taken, s: &Streets, m: &Map, net: &Net, wide: &[Vec<f64>
                 let stretch = [(mid[0] / 25.0).floor(), (mid[1] / 25.0).floor()];
                 // What a photo shows about this side goes before the guess.
                 let full = match real.parked(road, real.along(road, k), side) { Some(true) => 1.0, Some(false) => continue, None => full };
+                // Along open fields nobody leaves a car.
+                if real.parked(road, real.along(road, k), side).is_none() && !lived(mid) { continue }
                 if full == 0.0 || chance(stretch, 83 + (side > 0.0) as u64) > full + 0.12 || chance(mid, 84) > 0.93 { continue }
                 if here + length / 2.0 > long - 4.0 || joints.iter().any(|(at, room)| (at - here).abs() < room + length / 2.0) { continue }
+                // Nobody parks on the ramp of a tunnel or a bridge: there the road leaves the ground, and a car at its kerb would hang in the air.
+                if [k, k + 1].iter().any(|k| net.up[l[*k]].abs() > 0.15) { continue }
                 let half = wide[road][k].min(wide[road][k + 1]);
                 // At the kerb if the street is wide enough, else two wheels on the pavement, else not at all.
                 let (kerb, over) = (half - 0.15 - width / 2.0, half + 0.9 - width / 2.0);
@@ -395,7 +452,7 @@ pub fn park_yards(taken: &mut Taken, m: &Map, net: &Net, wide: &[Vec<f64>], g: &
     }
     for (road, l) in net.roads.iter().enumerate() {
         let r = &m.roads[road];
-        if r.kind != "service" || r.level != 0 || l.len() < 3 { continue }
+        if r.kind != "service" || r.level != 0 || l.len() < 3 || chance(net.p[l[0]], 97) >= BY_THE_WAY { continue }
         let line: Vec<P> = l.iter().map(|i| net.p[*i]).collect();
         let mut run = vec![0.0];
         for w in line.windows(2) { run.push(run[run.len() - 1] + dist(w[0], w[1])) }
@@ -450,7 +507,9 @@ impl Kinds {
         (car.pitch, car.roll) = (-roll, -pitch);
         let mut left = chance(c, 87) * self.common.iter().sum::<f64>();
         let paint = self.common.iter().position(|w| { left -= w; left < 0.0 }).unwrap_or(self.common.len() - 1);
-        car.colour = crate::looks::linear(self.paints[paint]);
+        // Baku is a dusty town: few cars are as clean as their paint.
+        let clean = 0.74 + 0.24 * chance(c, 88) as f32;
+        car.colour = crate::looks::linear(self.paints[paint]).map(|v| v * clean);
         car
     }
 }
