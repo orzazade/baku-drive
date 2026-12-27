@@ -8,7 +8,7 @@ Free and open source, made with Unreal Engine 5.8.
 </p>
 
 <p align="center">
-<a href="#play"><img alt="Play on a Mac with an Apple chip" src="https://img.shields.io/badge/Play-Mac%20with%20Apple%20chip-d6431e?style=for-the-badge"></a>
+<a href="#play"><img alt="Play" src="https://img.shields.io/badge/Play-free-d6431e?style=for-the-badge"></a>
 <a href="LICENSE"><img alt="Code: MIT" src="https://img.shields.io/badge/Code-MIT-2d6c7c?style=for-the-badge"></a>
 <a href="CREDITS.md"><img alt="Models: CC BY 4.0" src="https://img.shields.io/badge/Models-CC%20BY%204.0-2d6c7c?style=for-the-badge"></a>
 <a href="CREDITS.md"><img alt="Map: ODbL" src="https://img.shields.io/badge/Map-ODbL-2d6c7c?style=for-the-badge"></a>
@@ -67,7 +67,7 @@ Lamps, hedges, benches and young trees break. Other cars drive around you, and t
 
 ## Play
 
-You need a Mac with an Apple chip, macOS 14 or newer and 12 GB of free disk. The game uses about 20 GB of memory. So far it has only been tested on one Mac, an M4 Pro with 48 GB.
+You need 12 GB of free disk, and the game uses about 20 GB of memory. The line below looks at your computer first. If there is no version for it yet, it says so and downloads nothing.
 
 Open Terminal, paste this line and press Return:
 
@@ -101,7 +101,7 @@ zsh setup.zsh
 
 The script downloads the finished city and the models, copies the example car from your own Unreal and builds the game code. Then open `unreal/BakuDrive.uproject`.
 
-The city is big. In Unreal's editor a third of it already took 35 GB of memory, so on most Macs you will want to look at it in the finished game instead: `zsh -f tools/app.zsh` makes that (about 15 minutes, 26 GB of free disk), and after a change to the C++ code only, `zsh -f tools/app.zsh code` puts the new program into it in two minutes.
+The city is big. In Unreal's editor a third of it already took 35 GB of memory, so you will probably want to look at it in the finished game instead: `zsh -f tools/app.zsh` makes that (about 15 minutes, 26 GB of free disk), and after a change to the C++ code only, `zsh -f tools/app.zsh code` puts the new program into it in two minutes.
 
 What each folder holds:
 
@@ -125,7 +125,7 @@ Please don't send anything taken from Google Maps, Street View or Yandex. Their 
 
 ## Azərbaycanca
 
-Bakının həqiqi küçələrində maşın sürmək üçün pulsuz oyun. Kodu, xəritəsi və modelləri hamıya açıqdır. Mac kompüterində (Apple çipi ilə) Terminal proqramını açın və [yuxarıdakı sətri](#play) yazın. Tanıdığınız küçədə səhv görsəniz, [bizə yazın](https://github.com/orzazade/baku-drive/issues/new?template=street.yml).
+Bakının həqiqi küçələrində maşın sürmək üçün pulsuz oyun. Kodu, xəritəsi və modelləri hamıya açıqdır. Terminal proqramını açın və [yuxarıdakı sətri](#play) yazın. Tanıdığınız küçədə səhv görsəniz, [bizə yazın](https://github.com/orzazade/baku-drive/issues/new?template=street.yml).
 
 ## Licence
 

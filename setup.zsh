@@ -4,7 +4,7 @@
 set -eu; setopt pipefail
 root=${0:A:h}; ue=${UE:-/Users/Shared/Epic Games/UE_5.8}; from=${BAKU_FROM:-https://github.com/orzazade/baku-drive/releases/latest/download}
 stop() { print -u2 -- $1; exit 1 }
-[[ $(uname -sm) == "Darwin arm64" ]] || stop "The tools are made for a Mac with an Apple chip."
+[[ $(uname -sm) == "Darwin arm64" ]] || stop "The tools do not run on this computer yet."
 [[ -x $ue/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor ]] || stop "Unreal Engine 5.8 is missing. Install it with the Epic Games Launcher (it is free), or set UE=/path/to/UE_5.8"
 xcode-select -p > /dev/null 2>&1 || stop "Xcode is missing. Unreal needs it to build the game code."
 [[ -d /Applications/Blender.app ]] || print "Blender is not here. You need it only to change models (blender.org, free)."
