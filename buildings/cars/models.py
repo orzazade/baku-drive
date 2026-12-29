@@ -1,4 +1,5 @@
 """The vehicles, each a table of measures and its own drawing of doors, lamps and grille."""
+import small, modern, cross, budget, executive, fastsaloon, hatch, fastutility, tourer, rearcoupe, wedge, hyper, roadster, first, broad, narrow, mini, square, crown, trail, canvas, van, lorry
 import numpy as np
 from car import Car, fitted, oval, rounded, ribbon, basis_from, unit, centre_in, resample
 import atlas
@@ -40,7 +41,22 @@ class Modern(Car):
             self.cut(kind, p, shut)
             if sp:
                 sp = dict(sp)
+                if sp['tile'] in ('housing', 'housingdark'):
+                    sp.update(cover='clear', sink=max(.069, sp['sink']))
+                if sp['tile'] == 'ribbed':
+                    sp.update(tile='housing', sink=.078, cover='fluted')
                 if sp.get('uv') == 'fit': sp['uv'] = fitted('q', (p.min(0), p.max(0)))
+                if sp['tile'] in ('tail', 'tailold', 'ledtail', 'redribs', 'red', 'amber') or sp.get('cover') == 'fluted':
+                    # Recess the lamp behind the curved lens. Aim the cup along the local normal.
+                    colour = sp.get('cover', sp['tile'])
+                    sp.update(tile='housingdark', cover=colour, sink=.08 if colour == 'fluted' else .042)
+                    P = L.at(*p.T)
+                    radius = min(np.ptp(P[:, 2]), np.ptp(P[:, 0]) + np.ptp(P[:, 1])) * .34
+                    at = centre_in(p)
+                    point, normal, _, _ = self.spot(L, at)
+                    n = len(self.bag.items)
+                    self.bowl(point - normal * .012, min(radius, .075 if colour == 'fluted' else .034), normal, n=20)
+                    self.bag.mirror(n)
                 self.region(q([o['at']])[0] if 'at' in o else centre_in(p if shut else np.vstack([p, p[:1]])), **sp)
         for at, sp in k.get('areas', ()): self.region(q([at])[0], **{**sp, 'uv': ruv if sp.get('uv') == 'roof' else sp.get('uv', suv)})
         self.roofline()
@@ -62,10 +78,14 @@ class Modern(Car):
             for (y0, a), (y1, b) in zip(p, p[1:] + p[:1]):
                 if (a - .5) * (b - .5) < 0: q.append(y0 + (y1 - y0) * (.5 - a) / (b - a))
             return min(q), max(q)
-        cross = [ends(p) for p in g['side'] if min(e[1] for e in p) < .5 < max(e[1] for e in p)]
+        # Measured on the lines as they are cut: straight between their corners in the plane of the cabin, which on a slanted side is not
+        # the straight line in y. A post of two centimetres would be missed otherwise and its paint would fill the pane beside it.
+        middle = (self.v0 + self.v1) / 2
+        cut = [self.side(np.array(p, float)[:, 0], self.v0 + (self.v1 - self.v0) * np.array(p, float)[:, 1]) for p in g['side']]
+        cross = [ends([(s, (v - self.v0) / (self.v1 - self.v0)) for s, v in p]) for p in cut if p[:, 1].min() < middle < p[:, 1].max()]
         cross.sort()
         for (_, a), (b, _) in zip(cross, cross[1:]):
-            for y in (a + (b - a) * .3, a + (b - a) * .7): self.glass_regions.append((tuple(self.side(y, (self.v0 + self.v1) / 2)[0]), look))
+            for s in (a + (b - a) * .3, a + (b - a) * .7): self.glass_regions.append(((s, middle), look))
         if len(cross) < 2: self.glass_regions.append((tuple(self.side(g['post'], (self.v0 + self.v1) / 2)[0] + [.004, 0]), look))
         self.mask = mask
         fr = self.grow(o, g.get('frame', .052), m)
@@ -203,6 +223,9 @@ class Modern(Car):
     def fit(self):
         k = self.k
         for f in k['fit']: f(self)
+        if self.name in CITY:
+            from detailing import street
+            street(self)
 
 
 def shape(size, axles, cowl, head, back, base, belt, rail, top, roof, sill=.18, nose=None, tail=None, tuck=None, flank=(.008, .004),
@@ -291,8 +314,8 @@ def fittings(plate, zf, zr, handles=(), mirror=None, lamps=(), slats=(), chrome=
             P = P - N * inn
             d = unit(A(look, float))
             if kind == 'projector': c.projector(P, r, d)
-            elif kind == 'glass': c.bowl(P, r, d, lens='ribbed', bulb=False)
-            elif kind == 'fog': c.bowl(P, r, d, lens='white', bulb=False)
+            elif kind == 'glass': c.bowl(P, r, d, lens='ribbed')
+            elif kind == 'fog': c.bowl(P, r, d, lens='white')
             else: c.bowl(P, r, d)
         c.bag.mirror(n0)
         for pts, tile, wide, high, inn in bars: c.strip(pts, tile, wide, high, lift=-inn)
@@ -304,86 +327,22 @@ def fittings(plate, zf, zr, handles=(), mirror=None, lamps=(), slats=(), chrome=
         if mirror: c.mirrors(*mirror[:2], **(mirror[2] if len(mirror) > 2 else {}))
         if belt: c.belt(belt)
         if wipers: c.wipers()
-        for x, z, r, *t in pipes: c.pipe(x, z, r, tile=t[0] if t else 'steel')
+        for x, z, r, *t in pipes:
+            if c.name in CITY:
+                # Place the end at the local curve of the valance, not at its furthest point.
+                z = max(z, c.k.get('floor',.19)+.075)
+                p,n = c.on('r',abs(x),z)
+                c.pipe(x,z,r,p[1]+.042,t[0] if t else 'steel')
+            else:
+                c.pipe(x,z,r,tile=t[0] if t else 'steel')
         if aerial: c.aerial(aerial)
         for e in extra: e(c)
     return f
 
 
 # --- the vehicles -----------------------------------------------------------------------------------------------------
-def budget_saloon():
-    k = shape((4.40, 1.70, 1.47), (-1.345, 1.225), -1.06, -.36, 1.02, 1.68, .735, .59,
-              [(-2.2, .715), (-2.02, .772), (-1.7, .852), (-1.3, .915), (-.95, .955), (-.5, .952), (0, .955), (.9, .985), (1.4, 1.02), (1.75, 1.042), (2.05, 1.038), (2.2, 1.01)],
-              [(-.5, 1.375), (-.1, 1.437), (.3, 1.466), (.7, 1.46), (1.05, 1.42), (1.35, 1.35)])
-    k.update(
-        tyre=(.305, .185, .203), rims='trimmed', arch=.350, roof_edge=(.70, .66, .70),
-        creases=[([(-1.75, .80), (-.8, .815), (.4, .835), (1.3, .875), (2.05, .915)], .010, .05, .030)],
-        glass=dict(z=(.985, 1.325), side=[[(-.66, 0), (-.13, 1), (.255, 1), (.275, 0)], [(.375, 0), (.355, 1), (.86, 1), (1.13, .22), (1.10, 0)]],
-                   outline=[(-.66, 0), (-.13, 1), (.86, 1), (1.13, .22), (1.10, 0)], post=.31, split=.318, open=[(-.70, -.15, .85, 1.12)],
-                   front=(.672, .545, .085, .615, .05), rear=(.61, .51, .15, .61, .06)),
-        papers=[(.50, 1.0, .10, .06, (214, 214, 206)), (-.52, 1.33, .07, .05, (190, 60, 60))],
-        bonnet=[('t', 0, -2.02), ('t', .3, -1.99), ('t', .56, -1.86), ('t', .70, -1.62), ('t', .735, -1.3), ('t', .74, -1.0), ('b', -.86, .98)],
-        doors=doors(-.705, .325, 1.20, .245, .35, 1.225),
-        cuts=[
-            ('lamp', [('f', .37, .655), ('f', .41, .60), ('f', .60, .605), ('s', -1.96, .665), ('s', -1.90, .765), ('f', .64, .735), ('f', .50, .705)], deep('housing', .055), dict(round=.018)),
-            ('fine', [('s', -1.955, .675), ('s', -1.80, .735), ('s', -1.67, .795), ('s', -1.80, .79), ('s', -1.895, .77)], lens('white'), dict(round=.012)),
-            ('lamp', [('f', 0, .60), ('f', .30, .60), ('f', .345, .625), ('f', .345, .675), ('f', .20, .695), ('f', 0, .70)], deep('honeycomb', .045), dict(closed=False, round=.012)),
-            ('lamp', [('f', 0, .24), ('f', .42, .24), ('f', .48, .28), ('f', .44, .385), ('f', 0, .395)], deep('honeycomb', .05), dict(closed=False, round=.02)),
-            ('lamp', [('f', .56, .285), ('f', .69, .30), ('f', .71, .37), ('f', .58, .385)], deep('trim', .03), dict(round=.02)),
-            ('lamp', [('r', .56, .79), ('s', 2.05, .775), ('s', 1.90, .86), ('s', 1.80, .945), ('s', 1.95, .955), ('r', .575, .95)], lens('tail'), dict(round=.02)),
-            ('lamp', [('r', .33, .80), ('r', .53, .79), ('r', .54, .945), ('r', .36, .925)], lens('red'), dict(round=.018)),
-            ('gap', [('s', -1.70, .775), ('s', -1.665, .66), ('s', -1.63, .53)], None, dict(closed=False)),
-            ('gap', [('s', 1.53, .53), ('s', 1.75, .60), ('s', 1.97, .655), ('r', .62, .675), ('r', .545, .675)], None, dict(closed=False, round=.05)),
-            ('gap', [('r', 0, .60), ('r', .50, .60), ('r', .545, .675), ('r', .552, .95), ('t', .62, 2.00), ('t', .645, 1.80), ('t', .655, 1.66), ('b', 1.40, 1)], None, dict(closed=False, round=.05)),
-            ('fine', [('s', 1.60, .80), ('s', 1.75, .80), ('s', 1.75, .93), ('s', 1.60, .93)], None, dict(round=.03)),
-        ],
-        areas=[(('t', 0, 1.85), dict(tile='roof', uv='roof'))],
-        fit=[fittings('10-QB-318', .475, .80, [(.17, .815), (1.02, .845)], (-.60, .985), sill=.235, aerial=.86,
-                      lamps=[('projector', 'f', .60, .665, .036, .03, (.12, -1, .02)), ('bowl', 'f', .485, .650, .037, .03, (.12, -1, .02)), ('fog', 'f', .635, .335, .036, .01, (.1, -1, 0))],
-                      slats=[(.615, .66, .33, 3, 'trim', .03, .008), (.255, .37, .44, 5, 'trim', .03, .010)],
-                      chrome=[([('f', 0, .688), ('f', .2, .686), ('f', .345, .678)], 'chrome', .012, .006)], pipes=[(-.48, .235, .024)])])
-    return k
-
-
-def small_saloon():
-    """Saloon of the years after 2010: high belt, a wedge from lamp to lamp, a wide lower mouth."""
-    k = shape((4.38, 1.72, 1.46), (-1.35, 1.24), -1.17, -.33, 1.03, 1.74, .735, .575,
-              [(-2.19, .775), (-2.0, .835), (-1.75, .885), (-1.4, .938), (-1.1, .985), (-.6, .985), (0, .995), (.8, 1.03), (1.4, 1.07), (1.8, 1.092), (2.05, 1.10), (2.19, 1.085)],
-              [(-.45, 1.375), (-.1, 1.432), (.3, 1.457), (.7, 1.448), (1.05, 1.41), (1.4, 1.33)],
-              nose=[.13, .05, .02, 0, .008, .022, .05, .09, .135], tail=[.17, .07, .02, 0, .012, .035, .05, .062, .075],
-              tuck=[.14, .045, .025, .010, .004, .010, .0, .012, .034], plan=dict(cf=.56, bf=.10, nf=2.7, cr=.40, br=.07, nr=2.9), bonnet=(.045, .03))
-    k.update(
-        tyre=(.312, .195, .218), rims='turbine', arch=.355, roof_edge=(.70, .66, .70),
-        creases=[([(-1.70, .845), (-.8, .835), (.3, .865), (1.2, .915), (2.0, .965)], .015, .05, .038), ([(-.95, .40), (0, .37), (.86, .43)], .012, .10, .035)],
-        glass=dict(z=(1.03, 1.325), side=[[(-.64, 0), (-.08, 1), (.265, 1), (.285, 0)], [(.375, 0), (.355, 1), (.80, 1), (1.16, .30), (1.15, .08), (1.02, 0)]],
-                   outline=[(-.64, 0), (-.08, 1), (.80, 1), (1.16, .30), (1.15, .08), (1.02, 0)], post=.32, split=.325, open=[(-.66, -.10, .82, 1.12)],
-                   front=(.675, .525, .07, .615, .05), rear=(.60, .49, .13, .61, .06), band=True),
-        papers=[(.48, 1.05, .11, .06, (214, 214, 206)), (-.50, 1.33, .06, .05, (60, 90, 170))],
-        bonnet=[('t', 0, -2.05), ('t', .30, -2.02), ('t', .53, -1.92), ('t', .68, -1.72), ('t', .735, -1.4), ('t', .74, -1.1), ('b', -.93, .98)],
-        doors=doors(-.72, .335, 1.23, .25, .355, 1.24),
-        cuts=[
-            ('lamp', [('f', .40, .665), ('f', .50, .628), ('f', .66, .66), ('s', -1.88, .715), ('s', -1.70, .80), ('s', -1.56, .868), ('s', -1.72, .85), ('s', -1.88, .815), ('f', .60, .765), ('f', .46, .71)], deep('housing', .040), dict(round=.012)),
-            ('lamp', [('f', 0, .625), ('f', .32, .632), ('f', .395, .675), ('f', .36, .728), ('f', 0, .742)], deep('honeycomb', .045), dict(closed=False, round=.014)),
-            ('lamp', [('f', 0, .245), ('f', .36, .245), ('f', .50, .29), ('f', .40, .425), ('f', 0, .435)], deep('honeycomb', .05), dict(closed=False, round=.03)),
-            ('lamp', [('f', .555, .30), ('f', .70, .335), ('f', .745, .455), ('f', .60, .40)], deep('trim', .035), dict(round=.018)),
-            ('lamp', [('r', .575, .855), ('s', 2.03, .83), ('s', 1.86, .90), ('s', 1.66, .985), ('s', 1.85, 1.005), ('r', .575, 1.005)], lens('tail'), dict(round=.018)),
-            ('lamp', [('r', .30, .905), ('r', .545, .855), ('r', .545, 1.0), ('r', .36, .985)], lens('redled'), dict(round=.018)),
-            ('gap', [('s', -1.72, .79), ('s', -1.70, .70), ('s', -1.685, .60)], None, dict(closed=False)),
-            ('gap', [('s', 1.575, .56), ('s', 1.75, .63), ('s', 1.95, .70), ('r', .64, .73), ('r', .56, .735)], None, dict(closed=False, round=.05)),
-            ('gap', [('r', 0, .655), ('r', .48, .655), ('r', .56, .735), ('r', .562, 1.0), ('t', .60, 2.03), ('t', .635, 1.84), ('t', .645, 1.72), ('b', 1.44, 1)], None, dict(closed=False, round=.05)),
-            ('fine', [('s', 1.60, .83), ('s', 1.75, .83), ('s', 1.75, .95), ('s', 1.60, .95)], None, dict(round=.03)),
-            ('soft', [('r', 0, .345), ('r', .50, .345), ('r', .58, .15)], dict(tile='trim'), dict(closed=False, round=.03, at=('r', .001, .30))),
-        ],
-        areas=[(('t', 0, 1.9), dict(tile='roof', uv='roof'))],
-        fit=[fittings('10-HW-702', .53, .82, bars=[([('f', .455, .660), ('f', .66, .682), ('s', -1.86, .735)], 'satin', .020, .008, .034)], handles=[(.18, .86), (1.05, .90)], mirror=(-.60, 1.03), sill=.245, aerial=.86,
-                      lamps=[('projector', 'f', .645, .715, .037, .022, (.14, -1, .02)), ('bowl', 'f', .525, .685, .036, .022, (.12, -1, .02)), ('fog', 'f', .655, .375, .036, .012, (.12, -1, 0))],
-                      slats=[(.655, .715, .37, 3, 'piano', .03, .010), (.26, .41, .46, 4, 'trim', .03, .012)],
-                      chrome=[([('f', 0, .748), ('f', .2, .744), ('f', .37, .732)], 'chrome', .014, .007)], pipes=[(-.50, .25, .024)])])
-    return k
-
-
 def big_modern():
-    """Large saloon of about 2012: long roof, wide chromed grille, lamps drawn far back."""
+    """Large saloon of about 2012, now only under the police car: long roof, wide chromed grille, lamps drawn far back."""
     k = shape((4.84, 1.83, 1.47), (-1.43, 1.345), -1.20, -.36, 1.12, 1.88, .775, .60,
               [(-2.42, .755), (-2.2, .83), (-1.9, .885), (-1.5, .94), (-1.15, .985), (-.6, .985), (0, .99), (.9, 1.02), (1.5, 1.055), (1.9, 1.085), (2.25, 1.095), (2.42, 1.07)],
               [(-.5, 1.38), (-.1, 1.445), (.35, 1.468), (.8, 1.455), (1.15, 1.415), (1.5, 1.33)],
@@ -412,9 +371,9 @@ def big_modern():
             ('soft', [('r', 0, .33), ('r', .55, .33), ('r', .62, .15)], dict(tile='trim'), dict(closed=False, round=.03, at=('r', .001, .29))),
         ],
         areas=[(('t', 0, 2.1), dict(tile='roof', uv='roof'))],
-        fit=[fittings('10-GW-461', .475, .82, [(.23, .845), (1.17, .88)], (-.64, 1.03), bars=[([('f', .50, .635), ('f', .69, .668), ('s', -2.05, .725)], 'drl', .014, .010, .034)], sill=.25, aerial=.98, belt='chrome',
+        fit=[fittings('10-GW-461', .475, .82, [(.23, .845), (1.17, .88)], (-.64, 1.03), bars=[([('f', .506, .621), ('f', .69, .651), ('s', -2.05, .725)], 'drl', .010, .007, .011)], sill=.25, aerial=.98, belt='chrome',
                       lamps=[('projector', 'f', .70, .715, .038, .022, (.14, -1, .02)), ('bowl', 'f', .575, .685, .038, .022, (.12, -1, .02)), ('fog', 'f', .705, .345, .036, .012, (.12, -1, 0))],
-                      slats=[(.605, .725, .40, 5, 'chrome', .022, .007), (.255, .355, .43, 4, 'trim', .03, .010)],
+                      slats=[(.605, .725, .338, 5, 'chrome', .022, .007), (.255, .355, .43, 4, 'trim', .03, .010)],
                       chrome=[([('f', 0, .764), ('f', .2, .761), ('f', .41, .752)], 'chrome', .022, .010), ([('r', 0, .885), ('r', .2, .882), ('r', .36, .872)], 'chrome', .022, .010)],
                       pipes=[(-.55, .25, .028, 'chrome'), (.55, .25, .028, 'chrome')])])
     return k
@@ -459,9 +418,9 @@ def crossover():
             ('fine', [('s', 1.60, .84), ('s', 1.75, .84), ('s', 1.75, .97), ('s', 1.60, .97)], None, dict(round=.03)),
         ],
         areas=[(('s', 0, .33), dict(tile='clad')), (('f', .001, .27), dict(tile='clad')), (('r', .001, .36), dict(tile='clad'))],
-        fit=[fittings('10-WC-905', .53, .79, [(.19, .935), (1.10, .975)], (-.60, 1.15, dict(size=(.10, .05, .07))), bars=[([('f', .52, .802), ('f', .71, .822), ('s', -1.82, .885)], 'drl', .014, .010, .034)], aerial=1.55, extra=(lambda c: __import__('compact').lip(1.73, .52)(c),),
+        fit=[fittings('10-WC-905', .53, .79, [(.19, .935), (1.10, .975)], (-.60, 1.15, dict(size=(.10, .05, .07))), bars=[([('f', .521, .791), ('f', .706, .806), ('s', -1.812, .882)], 'drl', .010, .007, .011)], aerial=1.55, extra=(lambda c: __import__('compact').lip(1.73, .52)(c),),
                       lamps=[('projector', 'f', .70, .855, .038, .022, (.14, -1, .02)), ('bowl', 'f', .58, .83, .036, .022, (.12, -1, .02)), ('fog', 'f', .69, .55, .038, .012, (.12, -1, 0))],
-                      slats=[(.655, .85, .40, 4, 'satin', .03, .016), (.35, .41, .37, 2, 'trim', .03, .012)],
+                      slats=[(.655, .85, .305, 4, 'satin', .03, .016), (.35, .41, .37, 2, 'trim', .03, .012)],
                       chrome=[([('f', 0, .592), ('f', .29, .592), ('f', .44, .81)], 'satin', .018, .008)],
                       pipes=[(-.55, .30, .030, 'chrome')])])
     return k
@@ -469,11 +428,15 @@ def crossover():
 
 import sys
 sys.modules.setdefault('models', sys.modules[__name__])
-MODELS = {'ModernSaloon': (Modern, big_modern), 'Crossover': (Modern, crossover), 'SmallSaloon': (Modern, small_saloon), 'BudgetSaloon': (Modern, budget_saloon)}
+MODELS = {'ModernSaloon': (modern.ModernSaloon, modern.numbers), 'Crossover': (cross.Crossover, cross.numbers), 'SmallSaloon': (small.SmallSaloon, small.numbers), 'ExecutiveSaloon': (executive.ExecutiveSaloon, executive.numbers), 'BudgetSaloon': (budget.BudgetSaloon, budget.numbers)}
 
 
 for part in ('soviet', 'german', 'compact', 'heavy', 'police'):
     MODELS.update(__import__(part).MODELS)
+CITY = frozenset(MODELS)
+MODELS.update(__import__('classics').MODELS)
+MODELS['SportSaloon'] = (fastsaloon.SportSaloon, fastsaloon.numbers)
+for new in (hatch, fastutility, tourer, rearcoupe, wedge, hyper, roadster, first, broad, narrow, mini, square, crown, trail, canvas, van, lorry): MODELS.update(new.MODELS)
 
 
 def make(name):

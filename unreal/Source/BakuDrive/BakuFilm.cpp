@@ -142,6 +142,8 @@ void UBakuFilm::BeginPlay()
 
 	ReadCast(*Shot);
 	ReadMetro(*Shot);
+	ReadGrow(*Shot);
+	Shot->TryGetBoolField(TEXT("screen"), bScreen);
 	if (Follows <= Train_ && !Metro.bOn) { Finish(TEXT("the camera follows the metro, but the shot has none")); return; }
 
 	Camera = GetWorld()->SpawnActor<ACameraActor>();
@@ -432,14 +434,15 @@ void UBakuFilm::Play(float Delta)
 		if (One.bStands && Delta > 0.0f)
 		{
 			const float V = float((S - One.S) / Delta) / 100.0f, Turns = float(FMath::FindDeltaAngleDegrees(One.Yaw, Yaw)) / Delta, Pulls = (V - One.V) / Delta;
-			One.Roll = FMath::FInterpTo(One.Roll, FMath::Clamp(-V * FMath::DegreesToRadians(Turns) * 0.45f, -5.0f, 5.0f), Delta, 5.0f);
+			// A car's body rolls out of the bend, a few degrees. A bike leans into it, and Ride() says how far (in radians).
+			if (!One.Bike.IsValid()) { One.Roll = FMath::FInterpTo(One.Roll, FMath::Clamp(-V * FMath::DegreesToRadians(Turns) * 0.45f, -5.0f, 5.0f), Delta, 5.0f); }
 			One.Pitch = FMath::FInterpTo(One.Pitch, FMath::Clamp(Pulls * 0.28f, -3.5f, 2.5f), Delta, 5.0f);
 			One.Stops = FMath::FInterpConstantTo(One.Stops, !One.bParked && (Pulls < -1.5f || FMath::Abs(V) < 0.2f) ? 1.0f : 0.0f, Delta, 9.0f);
 			Steers = FMath::Clamp(FMath::Atan(2.8f * FMath::DegreesToRadians(Turns) / FMath::Max(FMath::Abs(V), 3.0f)) - FMath::DegreesToRadians(float(G.Z)) * 0.8f, -0.55f, 0.55f);
 			One.V = V;
 		}
 		if (One.Bike.IsValid()) { Ride(One, At_, Yaw, Delta); One.S = S; One.Yaw = Yaw; One.bStands = true; continue; }
-		One.S = S; One.Yaw = Yaw; One.bStands = true;
+		One.S = S; One.Yaw = Yaw; One.bStands = true; One.Across = float(G.Z);
 		One.Is = FTransform(FRotator(0.0, Yaw, 0.0), At_);
 		if (One.Fling.Num() && Ticks >= 0 && Time >= One.Fling[0])
 		{
@@ -456,6 +459,17 @@ void UBakuFilm::Play(float Delta)
 		// A camera that follows it goes over the street too, not along the line of the map.
 		One.Is.SetLocation(Foot);
 		if (Ticks >= 0 && FMath::Abs(One.Roll + One.Lean) < 6.0f) { const FVector2D Now = Street->Over(One.Who); One.Gaps = FVector2D(FMath::Min(One.Gaps.X, Now.X), FMath::Max(One.Gaps.Y, Now.Y)); }
+	}
+	// A car that goes across its own way leaves smoke behind its rear wheels.
+	if (Ticks >= 0 && (Slip -= Delta) <= 0.0f)
+	{
+		Slip = 0.03f;
+		for (const FActor& One : Actors)
+		{
+			const float Hard = FMath::Clamp((FMath::Abs(One.Across) - 7.0f) / 20.0f, 0.0f, 1.0f) * FMath::Clamp(FMath::Abs(One.V) / 8.0f, 0.0f, 1.0f);
+			if (Hard <= 0.0f || !One.Who) { continue; }
+			for (const double Side : { -68.0, 68.0 }) { if (FMath::FRand() < 0.35f + 0.65f * Hard) { Car->GetTyres()->Burst(One.Is.TransformPosition(FVector(-125.0, Side, 8.0)), One.Is.GetRotation().RotateVector(FVector(-120.0, One.Across * -6.0, 40.0)), 1); } }
+		}
 	}
 	if (Ticks >= 0 && (Puff -= Delta) <= 0.0f)
 	{
@@ -574,6 +588,12 @@ void UBakuFilm::Place(float Delta)
 		Looks += FRotator(Hum(0.9f, 3.1f) + 0.45f * Hum(2.7f, 9.7f) + 0.5f * Hurry * Hum(9.0f, 1.3f), Hum(0.8f, 17.7f) + 0.4f * Hum(2.3f, 27.1f) + 0.35f * Hurry * Hum(8.0f, 5.9f), 0.7f * Hum(0.6f, 41.3f)) * Shake;
 		Eye += FVector(Hum(1.1f, 51.0f), Hum(1.0f, 61.0f), Hum(1.2f, 71.0f) + 0.6f * Hurry * Hum(10.0f, 81.0f)) * Shake * 3.0f;
 	}
+	if (Rumble > 0.005f)
+	{
+		// The ground shakes under what comes out of it.
+		const float T = Time + 40.0f; const auto Hum = [T](float Pitch, float Off) { return FMath::PerlinNoise1D(T * Pitch + Off); };
+		Looks += FRotator(Hum(13.0f, 2.0f), Hum(11.0f, 7.0f) * 0.7f, Hum(8.0f, 23.0f) * 0.5f) * Rumble * 0.8f;
+	}
 	Looks.Roll += Now.Lean;
 	Camera->SetActorLocationAndRotation(Eye, Looks);
 	UCameraComponent* Lens = Camera->GetCameraComponent();
@@ -590,6 +610,7 @@ void UBakuFilm::TickComponent(float Delta, ELevelTick TickType, FActorComponentT
 	if (Ticks < 0)
 	{
 		Clock();
+		if (bGrow && !bFound && FPlatformTime::Seconds() - Since > 2.0) { bFound = true; FindGrown(); Grow(-Roll); Since = FPlatformTime::Seconds() - 2.0; }
 		if (!Wears.IsEmpty() && FPlatformTime::Seconds() - Since > Warm * 0.2)
 		{
 			const UBakuTraffic::FLook Look = Car->GetTraffic() ? Car->GetTraffic()->LookNamed(Wears, FMath::RoundToInt(Model)) : UBakuTraffic::FLook();
@@ -656,8 +677,10 @@ void UBakuFilm::TickComponent(float Delta, ELevelTick TickType, FActorComponentT
 	if (Pictures >= Wanted) { Finish(FString()); return; }
 	// While the shutter is closed nothing is drawn, but for the last three steps: they give the first picture its sharpness.
 	const int32 Phase = (Ticks - First) % Steps;
+	// The city grows while the shutter is closed: nothing of it moves within a picture.
+	if (bGrow && Phase == Steps - 3) { Grow((Pictures + 1) / Rate); }
 	if (GEngine->GameViewport) { GEngine->GameViewport->bDisableWorldRendering = Phase >= Open && Phase < Steps - 3; }
-	if (Phase < Open) { FScreenshotRequest::RequestScreenshot(false); }
+	if (Phase < Open) { FScreenshotRequest::RequestScreenshot(bScreen); }
 }
 
 void UBakuFilm::Took(int32 Width, int32 Height, const TArray<FColor>& Pixels)

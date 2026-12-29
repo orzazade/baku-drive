@@ -12,6 +12,30 @@ def unit(a, b):
     d = math.dist(a[:2], b[:2]) or 1e-9
     return ((b[0] - a[0]) / d, (b[1] - a[1]) / d)
 
+def kept(find):
+    """A way through 23,000 streets takes a second to find, a film has forty: each is looked for once, until the map is another one."""
+    import atexit, functools, pickle
+    at = ROOT + '/target/film/ways-%s.pickle' % find.__name__; of = os.path.getmtime(ROOT + '/target/city/city.json'), os.path.getmtime(__file__)
+    try:
+        with open(at, 'rb') as f: was, ways = pickle.load(f)
+    except (OSError, EOFError, ValueError): was, ways = None, {}
+    if was != of: ways = {}
+    new = []
+    def save():
+        if new:
+            os.makedirs(os.path.dirname(at), exist_ok=True)
+            with open(at + '.new', 'wb') as f: pickle.dump((of, ways), f)
+            os.replace(at + '.new', at)
+    atexit.register(save)
+    @functools.wraps(find)
+    def looks(*a, **k):
+        if k.get('say'): return find(*a, **k)
+        key = repr((a, sorted(k.items())))
+        if key not in ways: ways[key] = find(*a, **k); new.append(key)
+        return [list(p) if isinstance(p, list) else p for p in ways[key]]
+    return looks
+
+@kept
 def walk(at, toward, metres, side=0.0, names=None, step=6.0, say=False):
     best = min(((math.dist(p[:2], at), i, k) for i, s in enumerate(STREETS) if not names or s.get('name') in names for k, p in enumerate(s['line'])), key=lambda x: x[0])
     _, i, k = best
@@ -60,6 +84,7 @@ if __name__ == '__main__':
     print()
 
 
+@kept
 def route(points, step=6.0):
     """The lanes from place to place, as the races are laid (tools/runs.py): one way streets are kept, corners are round. `walk` only follows a street."""
     import os, sys

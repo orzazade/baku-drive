@@ -89,7 +89,7 @@ private:
 		/** From this moment on it is thrown: metres a second ahead, right, up, and degrees a second it rolls, pitches and yaws. */
 		TArray<double> Fling;
 		/** `Lean`: it lies on its side from the start, by so many degrees. `Smokes`: how much steam comes out of its hood. */
-		double S = 0.0, Yaw = 0.0; float Lean = 0.0f, Smokes = 0.0f, V = 0.0f, Roll = 0.0f, Pitch = 0.0f, Stops = 0.0f; bool bStands = false;
+		double S = 0.0, Yaw = 0.0; float Across = 0.0f, Lean = 0.0f, Smokes = 0.0f, V = 0.0f, Roll = 0.0f, Pitch = 0.0f, Stops = 0.0f; bool bStands = false;
 		/** `wears: "Voge"`: the motorcycle, with a rider on it unless it is parked. */
 		TWeakObjectPtr<class UBakuBikeBody> Bike;
 		/** Where it is just now, for a camera that follows it. */
@@ -133,8 +133,38 @@ private:
 	TArray<TArray<double>> Hurts;
 	/** [second, how bright its headlights are], [second, how much steam comes out of its hood]. */
 	TArray<FVector2D> Lamps, Steam;
-	float Puff = 0.0f;
+	float Puff = 0.0f, Slip = 0.0f;
+	/** `screen`: with what the player reads on it: speed, map, street. */
+	bool bScreen = false;
 	bool bCast = false;
+
+	/** `grow` in a shot (BakuFilmGrow.cpp): the city comes up out of the ground. When it begins, how long it takes, from how deep (cm). */
+	struct FRise { double At = 0.0, Long = 1.0, Deep = 0.0; };
+	/** A tile of the map or a famous building: what belongs to it and where that stands. `Down`: how deep it is just now. */
+	struct FGrown
+	{
+		FString Name; FVector At = FVector::ZeroVector; FRise Rise; double Down = 0.0, Low = 0.0, Streets = 0.0;
+		TArray<TPair<TWeakObjectPtr<class UStaticMeshComponent>, FVector>> Parts, Flat;
+		TArray<TPair<TWeakObjectPtr<class UInstancedStaticMeshComponent>, TArray<int32>>> Many;
+	};
+	TMap<int32, FGrown> GrowTiles;
+	TArray<FGrown> GrowMarks;
+	TArray<TWeakObjectPtr<class UStaticMeshComponent>> GrowFars;
+	double GrowFar = 0.0;
+	TArray<FString> GrowDull;
+	bool bGrow = false, bFound = false;
+	void ReadGrow(const FJsonObject& Shot);
+	void FindGrown();
+	void Grow(float Time);
+	/** Clouds of dust where something breaks the ground, and how much the camera shakes from it, 0 to 1. */
+	struct FDust { FVector At = FVector::ZeroVector, Moves = FVector::ZeroVector; float Age = 1.0f, Life = 0.0f, Size = 1.0f, Turn = 0.0f, Seed = 0.0f, Thick = 0.0f; };
+	static constexpr int32 MostDust = 900;
+	TArray<FDust> DustPuffs;
+	int32 NextDust = 0;
+	float Rumble = 0.0f;
+	TWeakObjectPtr<class UInstancedStaticMeshComponent> DustCloud;
+	void Stir(const FGrown& G, double Speed);
+	void Dust(float Delta);
 
 	UPROPERTY()
 	TObjectPtr<ACameraActor> Camera;

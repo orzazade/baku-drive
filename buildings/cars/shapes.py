@@ -19,6 +19,7 @@ def basis_from(ez, up=(0, 0, 1)):
 
 class Bag:
     def __init__(self, name):
+        self.wheels = []
         self.name, self.items, self.M, self.o = name, [], I3, np.zeros(3)
 
     def put(self, o=(0, 0, 0), M=I3):
@@ -180,8 +181,8 @@ class Bag:
             N = np.vstack([a * k[0] + u * k[1] for k in (na, nb)])
             k = (ii + 1) % n
             F = np.vstack([np.stack([ii, ii + n, k + n], -1), np.stack([ii, k + n, k], -1)])
-            c = np.cross(P[F[0, 1]] - P[F[0, 0]], P[F[0, 2]] - P[F[0, 0]])
-            if c @ N[F[0, 0]] < 0: F = F[:, ::-1]
+            c = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])                # all faces vote: in a tight bend some lie folded over
+            if (c * N[F[:, 0]]).sum() < 0: F = F[:, ::-1]
             g = np.stack([np.tile(run, 2), np.repeat([j / m, (j + 1) / m], n)], -1)
             self.add(P, N, F, tile, (lambda p, n, q: q) if uv == 'net' else uv, 1, g)
         if caps and not closed:
@@ -220,8 +221,15 @@ def finish(names, raw, places):
         P = P.astype('<f4').astype(float)
         c = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
         l = np.linalg.norm(c, axis=1)
-        good = l > 4e-9
+        # Nothing thinner than 5 thousandths of a millimetre: rounding in the file would turn it over.
+        long = np.linalg.norm(P[F] - P[np.roll(F, 1, 1)], axis=2).max(1)
+        good = (l > 4e-9) & (l > long * 5e-6)
         F, c = F[good], unit(c[good])
+        # Flaps: two triangles on the same three places, left where a thin corner was closed.
+        same = np.sort(np.unique(P.round(4), axis=0, return_inverse=True)[1].reshape(-1)[F], axis=1)
+        _, back, many = np.unique(same, axis=0, return_inverse=True, return_counts=True)
+        keep = (many[back.reshape(-1)] == 1) & (same[:, 0] != same[:, 1]) & (same[:, 1] != same[:, 2])
+        F, c = F[keep], c[keep]
         # A sliver whose corner normals look the other way gets its own.
         d = (c[:, None] * N[F]).sum(2).min(1)
         bad = np.nonzero(d < .02)[0]

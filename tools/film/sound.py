@@ -66,6 +66,7 @@ for kind, at, gain in cut['hits']:
     if kind == 'boom': put(boom(), at, gain)
     if kind == 'whoosh': put(fade(sweep(0.75, 350, 4200, lambda t: np.exp(-((t - 0.62) / 0.2) ** 2)), 0.02, 0.05), at - 0.46, gain, rnd.uniform(-0.4, 0.4))
     if kind == 'rise': put(fade(sweep(3.4, 200, 7000, lambda t: t ** 2.4), 0.05, 0.02), at - 3.4, gain)
+    if kind == 'strike': put(fade(sweep(0.2, 600, 5200, lambda t: t ** .5 * (1 - t) ** .3), 0.004, 0.05), at, gain, 0.1); put(boom(0.5, 160, 90), at + .13, gain * .5)      # a pen goes through a word
     if kind == 'down': put(fade(sweep(1.6, 3000, 90, lambda t: (1 - t) ** 1.5), 0.01, 0.1), at, gain)
 
 # The car. A take that is seen from the side of the road gets louder and higher as it comes, and the other way round as it goes.

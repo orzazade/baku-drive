@@ -57,12 +57,14 @@ def coat(age):
     """Paint, to be multiplied by the game: nearly white, so the colour stays. u: nose to tail, v: height over 1.3 m."""
     def f(rng, u, v):
         c = np.full((*u.shape, 3), 252.)
-        rough = np.full(u.shape, 27. if age < 1 else 92.)
-        road = np.exp(-v * 7.5) * np.clip(1 + .5 * noise(rng, u, v, 24, 5) + .25 * noise(rng, u, v, 120, 24), .1, 2)
+        rough = np.full(u.shape, 49. if age < 1 else 76.)
+        many = sum(noise(rng, u, v, 60 * 2 ** k, 14 * 2 ** k) / 1.7 ** k for k in range(4)) / 1.7
+        low = noise(rng, u, v, 9, 2)
+        road = np.exp(-v * 8.5) * np.clip(.80 + .22 * low + .20 * many, .05, 2)
         # Spray thrown up behind the two wheels.
         for m in (.335, .76):
             d = (u - m)
-            road += .62 * np.exp(-(d / np.where(d > 0, .055, .018)) ** 2 - (v / .3) ** 2) * np.clip(1 + .5 * noise(rng, u, v, 70, 16), .2, 2)
+            road += .45 * np.exp(-(d / np.where(d > 0, .055, .018)) ** 2 - (v / .3) ** 2) * np.clip(.9 + .30 * many, .1, 2)
         road = np.clip(road * (.80 + .2 * age), 0, 1)
         c -= road[..., None] * [66, 80, 102]
         rough += road * 125
@@ -70,16 +72,21 @@ def coat(age):
         c -= film[..., None] * [3.5, 4.5, 7]
         rough += film * 9
         spots = np.maximum(0, noise(rng, u, v, 420, 170) - 1.75)
-        c -= spots[..., None] * np.array([26, 30, 36]) * np.clip(1.3 - v, .3, 1)[..., None]
+        c -= spots[..., None] * np.array([17, 20, 25]) * np.clip(1.3 - v, .3, 1)[..., None]
         rough += spots * 40
-        streak = np.maximum(0, noise(rng, u, v, 330, 3) - 1.25) * np.clip(v * 2, 0, 1)
+        ends = np.clip(np.minimum(u, 1 - u) / .05 - 1, 0, 1)              # nose and tail squeeze the picture: no streaks there
+        streak = np.maximum(0, noise(rng, u, v, 330, 3) - 1.25) * np.clip(v * 2, 0, 1) * ends
         c -= streak[..., None] * [5, 6, 8]
         if age >= 1:
             chalk = np.clip(.5 + .6 * noise(rng, u, v, 14, 6) + .3 * noise(rng, u, v, 60, 25), 0, 1.6)
             c -= chalk[..., None] * [9, 11, 15]; rough += chalk * 26
             rust = np.clip(noise(rng, u, v, 95, 26) + .5 * noise(rng, u, v, 300, 90) - 1.05 - 2.6 * v, 0, .5) * 2
             c = c * (1 - rust[..., None]) + rust[..., None] * np.array([124, 72, 42.]); rough = rough * (1 - rust) + rust * 225
-        return c, 255, rough, 52 * (1 - road) * (.45 if age >= 1 else 1)
+        if age < 1:
+            # Metal flakes: each point of the sheet shines a little differently.
+            flake = rng.normal(size=u.shape)
+            c -= np.clip(flake, 0, 3)[..., None] * 1.4; rough += flake * 2.5
+        return c, 255, rough, (112 if age >= 1 else 96) * (1 - road) * (.23 if age >= 1 else 1)
     return f
 
 
@@ -89,7 +96,8 @@ def upper(rng, u, v):
     dust = np.clip(.5 + .4 * noise(rng, u, v, 9, 9) + .25 * noise(rng, u, v, 40, 40), 0, 1.5)
     drops = np.maximum(0, noise(rng, u, v, 330, 330) - 1.6)
     c -= dust[..., None] * [6, 8, 11] + drops[..., None] * np.array([11, 13, 16])
-    return c, 255, 27 + dust * 17 + drops * 42, 52
+    flake = rng.normal(size=u.shape)
+    return c - np.clip(flake, 0, 3)[..., None] * 1.4, 255, 49 + dust * 17 + drops * 42 + flake * 2.5, 96
 
 
 def lens(rgb, metal=40, rough=26, ribs=(0, 0), leds=0, panel=False):
@@ -161,12 +169,12 @@ def grid(rng, u, v):
 
 def housing(rng, u, v):
     """Silvered inside of a lamp with its steps."""
-    k = .78 + .22 * np.cos(v * 34) + .10 * np.cos(u * 23)
-    return np.array([150, 154, 160.]) * k[..., None], 200, 46, 215
+    k = .78 + .12 * np.cos(v * 65) * np.cos(u * 28)
+    return np.array([86, 90, 96.]) * k[..., None], 200, 46, 215
 
 
 def housingdark(rng, u, v):
-    k = 1 + .3 * np.cos(v * 34)
+    k = .8 + .15 * np.cos(v * 67) * np.cos(u * 37)
     return np.array([44, 45, 48.]) * k[..., None], 190, 60, 70
 
 
@@ -179,6 +187,15 @@ def honeycomb(rng, u, v):
     return np.repeat(c[..., None], 3, -1), np.where(hole, 70, 220), np.where(hole, 230, 110), 0
 
 
+def mesh(rng, u, v):
+    """Black plastic mesh behind a grille, 1.24 m wide and 0.66 m high: holes of two centimetres."""
+    a, b = u * 62, v * 44
+    row = np.floor(b)
+    p, q = (a + .5 * (row % 2)) % 1 - .5, b % 1 - .5
+    hole = np.abs(p) + np.abs(q) * .55 < .40
+    return np.repeat(np.where(hole, 5., 30.)[..., None], 3, -1), np.where(hole, 60, 220), np.where(hole, 235, 96), 0
+
+
 def slotted(rng, u, v):
     k = (v * 9) % 1
     c = np.where(k < .45, 8., 30 + 14 * k)
@@ -186,17 +203,19 @@ def slotted(rng, u, v):
 
 
 def tyre_wall(rng, u, v):
-    """u round the wheel, v from the bead to the shoulder. Raised signs that spell nothing."""
-    c = 33 + noise(rng, u, v, 40, 5) * 1.6 + rng.normal(size=u.shape) * 1.2
+    """u round the wheel, v from the bead to the shoulder. Two rings and, twice, the name of a wind of Baku that no maker uses."""
+    c = 28 + noise(rng, u, v, 40, 5) * 1.6 + rng.normal(size=u.shape) * 1.2
     dust = np.clip((v - .35) * 1.3, 0, 1) * np.clip(.6 + .35 * noise(rng, u, v, 24, 3), 0, 1.3)
-    rib = np.cos(v * 95) * (np.abs(v - .82) < .1)
+    ring = sum(np.exp(-((v - m) / .012) ** 2) for m in (.17, .80, .86)) + .6 * (np.cos(u * 6.283 * 90) > .2) * (np.abs(v - .93) < .035)
     marks = np.zeros_like(c)
-    for k, m in ((.07, .17), (.57, .67)):
-        w = (u > k) & (u < m) & (np.abs(v - .52) < .13)
-        a = (u - k) / (m - k) * 9
-        marks += w * ((a % 1 < .23) | ((np.abs((v - .52) / .13) > .72) & (a % 1 < .75)) | ((np.floor(a) % 3 == 1) & (np.abs(v - .52) < .025) & (a % 1 < .7)))
-    c = c + rib * 4 + marks * 13
-    return c[..., None] + dust[..., None] * [34, 30, 24], 255, 205 - marks * 22, 0
+    for text, at, wide in (('XEZRI', .02, .22), ('TUBELESS RADIAL', .31, .15), ('XEZRI', .52, .22), ('225 55 R18', .84, .11)):
+        n = len(text); m = np.abs(u - at - wide / 2) < wide / 2
+        if not m.any(): continue
+        big = wide / n / 1.5; high = min(.34, big * 9.6)
+        i = np.nonzero(m.any(0))[0]; j = slice(i[0], i[-1] + 1)
+        marks[:, j] = np.maximum(marks[:, j], write((u[:, j] - at) / big, (v[:, j] - .48 + high / 2) / high * 1.9, text, .1, 0, 1., 1.9, .26 if n < 8 else .30, .42))
+    c = c + ring * 5 + marks * 17
+    return c[..., None] + dust[..., None] * [26, 23, 19], 255, 163 - marks * 46, 0
 
 
 def tread(rng, u, v):
@@ -210,7 +229,7 @@ def tread(rng, u, v):
 def alloy(base, rough, metal, dirt):
     """Rim: v is the radius, u the way round. Brake dust gathers in the middle and in the corners."""
     def f(rng, u, v):
-        d = np.clip(.55 + .35 * noise(rng, u, v, 30, 6) + .2 * noise(rng, u, v, 160, 30), 0, 1.2) * dirt * (.4 + .6 * np.exp(-((v - .55) / .35) ** 2))
+        d = np.clip(.62 + .16 * noise(rng, u, v, 12, 3) + .05 * noise(rng, u, v, 160, 30), 0, 1.2) * dirt * (.25 + .75 * np.exp(-((v - .40) / .30) ** 2))
         d = np.clip(d, 0, 1)[..., None]
         c = np.array(base, float) * (1 - d) + d * np.array([74, 62, 50.])
         return c + rng.normal(size=u.shape)[..., None], 255, rough + d[..., 0] * 110, metal * (1 - .8 * d[..., 0])
@@ -236,6 +255,27 @@ def canvas(rng, u, v):
     return c[..., None] + np.array([2, 0, -7]) - (np.exp(-v * 9))[..., None] * [0, 8, 20], 255, 128, 0
 
 
+def planks(rng, u, v):
+    """Four old boards one above the other, bare and grey from the weather: long grain, knots, cracks, rust round the nails."""
+    n, y = np.minimum((v * 4).astype(int), 3), (v * 4) % 1
+    warp = noise(rng, u, v, 9, 8) * .05
+    grain = noise(rng, u, np.clip(v + warp * .10, 0, 1), 7, 150) * 9 + noise(rng, u, np.clip(v + warp * .16, 0, 1), 26, 250) * 7
+    c = np.array([124, 131, 117, 128])[n] + grain + noise(rng, u, v, 5, 8) * 6
+    warm = np.array([.9, 1.1, .75, 1.25])[n] + noise(rng, u, v, 6, 8) * .22
+    for k in range(4):
+        for a in rng.uniform(.04, .96, 3):                                       # knots
+            d = np.hypot((u - a) * 26, (y - rng.uniform(.25, .75)) * 1.0) / rng.uniform(.10, .17)
+            c = c - (n == k) * (np.exp(-d ** 2) * 46 + np.exp(-(d - 1.5) ** 2 * 5) * 12)
+        for end in (0, 1):                                                       # cracks from both ends
+            y0, l = rng.uniform(.2, .8), rng.uniform(.03, .09)
+            c = c - (n == k) * 58 * (np.abs(y - y0 - warp * .5) < .022 * np.clip(1 - np.abs(u - end) / l, 0, 1))
+    edge = np.minimum(y, 1 - y)
+    c = c - np.exp(-edge * 26) * 40
+    rust = sum(np.exp(-(((u - a) * 44) ** 2 + ((y - .42) * 1.6) ** 2) * 9) for a in np.linspace(.05, .95, 5))
+    c = c - rust * 16
+    return np.stack([c + 7 * warm + rust * 9, c - 3 * warm - rust * 3, c - 21 * warm - rust * 8], -1), 255 - np.exp(-edge * 30) * 90, 214 + grain * .8, 0
+
+
 def slats(rng, u, v):
     k = (u * 16) % 1
     c = 208 + 9 * np.cos(k * 6.28) - 52 * (k < .06) + noise(rng, u, v, 30, 6) * 4 - np.exp(-v * 7) * 50
@@ -247,9 +287,30 @@ def checker(rng, u, v):
     return np.where(k[..., None] > .5, [232, 230, 222.], [22, 22, 24.]), 255, 70, 0
 
 
+# How see-through a tile is, of 255. The game draws window glass where this is under 77 (0.3), solid parts where it is over 229 (0.9), and
+# dots for all between: so nothing lies between. Lamps are solid; 'lens' and 'clear' are thin covers that older cars still have.
+OPACITY = {'windscreen': 64, 'screen': 62, 'doorglass': 74, 'sideglass': 72, 'oldglass': 72, 'smoke': 76, 'lens': 48, 'clear': 48, 'fluted': 70}
 BASIC = {
+    # Tinted panes: a dark mirror that lets part of the light through, so the sky shows in it and the cabin behind it.
+    'windscreen': (64, 64, flat((128, 139, 140), 8, 250, .4)), 'doorglass': (64, 64, flat((104, 116, 119), 8, 250, .4)), 'oldglass': (64, 64, flat((128, 139, 140), 8, 250, .4)),
+    'redbowl': (64, 64, flat((178, 13, 17), 66, 170)), 'amberbowl': (64, 64, flat((232, 122, 26), 66, 150)), 'redtube': (64, 32, flat((238, 58, 50), 50, 0, .5)),
+    'lampsilver': (64, 64, flat((172, 175, 180), 74, 214)),
+    'lens': (64, 64, flat((96, 102, 106), 10)), 'redlens': (128, 128, lens((150, 5, 9), 20, 14)), 'clearrib': (128, 64, lens((190, 194, 196), 60, 14, ribs=(11, 0))), 'amberlens': (128, 64, lens((214, 96, 12), 20, 16, ribs=(9, 0))),
+    'screen': (64, 64, flat((65, 87, 96), 14)),
+    'sideglass': (64, 64, flat((38, 59, 65), 18)),
+    'smoke': (64, 64, flat((24, 35, 42), 20)),
+    'clear': (64, 64, flat((176, 199, 210), 12)),
+    'fluted': (128, 128, lens((198, 209, 212), 45, 12, ribs=(19, 0))),
+    'optic': (64,64,flat((40,59,79),12,180)),
+    'leather': (128, 128, flat((54, 49, 46), 160, 0, 4)),
+    'saddle': (128, 128, flat((106, 65, 44), 162, 0, 6)),
+    'cloth': (128, 128, flat((93, 99, 105), 199, 0, 9)),
+    'bolster': (128, 128, flat((31, 32, 35), 156, 0, 4)),
+    'caliper': (64, 64, flat((184, 31, 21), 72, 80)),
+    'lcd': (64, 64, flat((60, 118, 142), 40)),
+
     'paint': (2048, 640, coat(0)), 'faded': (1536, 512, coat(1)), 'roof': (640, 640, upper),
-    'trim': (128, 128, flat((37, 37, 39), 132)), 'clad': (128, 128, flat((60, 61, 63), 158)), 'rubber': (64, 64, flat((20, 20, 21), 170)),
+    'trim': (128, 128, flat((37, 37, 39), 132)), 'clad': (128, 128, flat((47, 48, 50), 166)), 'rubber': (64, 64, flat((20, 20, 21), 170)),
     'gap': (64, 64, flat((9, 9, 10), 215, ao=90)), 'under': (64, 64, flat((23, 22, 21), 225, ao=130)),
     'piano': (64, 64, flat((16, 16, 18), 26, 0, .4)), 'chrome': (64, 64, flat((222, 224, 226), 30, 245, .8)),
     'satin': (64, 64, flat((168, 171, 174), 92, 200)), 'steel': (64, 64, flat((96, 96, 97), 120, 150)),
@@ -260,12 +321,17 @@ BASIC = {
     'tailold': (256, 128, oldtail), 'ledtail': (256, 128, ledtail), 'busdoor': (192, 448, busdoor), 'grid': (256, 128, grid),
     'amber': (128, 64, lens((226, 112, 18), ribs=(13, 0))), 'white': (128, 64, lens((136, 143, 150), 190, 16, ribs=(5, 0))),
     'ribbed': (128, 128, lens((205, 211, 214), 130, 30, ribs=(15, 3))), 'drl': (64, 32, flat((244, 247, 250), 40, 0, .5)),
-    'honeycomb': (512, 192, honeycomb), 'slotted': (128, 192, slotted), 'tyre': (1024, 96, tyre_wall), 'tread': (1024, 64, tread),
-    'alloy': (512, 96, alloy((186, 189, 192), 76, 205, .55)), 'alloydark': (512, 96, alloy((78, 80, 84), 84, 170, .4)),
-    'steelrim': (512, 96, alloy((150, 152, 153), 128, 90, .75)), 'blackrim': (256, 64, alloy((38, 38, 40), 150, 20, .5)), 'barrel': (256, 48, alloy((92, 93, 95), 120, 120, .95)),
+    'honeycomb': (512, 192, honeycomb), 'slotted': (128, 192, slotted), 'tyre': (2048, 128, tyre_wall), 'tread': (1024, 64, tread),
+    'alloy': (512, 96, alloy((195, 199, 203), 55, 226, .29)), 'alloydark': (512, 96, alloy((62, 65, 69), 60, 190, .26)),
+    'steelrim': (512, 96, alloy((176, 178, 181), 103, 153, .56)), 'blackrim': (256, 64, alloy((38, 38, 40), 150, 20, .5)), 'barrel': (256, 48, alloy((92, 93, 95), 120, 120, .95)),
     'disc': (64, 64, flat((120, 118, 114), 110, 190)), 'mirror': (64, 64, mirror_glass), 'paper': (64, 96, paper),
     'canvas': (384, 256, canvas), 'slats': (512, 192, slats), 'checker': (192, 16, checker), 'yellow': (64, 64, flat((236, 178, 20), 96)),
     'wood': (64, 64, flat((122, 96, 68), 205, 0, 5)), 'glassrim': (64, 64, flat((14, 15, 17), 60, 0, .4)),
+    # Faces of lamps: they mirror the sky as a cover would.
+    'lampblack': (64, 64, flat((15, 16, 19), 13, 0, .3)), 'redglass': (64, 64, flat((108, 4, 9), 13, 0, .3)),
+    'amberdark': (128, 64, lens((158, 58, 8), 0, 14, ribs=(7, 0))), 'clearsmoke': (128, 64, lens((112, 117, 120), 30, 14, ribs=(7, 0))),
+    'mesh': (992, 352, mesh), 'bezel': (64, 64, flat((126, 129, 132), 84, 150, .5)), 'glassball': (64, 64, flat((58, 62, 66), 9, 150, .4)), 'dayoff': (64, 32, flat((196, 200, 203), 46, 0, .4)),
+    'planks': (1024, 256, planks), 'slate': (64, 64, flat((86, 89, 93), 74, 190, .8)), 'clearroom': (64, 64, flat((196, 199, 202), 52, 215)),
     'bluesign': (64, 64, flat((24, 66, 150), 90)), 'whitepart': (64, 64, flat((232, 232, 228), 84)),
 }
 
@@ -387,158 +453,16 @@ BASIC.update({'taxi': (192, 48, words('TAXI', (20, 20, 22), (236, 178, 20))), 'c
               'route': (512, 72, words('00 BAKI', (255, 170, 40), (14, 14, 15), .66, 110))})
 
 
-# --- windows: the cabin behind them -------------------------------------------------------------------------------
-class Cabin:
-    """What one sees through a pane, worked out by looking from the driver's eye through every point of it."""
-    def __init__(self, rows=(-.1, .85), belt=.95, roof=1.42, half=.72, dash=-.75, back=1.35, seat=(62, 60, 58), open_side=None,
-                 wheel=(.36, -.52), fill=0, tail=.75):
-        self.rows, self.belt, self.roof, self.half, self.dash, self.back = rows, belt, roof, half, dash, back
-        self.seat, self.open, self.wheel, self.fill, self.tail = np.array(seat, float), open_side, wheel, fill, tail
-
-    def parts(self):
-        out = []
-        b, w = self.belt, self.half
-        for i, y in enumerate(self.rows):
-            xs = (-.36, .36) if i == 0 else (-.40, 0, .40)
-            hw = .235 if i == 0 else .215
-            for x in xs:
-                x = x * w / .72
-                out.append(('box', (x, y + .06, b - .22), (hw, .06, .33), .22, .07, 1))        # back rest, leaning
-                out.append(('box', (x, y + .155, b + .20), (.125, .045, .085), .2, .045, 1.1))  # head rest
-                out.append(('box', (x, y - .22, b - .50), (hw, .26, .08), 0, .07, 1))
-        out.append(('box', (0, self.dash, b - .20), (w - .02, .20, .19), -.12, .07, .45))
-        out.append(('ring', (self.wheel[0], self.wheel[1], b - .075), .185, .017, .42, .28))
-        out.append(('box', (self.wheel[0], self.wheel[1] - .02, b - .10), (.06, .03, .045), .42, .03, .3))
-        out.append(('box', (0, self.dash + .24, self.roof - .15), (.115, .018, .035), .1, .015, .3))
-        return out
-
-    @staticmethod
-    def dist(p, k):
-        if k[0] == 'box':
-            _, c, h, t, r, _ = k
-            q = p - c
-            y, z = q[:, 1] * np.cos(t) - q[:, 2] * np.sin(t), q[:, 1] * np.sin(t) + q[:, 2] * np.cos(t)
-            a = np.stack([np.abs(q[:, 0]) - h[0] + r, np.abs(y) - h[1] + r, np.abs(z) - h[2] + r], -1)
-            return np.linalg.norm(np.maximum(a, 0), axis=1) + np.minimum(a.max(1), 0) - r
-        _, c, R, r, t, _ = k
-        q = p - c
-        # The ring stands across the car and leans forward.
-        n = q[:, 1] * np.cos(t) + q[:, 2] * np.sin(t)
-        a = np.hypot(q[:, 0], -q[:, 1] * np.sin(t) + q[:, 2] * np.cos(t))
-        ring = np.hypot(a - R, n) - r
-        spoke = np.maximum(np.maximum(np.abs(n) - .012, np.minimum(np.abs(q[:, 2] + .01) - .022, np.abs(q[:, 0]) - .02)), a - R)
-        return np.minimum(ring, spoke)
-
-    def look(self, P, eye, tint=1.):
-        """Colour (0..255) at points P of a pane seen from eye."""
-        shape = P.shape[:-1]
-        P = P.reshape(-1, 3)
-        D = P - eye
-        D /= np.linalg.norm(D, axis=1, keepdims=True)
-        parts = self.parts()
-        w, b, top = self.half, self.belt, self.roof
-        # Walls of the cabin: how far until the ray leaves it.
-        lean = .30
-        planes = [((1, 0, lean), w + .02 + lean * b), ((-1, 0, lean), w + .02 + lean * b), ((0, 0, 1), top - .01), ((0, 0, -1), -.25),
-                  ((0, 1, self.tail), self.back + self.tail * b), ((0, -1, 1.2), -self.dash + .34 + 1.2 * b)]
-        far, which = np.full(len(P), 99.), np.zeros(len(P), int)
-        for i, (n, d) in enumerate(planes):
-            n = np.array(n)
-            q = D @ n
-            t = np.where(q > 1e-6, (d - P @ n) / np.where(q > 1e-6, q, 1), 99.)
-            t = np.where(t < .02, 99., t)
-            which = np.where(t < far, i, which); far = np.minimum(far, t)
-        t, hit = np.full(len(P), .012), np.full(len(P), -1)
-        live = np.arange(len(P))
-        for _ in range(44):
-            q = P[live] + D[live] * t[live, None]
-            ds = np.stack([self.dist(q, k) for k in parts], -1)
-            m = ds.min(1)
-            h = m < .004
-            hit[live[h]] = ds[h].argmin(1)
-            t[live] += np.maximum(m, .003)
-            live = live[~h & (t[live] < far[live])]
-            if not len(live): break
-        E = P + D * np.minimum(t, far)[:, None]
-        col = np.zeros((len(P), 3))
-        # Through the far panes one sees the street in daylight.
-        x, y, z = E.T
-        side = which < 2
-        low, high = b + .035, top - .085
-        gate = np.zeros(len(P), bool)
-        if self.open:
-            for y0, y1, y2, y3 in self.open:     # foot front, head front, head rear, foot rear
-                k = np.clip((z - low) / (high - low), 0, 1)
-                gate |= side & (z > low) & (z < high) & (y > y0 + (y1 - y0) * k) & (y < y3 + (y2 - y3) * k)
-        gate |= (which == 5) & (z > b + .02) & (z < top - .06) & (np.abs(x) < w - .1)
-        gate |= (which == 4) & (z > b + .05) & (z < top - .06) & (np.abs(x) < w - .16) & (self.fill == 0)
-        k = np.clip((z - b) / (top - b) + 2.2 * D[:, 2], 0, 1)[:, None]
-        street = np.array([84, 82, 78.]) * (1 - k) + np.array([128, 140, 152.]) * k
-        n = np.sin(y * 9.1 + x * 5) * np.sin(z * 7 + y * 3.3)
-        street = street * (1 + .10 * n[:, None])
-        wall = np.where((which == 2)[:, None], [104, 102, 98.], [48, 47, 46.])
-        wall = wall * (.7 + .3 * np.clip((z - b + .3) / .7, 0, 1))[:, None]
-        col = np.where(gate[:, None], street, wall)
-        j = np.nonzero(hit >= 0)[0]
-        if len(j):
-            q = E[j]
-            g = np.zeros_like(q)
-            d0 = np.stack([self.dist(q, k) for k in parts], -1).min(1)
-            for i in range(3):
-                e = np.zeros(3); e[i] = .006
-                g[:, i] = np.stack([self.dist(q + e, k) for k in parts], -1).min(1) - d0
-            g /= np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
-            lit = .34 + .40 * np.clip(g[:, 2], 0, 1) + .38 * np.abs(g[:, 0]) + .20 * np.clip(-g[:, 1], 0, 1)
-            lit *= .45 + .55 * np.clip((q[:, 2] - b + .45) / .6, 0, 1)
-            shade = np.array([k[-1] for k in parts])[hit[j]]
-            col[j] = self.seat * (shade * lit * 1.75)[:, None]
-        # The pane itself: a little grey-green film over all.
-        col = col * np.array([.60, .635, .62]) * tint + np.array([7, 9, 9.])
-        return np.clip(col, 0, 255).reshape(*shape, 3)
-
-
-def pane(cabin, box, axis, eye, depth, tint=1., dust=1., papers=(), band=False):
-    """Painter for a window. box: (a0, a1, z0, z1) of the drawing; axis 1: seen from the side, 0: from the front or back.
-    depth(a, z) gives the third coordinate."""
-    a0, a1, z0, z1 = box
-
-    def f(rng, u, v):
-        a, z = a0 + (a1 - a0) * u, z0 + (z1 - z0) * v
-        coarse = len(cabin.parts()) > 40
-        if coarse: a, z = a[::2, ::2], z[::2, ::2]
-        d = depth(a, z)
-        P = np.stack([a, d, z] if axis == 0 else [d, a, z], -1)
-        c = cabin.look(P, np.asarray(eye, float), tint)
-        if coarse:
-            # Worked out at half size and drawn out softly.
-            for ax in (0, 1):
-                n = u.shape[ax]; t = np.clip((np.arange(n) - .5) / 2, 0, c.shape[ax] - 1); i = t.astype(int); j = np.minimum(i + 1, c.shape[ax] - 1)
-                f = (t - i).reshape([-1, 1, 1] if ax == 0 else [1, -1, 1]); c = np.take(c, i, ax) * (1 - f) + np.take(c, j, ax) * f
-            a, z = a0 + (a1 - a0) * u, z0 + (z1 - z0) * v
-        for (pa, pz, pw, ph, rgb) in papers:
-            m = (np.abs(a - pa) < pw / 2) & (np.abs(z - pz) < ph / 2)
-            ln = ((z - pz) / ph * 9 % 1 < .4) & (np.abs(a - pa) < pw * .36) & (np.abs(z - pz) < ph * .38)
-            c[m] = np.array(rgb, float); c[m & ln] = np.array(rgb, float) * .62
-        if band:
-            k = np.clip((v - .86) / .1, 0, 1)[..., None]
-            c = c * (1 - .72 * k)
-        film = np.clip(.5 + .4 * noise(rng, u, v, 14, 6) + .25 * noise(rng, u, v, 70, 30), 0, 1.5) * dust
-        film = film + dust * 1.0 * np.exp(-v * 11)
-        c = c + film[..., None] * [6.5, 6, 5]
-        return c, 255, 9 + film * 13, 26
-    return f
-
-
 # --- the sheets ---------------------------------------------------------------------------------------------------
 def png(a):
-    h, w = a.shape[:2]
+    h, w, channels = a.shape
     def chunk(k, d): return struct.pack('>I', len(d)) + k + d + struct.pack('>I', zlib.crc32(k + d))
     # Rows as differences to the row above: smooth pictures pack much smaller.
     up = np.vstack([a[:1], a[1:] - a[:-1]])
-    rows = np.empty((h, 1 + w * 3), np.uint8)
+    rows = np.empty((h, 1 + w * channels), np.uint8)
     rows[:, 0] = 2; rows[0, 0] = 0
     rows[:, 1:] = up.reshape(h, -1)
-    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>II', w, h) + bytes([8, 2, 0, 0, 0]))
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>II', w, h) + bytes([8, 6 if channels == 4 else 2, 0, 0, 0]))
             + chunk(b'IDAT', zlib.compress(rows.tobytes(), 6)) + chunk(b'IEND', b''))
 
 
@@ -555,9 +479,11 @@ def paint(name):
 
 def sheets(places, ready):
     """The two whole sheets; ready: tiles painted already."""
-    base = np.full((SIZE, SIZE, 3), 128, np.uint8)
-    orm = np.zeros_like(base); orm[...] = [255, 160, 0]
+    base = np.full((SIZE, SIZE, 4), 128, np.uint8)
+    base[:, :, 3] = 255
+    orm = np.empty((SIZE, SIZE, 3), np.uint8); orm[...] = [255, 160, 0]
     for name, (x, y, w, h) in places.items():
         a, b = ready[name] if name in ready else paint(name)
-        base[y:y + h, x:x + w], orm[y:y + h, x:x + w] = a, b
+        base[y:y + h, x:x + w, 3] = OPACITY.get(name, 255)
+        base[y:y + h, x:x + w, :3], orm[y:y + h, x:x + w] = a, b
     return base, orm

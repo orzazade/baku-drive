@@ -78,7 +78,12 @@ class Car:
                 a = np.where(q > 0, q / up, -q / down)
                 P[:, 0] += h * e * (np.exp(-(np.sqrt(a * a + .012) - .11)))
             return P
-        self.low = Skin(rows, k.get('spans', (1.05, self.Len - 2.0, .95)), [flare, pressed] + k.get('mods', []))
+        mods = [flare, pressed] + k.get('mods', [])
+        if self.name in ('ModernSaloon','PoliceSaloon','ExecutiveSaloon','SmallSaloon','BudgetSaloon',
+                         'Crossover','PoliceCrossover','SmallCrossover','Hatchback','BigOffroader','WhiteTaxi'):
+            from detailing import pressing
+            mods.append(pressing(self))
+        self.low = Skin(rows, k.get('spans', (1.05, self.Len - 2.0, .95)), mods)
         rows = []
         for r in k['cab']:
             w = r['w']
@@ -206,7 +211,12 @@ class Car:
 
     def skin_uv(self):
         S = self.low.S
-        def f(P, N, q): return np.stack([np.abs(q[:, 0]) / S, np.clip(P[:, 2] / 1.3, 0, 1)], -1)
+        def f(P, N, q):
+            u = np.abs(q[:, 0]) / S
+            if self.paint == 'faded':
+                # Different strips of the weathered sheet, without UV jumps across a panel.
+                u = u*.78 + .22*(sum(map(ord,self.name))%17)/16
+            return np.stack([u, np.clip(P[:, 2] / 1.3, 0, 1)], -1)
         return f
 
     def cab_uv(self):
@@ -253,19 +263,20 @@ class Car:
     def floor(self):
         """Dark underside between the wheels."""
         z = self.k.get('floor', .19)
-        a = self.arch + .02
-        n0 = len(self.bag.items)
+        a = self.arch - .008
         # A flat bottom from one lower edge to the other, open at the wheels.
         L = self.low
-        for lo, hi in ((L.S * .0005, self.side(self.ya - a, 0, L)[0, 0]), (self.side(self.ya + a, 0, L)[0, 0], self.side(self.yb - a, 0, L)[0, 0]),
-                       (self.side(self.yb + a, 0, L)[0, 0], L.S * .9995)):
+        for lo, hi in ((0., self.side(self.ya - a, 0, L)[0, 0]), (self.side(self.ya + a, 0, L)[0, 0], self.side(self.yb - a, 0, L)[0, 0]),
+                       (self.side(self.yb + a, 0, L)[0, 0], L.S)):
             t = np.linspace(lo, hi, 26)
             P = L.at(t, np.zeros(26))
-            P[:, 2] += .004
+            P[:, 2] += .001
             up = np.stack([P * [f, 1, 1] + [0, 0, .035 * (1 - abs(f))] for f in (1, .8, 0, -.8, -1)])
             self.bag.grid('under', up)
         for y in (self.ya, self.yb):
-            self.bag.box('under', (0, y, self.R + .13), (2 * (self.w - .3575), 2 * a + .06, .42), .003)
+            # Meet the wheel tubs and the three pans without punching through a low bonnet.
+            bottom = float(L.rows[0].z(y))
+            self.bag.box('under', (0, y, bottom + .16), (2 * (self.w - .35), 2 * a + .06, .32), .003)
         # Exhaust under the floor, seen as a dark pipe from the pavement.
         self.bag.tube('steel', [(-.28, self.ya + .42, z), (-.28, 0, z - .005), (-.30, self.yb - .42, z)], .026, 8)
 
@@ -276,27 +287,42 @@ class Car:
         style = k['rims']
         rear = k.get('rear_rims', style)
         xr = k.get('track_rear', x)
+        if 'arch_inset' in k:
+            # Measure the finished rolled arch at its crown, after sculpting both wings.
+            q = self.flank([(y, R+self.arch) for y in (self.ya, self.yb)])
+            x, xr = self.low.at(*q.T)[:,0] - k['arch_inset']
         n0 = len(self.bag.items)
         t = sum(map(ord, self.name))
         wheel(self.bag, self.ya, x, R, w, rim, style, .3 + t % 7 * .2, 0)
-        wheel(self.bag, self.yb, xr, R, w, rim, rear, 1.0 + t % 5 * .27, 1)
+        wheel(self.bag, self.yb, xr, R, k.get('rear_width', w), rim, rear, 1.0 + t % 5 * .27, 1)
+        n1 = len(self.bag.items)
         self.bag.mirror(n0)
+        for i in range(n1, len(self.bag.items)):
+            # The writing on the tyres of the other side is turned back, or it would read as in a mirror.
+            P, N, t, F, p, k = self.bag.items[i]
+            if k == 'tyre': self.bag.items[i] = (P, N, np.stack([1 - t[:, 0], t[:, 1]], -1), F, p, k)
 
     # --- lamps, plates and other fittings --------------------------------------------------------------------------
-    def bowl(self, P, r, ahead, tile='reflector', bulb=True, lens=None, n=28):
+    def bowl(self, P, r, ahead, tile='reflector', lens=None, n=28):
         """Round reflector looking along `ahead`, its rim at P."""
         self.bag.put(P, basis_from(ahead))
         d = r * .75
         self.bag.turned('chrome', [(r * 1.08, -.012), (r * 1.08, .001), (r, .002), (r * .97, -.004)], n)
         self.bag.turned(tile, [(r * .97, -.004), (r * .86, -d * .35), (r * .62, -d * .75), (r * .34, -d), (0, -d * 1.02)], n)
-        if bulb: self.bag.turned('bulb', [(r * .15, -d), (r * .15, -d * .35), (r * .09, -d * .22), (0, -d * .2)], 10)
-        if lens: self.bag.turned(lens, [(r * .95, -.006), (r * .8, r * .07), (r * .5, r * .16), (r * .2, r * .2), (0, r * .205)], n, lambda p, m, q: .5 + p[:, :2] / r / 2.05, 2.)
+        self.bag.turned('bulb', [(r * .15, -d), (r * .15, -d * .35), (r * .09, -d * .22), (0, -d * .2)], 10)
+        lens = 'fluted' if lens in ('ribbed', 'white') else (lens or 'clear')
+        self.bag.turned(lens, [(r * .95, -.006), (r * .8, r * .07), (r * .5, r * .16), (r * .2, r * .2), (0, r * .205)], n, lambda p, m, q: .5 + p[:, :2] / r / 2.05, 2.)
         self.bag.put()
 
     def projector(self, P, r, ahead):
         self.bag.put(P, basis_from(ahead))
         self.bag.turned('chrome', [(r * 1.35, -.014), (r * 1.35, .0), (r * 1.22, .004), (r * 1.02, -.008)], 28)
-        self.bag.turned('eye', [(r * 1.03, -.010), (r * .92, r * .18), (r * .66, r * .42), (r * .34, r * .56), (0, r * .6)], 28, crease=2.)
+        self.bag.turned('reflector', [(r, -.012), (r * .45, -.036), (0, -.039)], 24)
+        self.bag.turned('piano',[(r*1.16,-.006),(r*1.16,.001),(r*.82,.001),(r*.75,-.01)],32)
+        self.bag.turned('optic',[(r*.735,-.009),(r*.683,.002),(r*.47,.008),(r*.21,.010),(0,.011)],32,crease=1.1)
+        self.bag.turned('drl',[(r*1.21,.003),(r*1.14,.003)],32)
+        self.bag.turned('bulb', [(r * .18, -.037), (r * .15, -.016), (0, -.014)], 12)
+        self.bag.turned('clear', [(r * 1.03, -.010), (r * .92, r * .18), (r * .66, r * .42), (r * .34, r * .56), (0, r * .6)], 28, crease=2.)
         self.bag.turned('housing', [(r * 1.37, -.05), (r * 1.36, -.014)], 28)
         self.bag.put()
 
@@ -305,8 +331,12 @@ class Car:
         ez = np.array([0, -np.cos(tilt), np.sin(tilt)]) if front else np.array([0, np.cos(tilt), np.sin(tilt)])
         M = basis_from(ez)
         self.bag.put((x, y, z), M)
+        import re
+        assert re.fullmatch(r'10-(?:[QW][A-Z]|[A-Z][QW])-\d{3}', text), text
         self.bag.box(holder, (0, 0, -.004), (.535, .128, .014), .004)
         p = rounded([(-.26, -.056), (.26, -.056), (.26, .056), (-.26, .056)], .008)
+        for dx in (-.237, .237):
+            self.bag.box('steel', (dx, .045, .006), (.008, .008, .004), .001)
         self.bag.slab(name, p, .0025, .0008, .06, 'net', z=.0055, fill=.12)
         self.bag.put()
 
@@ -320,6 +350,7 @@ class Car:
         if kind == 'bar':
             # Bowl for the fingers, then the grip over it.
             self.bag.put(P, M)
+            self.bag.blob('bolster',(0,0,-.006),(.068,.026,.008),(2.1,2.1),(12,6))
             u = np.linspace(-1, 1, 11)
             path = np.stack([u * long / 2, .002 * (1 - u * u), .003 + .030 * (1 - np.abs(u) ** 3.2)], -1)
             prof = np.stack([np.cos(np.linspace(0, 2 * np.pi, 10, endpoint=False)) * .0125, np.sin(np.linspace(0, 2 * np.pi, 10, endpoint=False)) * .0060], -1)
@@ -361,7 +392,10 @@ class Car:
         self.bag.put(C + [0, b * .60 + .025, 0], M)
         self.bag.slab('mirror', o, .012, .002, .03, 'net', fill=.05)
         self.bag.put()
-        self.bag.box('trim', (x + .02, y + .012, z - c * .72), (foot + .11, .05, .028), .010)
+        anchor = self.low.at(*q.T)[0]
+        self.bag.tube('trim', [anchor - [.012,0,.006], (x+.015,y+.012,z-c*.72), C+[0,0,-c*.3]], .018, 8)
+        if self.name in ('ModernSaloon','Crossover','PoliceSaloon','PoliceCrossover','ExecutiveSaloon','SportSaloon','SportUtility','GrandTourer'):
+            self.bag.tube('white',[C+[a*u,.019-b*(1-u**3.4)**.29,-.002] for u in np.linspace(0,.975,10)],.005,6)
         self.bag.mirror(n0)
 
     def wipers(self, x=(.10, .62), v=.10, long=.55, rear=False):
@@ -375,7 +409,9 @@ class Car:
             P[:, 0] *= m; N[:, 0] *= m
             self.bag.sweep('rubber', P + N * .006, [(-.004, -.004), (.004, -.004), (.002, .006), (-.002, .006)], N)
             self.bag.sweep('trim', P + N * .015, [(-.005, -.004), (.005, -.004), (.003, .004), (-.003, .004)], N)
-            foot = P[0] + np.array([.03, -.05, -.035]); mid = P[4] + N[4] * .022
+            mount = self.front_at(abs(x0+.024),max(.012,v-.067))
+            foot = self.cab.at(*mount.T)[0] + self.cab.normal(*mount.T)[0]*.008
+            mid = P[4] + N[4] * .022
             self.bag.sweep('trim', np.array([foot, foot * .5 + mid * .5 + N[2] * .022, mid]), [(-.007, -.004), (.007, -.004), (.005, .004), (-.005, .004)], N[:1])
             self.bag.put(foot + [0, 0, -.004]); self.bag.turned('trim', [(.017, -.01), (.016, .012), (.008, .018), (0, .019)], 14); self.bag.put()
 
@@ -407,34 +443,19 @@ class Car:
 
     # --- windows ---------------------------------------------------------------------------------------------------
     def windows(self):
-        """Glass of the sides, windscreen and rear screen, with the cabin painted behind."""
+        """Glass of the sides, windscreen and rear screen, with recessed seals."""
         g = self.k['glass']
         c = self.cab
         v0, v1 = (self.high(z) for z in g['z'])      # lower and upper edge of the side glass
         self.v0, self.v1 = v0, v1
-        P0, P1 = c.at(c.L[0] + c.L[1] * .5, v0)[0], c.at(c.L[0] + c.L[1] * .5, v1)[0]
-        belt, head = P0[2], P1[2]
-        side = g['side']                           # panes, each: corners (y, 0..1 up)
-        cabin = atlas.Cabin(belt=g.get('floor', belt), roof=self.H - .03, half=P0[0], open_side=g.get('open'), **g.get('cabin', {}))
-        self.cabin = cabin
-        ally = np.array([p[0] for q in side for p in q])
-        box = (ally.min() - .03, ally.max() + .03, belt - .09, self.H + .02)
-        aspect = (box[1] - box[0])
-        w = int(round(aspect * g.get('px', 175) / 16) * 16)
-        slope = (P1[0] - P0[0]) / (P1[2] - P0[2])
-        names = []
-        for s, tag in ((1, 'left'), (-1, 'right')):
-            eye = (s * 5.6, float(np.mean(box[:2])) - .5, 1.42)
-            names.append(atlas.reserve(f'{self.name} {tag}', w, 112 if g.get('px', 175) < 200 else 144, atlas.pane(
-                cabin, box, 1, eye, lambda a, z, s=s: s * (P0[0] - .012 + (z - P0[2]) * slope), g.get('tint', 1.), g.get('dust', 1.))))
-        self.side_names, self.side_box = names, box
-        self.side_uv = lambda P, N, q: np.stack([(P[:, 1] - box[0]) / (box[1] - box[0]), (P[:, 2] - box[2]) / (box[3] - box[2])], -1)
-        for q in side:
+        side = g['side']
+        for i, q in enumerate(side):
             p = np.array(q, float)
             p = self.side(p[:, 0], v0 + (v1 - v0) * p[:, 1])
-            p = rounded(p, g.get('round', .03)) if np.isscalar(g.get('round', .03)) else rounded(p, g['round'])
+            r = g.get('round', .03)                      # one for all, one for each corner, or a row of these for each pane
+            p = rounded(p, r if np.isscalar(r) or np.isscalar(r[0]) else r[i])
             self.cut2('seal', p, True)
-            self.glass_regions.append((tuple(centre_in(p)), dict(tile='SIDE', sink=.004, uv=self.side_uv, rim='glassrim')))
+            self.glass_regions.append((tuple(centre_in(p)), dict(tile='sideglass' if i == 0 else g.get('rear_tile','sideglass'), sink=.004, rim='glassrim')))
         # Windscreen.
         def screen(at, x0, x1, va, vb, r):
             q = np.vstack([at(np.linspace(0, x0, 8), va), at(np.linspace(x1, 0, 8), vb)]); q[0, 0] = q[-1, 0] = 0 if at == self.front_at else c.S
@@ -447,22 +468,8 @@ class Car:
             va, vb = (self.high(z) if z > 1 else z for z in (va, vb))      # given as a height in metres
             line, q = screen(at, x0, x1, va, vb, r)
             self.cut2('seal', line)
-            Q = c.at(q[:, 0], q[:, 1])
-            z0, z1 = Q[:, 2].min() - .05, Q[:, 2].max() + .03
-            xm = Q[:, 0].max() + .05
-            b = (-xm, xm, z0, z1)
-            mid = c.at(np.full(40, q[0, 0]), np.linspace(va - .1, vb + .05, 40))
-            corner = c.at(np.full(40, q[7, 0] * .97 + q[0, 0] * .03), np.linspace(va - .1, vb + .05, 40))
-            def depth(x, z, mid=mid, corner=corner):
-                ym, yc = np.interp(z, mid[:, 2], mid[:, 1]), np.interp(z, corner[:, 2], corner[:, 1])
-                return ym + (yc - ym) * np.minimum((x / corner[:, 0].mean()) ** 2, 1.4)
-            sgn = -1 if key == 'front' else 1
-            eye = (1.6, sgn * (self.Len / 2 + 3.2), 1.45)
-            h = 160 if z1 - z0 < .8 else 224
-            nm = atlas.reserve(f'{self.name} {tag}', int(xm * 2 * 210 / 16) * 16, h, atlas.pane(cabin, b, 0, eye, depth, g.get('tint', 1.) * (1 if key == 'front' else .9), g.get('dust', 1.) * 1.1,
-                                                                    self.k.get('papers', ()) if key == 'front' else (), band=key == 'front' and g.get('band', False)))
-            uv = lambda P, N, q, b=b: np.stack([(P[:, 0] - b[0]) / (b[1] - b[0]), (P[:, 2] - b[2]) / (b[3] - b[2])], -1)
-            self.glass_regions.append((tuple(line.mean(0)), dict(tile=nm, sink=.004, uv=uv, rim='glassrim')))
+            tile = 'screen' if key == 'front' else g.get('rear_tile', 'sideglass')
+            self.glass_regions.append((tuple(line.mean(0)), dict(tile=tile, sink=.004, rim='glassrim')))
             self.screens[key] = (x0, x1, va, vb)
             if key == 'front':
                 e = at(np.linspace(0, x0 * 1.015, 8), va - .012)
@@ -491,9 +498,11 @@ class Car:
         S = self.low.S
         for i, side in enumerate((1, -1)):
             carve(self.low, self.lines + self.k.get('only', {}).get(side, []), self.regions, self.bag, side, default=dict(tile=self.paint, uv=self.skin_uv()), prints=self.prints[side])
+        self.frame_start = len(self.bag.items)
         for i, side in enumerate((1, -1)):
-            rg = [(p, {**sp, 'tile': self.side_names[i] if sp['tile'] == 'SIDE' else sp['tile']}) for p, sp in self.glass_regions]
-            carve(self.cab, self.glass_lines, rg, self.bag, side, default=dict(tile=self.paint, uv=self.cab_uv()))
+            carve(self.cab, self.glass_lines, self.glass_regions, self.bag, side, default=dict(tile=self.paint, uv=self.cab_uv()))
+        from cabin import interior
+        interior(self)
         self.floor()
         self.wheels()
         self.fit()

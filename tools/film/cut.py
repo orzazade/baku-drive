@@ -1,7 +1,7 @@
 """Cuts a film together: FILM=night python3 tools/film/cut.py <folder of the takes> <song.wav> <out folder> [height]. The film (night.py, trailer.py) says what comes after what: every cut lies on
    the music's bar. GRAIN=0 is for the small copy on the project's page: no grain, and it starts bright, since a player shows its first picture until somebody presses play.
    Writes tools/film/cut.json for sound.py, colours each piece, sets the titles and puts sound under it."""
-import importlib, json, math, os, subprocess, sys
+import importlib, json, math, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -51,7 +51,12 @@ def piece(i):
     if os.path.exists(to) and os.path.getmtime(to) > max(os.path.getmtime(p) for p in (src, __file__, film.__file__, HERE + '/night.py')): return to
     has = int(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=nb_frames', '-of', 'csv=p=0', src], capture_output=True, text=True).stdout.strip(' ,\n') or 0)
     if has < round(s['from'] * RATE) + s['frames'] and not ROUGH: short.append('%s has %d pictures, %d are needed' % (s['take'], has, round(s['from'] * RATE) + s['frames']))
-    run('-ss', s['from'], '-i', src, '-frames:v', s['frames'], '-filter_complex', ('crop=iw*%.3f:ih*%.3f,' % (s['crop'], s['crop']) if s.get('crop') else '') + (s['fix'] + ',' if s.get('fix') else '') + LOOKS[s.get('look', 'day')].format(w=W, h=H, g=H / 240, s=H / 24) + (',tpad=stop_mode=clone:stop_duration=9' if ROUGH else '') + ends(s) + LAST, '-r', RATE, '-an', '-c:v', 'prores_videotoolbox', '-profile:v', PIECES, '-pix_fmt', 'p210le', to)
+    two, front = [], ''
+    if s.get('under'):      # a take under this one, which comes over it place by place: film.runs_on says how late (0 to 1), `run`: from when to when, `soft`: a smaller number makes the edge wider, `over`: a filter for the take that comes. So the night runs along the shore
+        low = '%s/%s.mov' % (takes, s['under']); late = '%s/%s-late.png' % (out, s['take'])
+        if not os.path.exists(low): missing.append(s['under'])
+        else: film.runs_on(W // 4, H // 4).save(late); two = ['-ss', s['from'], '-i', low, '-loop', 1, '-framerate', RATE, '-i', late]; a, b = s['run']; soft = s.get('soft', 9); front = "[0:v]%sformat=gbrp16le[l];[1:v]format=gbrp16le[d];[2:v]format=gray,geq=lum='clip(((T-%.3f)/%.3f*%.1f-lum(X,Y))*%.1f,0,255)'[m];[m][0:v]scale2ref=flags=bilinear[m2][x];[x]nullsink;[m2]format=gbrp16le[mm];[d][l][mm]maskedmerge," % (s['over'] + ',' if s.get('over') else '', a, b - a, 255 + 255 / soft, soft)
+    run('-ss', s['from'], '-i', src, *two, '-frames:v', s['frames'], '-filter_complex', front + ('crop=iw*%.3f:ih*%.3f,' % (s['crop'], s['crop']) if s.get('crop') else '') + (s['fix'] + ',' if s.get('fix') else '') + LOOKS[s.get('look', 'day')].format(w=W, h=H, g=H / 240, s=H / 24) + (',tpad=stop_mode=clone:stop_duration=9' if ROUGH else '') + ends(s) + LAST, '-r', RATE, '-an', '-c:v', 'prores_videotoolbox', '-profile:v', PIECES, '-pix_fmt', 'p210le', to)
     return to
 missing, short = [], []
 ROUGH = os.environ.get('ROUGH') == '1'      # a try: a take that is too short stands still at its end
@@ -95,12 +100,45 @@ for (b0, full), (b1, _) in zip(D, D[1:]):
     p = '%s/dots%d.png' % (out, full); dots(full).save(p); parts = [(b0, b1)]
     for c0, c1 in getattr(film, 'NODOTS', []): parts = [q for x, y in parts for q in ((x, min(y, c0)), (max(x, c1), y)) if q[1] - q[0] > .2]
     over += [(p, x * BAR, (y - x) * BAR + .28, 0.28) for x, y in parts]
+def count(keys):
+    """A year that runs (COUNT: [[beat, year], ...]), on the right below, as a film of its own with nothing behind it. Every figure has its own place, so the number does not dance."""
+    size = .062; f = ImageFont.truetype(FONT, int(size * H)); cell = max(f.getlength(c) for c in '0123456789') + .02 * size * H; w, h = int(cell * 4 + H * .06) // 2 * 2, int(H * .13) // 2 * 2; made = out + '/count.mov'
+    a, b = frame(keys[0][0]), frame(keys[-1][0]); p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '%dx%d' % (w, h), '-r', str(RATE), '-i', '-', '-c:v', 'qtrle', made], stdin=subprocess.PIPE); was = [None, None]
+    for n in range(a, b):
+        t = n / RATE / BAR; k = max([0] + [i for i in range(len(keys) - 1) if keys[i][0] <= t + 1e-6]); (t0, y0), (t1, y1) = keys[k], keys[k + 1]; year = str(int(y0 + (y1 - y0) * (t - t0) / (t1 - t0)))
+        if year != was[0]:
+            m = Image.new('L', (w, h), 0); d = ImageDraw.Draw(m)
+            for i, c in enumerate(year): d.text((H * .03 + cell * i + (cell - f.getlength(c)) / 2, h / 2 - size * H * .62), c, font=f, fill=250)
+            im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+            for soft, much in ((H / 60, 1.5), (H / 300, .75)): under = Image.new('RGBA', (w, h), (0, 0, 0, 0)); under.putalpha(m.filter(ImageFilter.GaussianBlur(soft)).point(lambda v, much=much: min(int(v * much), 200))); im.alpha_composite(under)
+            white = Image.new('RGBA', (w, h), (250, 250, 242, 0)); white.putalpha(m); im.alpha_composite(white); was = [year, im.tobytes()]
+        p.stdin.write(was[1])
+    p.stdin.close(); p.wait(); return made, keys[0][0] * BAR, (b - a) / RATE, .6, (W - w - int(W * .055) + int(H * .03), int(H * .86) - h // 2)
+if getattr(film, 'COUNT', None): over.append(count(film.COUNT))
+def bet(i, text, t0, struck, t1, high=.47):
+    """A guess in big letters in the middle of the picture (BETS: [[text, from beat, beat of the line, gone, how far down], ...]): it stands at once, a red line goes through it, it is gone at once. struck None: no line."""
+    m = spaced(text, int(.15 * H), .01 * .15 * H); pad = int(H * .06); w, h = (m.width + 2 * pad) // 2 * 2, (int(m.height * 1.25) + 2 * pad) // 2 * 2; made = '%s/bet%d.mov' % (out, i); box = m.getbbox()
+    big = Image.new('L', (w, h), 0); big.paste(m, (pad, (h - m.height) // 2)); plain = Image.new('RGBA', (w, h), (0, 0, 0, 0)); y = (h - m.height) // 2 + (box[1] + box[3]) / 2 + H * .012
+    for soft, much in ((H / 40, 1.1), (H / 200, .7)): under = Image.new('RGBA', (w, h), (0, 0, 0, 0)); under.putalpha(big.filter(ImageFilter.GaussianBlur(soft)).point(lambda v, much=much: min(int(v * much), 170))); plain.alpha_composite(under)
+    white = Image.new('RGBA', (w, h), (252, 252, 246, 0)); white.putalpha(big); plain.alpha_composite(white)
+    a, b, cut = frame(t0), frame(t1), frame(struck) if struck is not None else 10 ** 9
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', '%dx%d' % (w, h), '-r', str(RATE), '-i', '-', '-c:v', 'qtrle', made], stdin=subprocess.PIPE); was = {}
+    for n in range(a, b):
+        k = max(0, min(5, n - cut + 1))      # the line is through in five pictures
+        if k not in was:
+            im = plain.copy()
+            if k: x0, x1 = pad * .35, w - pad * .35; e = 1 - (1 - k / 5) ** 2; ImageDraw.Draw(im).line((x0, y + H * .010, x0 + (x1 - x0) * e, y + H * .010 - H * .020 * e), fill=(222, 34, 46, 255), width=max(3, round(H * .020)))
+            was[k] = im.tobytes()
+        p.stdin.write(was[k])
+    p.stdin.close(); p.wait(); return made, t0 * BAR, (b - a) / RATE, 0, ((W - w) // 2, max(0, int(H * high) - h // 2))
+for i, one in enumerate(getattr(film, 'BETS', [])): over.append(bet(i, *one))
 E1 = '%s/end1.png' % out; E2 = '%s/end2.png' % out
-card([('BAKU DRIVE', .165, .10, .44, 252, None)]).save(E1)
-card([(getattr(film, 'LINE', 'Free and open source'), .036, .03, .60, 235, None), ('github.com/orzazade/baku-drive', .036, .02, .665, 235, None),
+TY = getattr(film, 'TITLE_Y', .44); BIG = getattr(film, 'LINE_SIZE', .036)      # how far down the name stands, how large the lines under it are
+card([('BAKU DRIVE', .165, .10, TY, 252, None)]).save(E1)
+card([(getattr(film, 'LINE', 'Free and open source'), BIG, .03, TY + .125 + BIG, 235, None), ('github.com/orzazade/baku-drive', BIG, .02, TY + .154 + BIG * 2, 235, None),
       (getattr(film, 'CREDIT', 'Music: "Ride The Wind" by Scott Buckley, shortened, CC BY 4.0    Map data: OpenStreetMap contributors, ODbL    Made with Unreal Engine'), .019 if WIDE < 1.8 else .025, .02, .93, 150, None)]).save(E2)
 # The name stands on black, or comes earlier, over the last picture.
-T0 = getattr(film, 'TITLE_AT', END); T1 = END + (1 if T0 == END else 0.25) if T0 <= END else T0 + 0.5
+T0 = getattr(film, 'TITLE_AT', END); T1 = getattr(film, 'LINE_AT', END + (1 if T0 == END else 0.25) if T0 <= END else T0 + 0.5)
 over += [(E1, T0 * BAR, (END + TITLE_BARS - T0) * BAR, 0.0 if T0 == END else 0.8), (E2, T1 * BAR, (END + TITLE_BARS - T1) * BAR, 0.5)]
 listing = out + '/list.txt'; tail = frame(END + TITLE_BARS) - frame(END); black = out + '/black.mov'
 run('-f', 'lavfi', '-i', 'color=c=black:s=%dx%d:r=%d' % (W, H, RATE), '-vf', 'format=yuv422p10le,' + SAME, '-frames:v', tail, '-c:v', 'prores_videotoolbox', '-profile:v', PIECES, '-pix_fmt', 'p210le', black)
@@ -113,14 +151,20 @@ if r.returncode or not os.path.exists(out + '/mix.wav'): sys.exit('CUT FAILED: n
 said = subprocess.run(['ffmpeg', '-hide_banner', '-i', out + '/mix.wav', '-af', 'ebur128=framelog=quiet', '-f', 'null', '-'], capture_output=True, text=True).stderr
 gain = -14.0 - float(said.split('I:')[-1].split('LUFS')[0])
 ins, graph, last = [], "[0:v]null[v0]" if os.environ.get("GRAIN") == "0" else "[0:v]fade=t=in:st=0:d=1.1[v0]", 'v0'
-for i, (p, t, long, f) in enumerate(over):
-    ins += ['-loop', 1, '-framerate', RATE, '-t', round(long, 3), '-i', p]
+for i, (p, t, long, f, *place) in enumerate(over):
+    ins += ['-loop', 1, '-framerate', RATE, '-t', round(long, 3), '-i', p] if p.endswith('.png') else ['-i', p]
     ease = 'fade=t=in:st=0:d=%.2f:alpha=1,' % f if f else ''
-    gone = 'fade=t=out:st=%.2f:d=%.2f:alpha=1,' % (long - (1.4 if p in (E1, E2) else .28), 1.4 if p in (E1, E2) else .28)
-    graph += ';[%d:v]format=rgba,%s%ssetpts=PTS+%.4f/TB[t%d];[%s][t%d]overlay=eof_action=pass:format=yuv422p10[v%d]' % (i + 1, ease, gone, t, i, last, i, i + 1); last = 'v%d' % (i + 1)
+    gone = '' if '/bet' in p else 'fade=t=out:st=%.2f:d=%.2f:alpha=1,' % (long - (1.4 if p in (E1, E2) else .28), 1.4 if p in (E1, E2) else .28)
+    graph += ';[%d:v]format=rgba,%s%ssetpts=PTS+%.4f/TB[t%d];[%s][t%d]overlay=%s:eof_action=pass:format=yuv422p10[v%d]' % (i + 1, ease, gone, t, i, last, i, '%d:%d' % place[0] if place else '0:0', i + 1); last = 'v%d' % (i + 1)
+if getattr(film, 'BETS', None): graph = graph.replace('fade=t=in:st=0:d=1.1', 'null')      # it starts in the middle of a slide
 made = '%s/trailer-%d.mp4' % (out, H)
 run('-f', 'concat', '-safe', 0, '-i', listing, *ins, '-i', out + '/mix.wav', '-filter_complex', graph + ';[%d:a]volume=%.2fdB,alimiter=limit=0.87:level=disabled:attack=3:release=80[s]' % (len(over) + 1, gain), '-map', '[%s]' % last, '-map', '[s]',
     '-t', seconds, '-r', RATE, '-c:v', 'hevc_videotoolbox', '-profile:v', 'main10', '-pix_fmt', 'p010le', '-b:v', '%dM' % (65 if H > 1500 else 18), '-tag:v', 'hvc1', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
     '-c:a', 'aac', '-b:a', '320k', '-ar', 48000, '-movflags', '+faststart', made)
 if missing: sys.exit('CUT FAILED: grey in %s, no take yet of %s' % (made, ' '.join(missing)))
+# The film is there and whole: its loose parts go (2 GB for a small one). The takes stay, and the next cut makes the parts again in half a minute. A cut that failed keeps them.
+long = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', made], capture_output=True, text=True).stdout or 0)
+if abs(long - seconds) > .2: sys.exit('CUT FAILED: %s is %.1f s long, not %.1f' % (made, long, seconds))
+for part in os.listdir(out):
+    if re.fullmatch(r'\d\d_.+-\d+\.mov|bet\d+\.mov|count\.mov|black\.mov', part): os.remove(out + '/' + part)
 print('CUT OK: %s, %.1f s, %d shots' % (made, seconds, len(shots)))

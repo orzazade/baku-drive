@@ -35,6 +35,11 @@ def export(cars, images, path):
         f = [((c / 255 + .055) / 1.055) ** 2.4 for c in rgb] + [1]
         doc['materials'].append(dict(name=name, pbrMetallicRoughness=dict(baseColorFactor=f, baseColorTexture=dict(index=0),
                                      metallicRoughnessTexture=dict(index=1)), occlusionTexture=dict(index=1)))
+    doc['materials'][0].update(alphaMode='BLEND', doubleSided=True)
+    # Optional clear coat. Importers that only read core glTF still get the base metal and roughness.
+    doc['extensionsUsed'] = ['KHR_materials_clearcoat']
+    for material in doc['materials'][1:4]:
+        material['extensions'] = {'KHR_materials_clearcoat': dict(clearcoatFactor=1., clearcoatRoughnessFactor=.03)}
     flip = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], -1)
     for i, (name, paint, parts) in enumerate(cars):
         doc['nodes'].append(dict(name=name, mesh=i))

@@ -26,7 +26,7 @@ def read(path):
 if __name__ == '__main__':
     old, new = (read(f) for f in [a for a in sys.argv if a.endswith('.glb')][-2:])
     other = [n for n in old[0] if old[0][n] != new[0].get(n)]
-    ground = np.tile(old[1][0][-1, :3], 4096)
+    ground = np.tile(old[1][0][-1, :old[1][0].shape[1] // 4096], 4096)
     last = np.nonzero((old[1][0] != ground).any(1))[0].max() + 1
     dots = sum(int((a[:last] != b[:last]).sum()) for a, b in zip(old[1], new[1]))
     print(len(old[0]), 'cars in the old file,', len(other), 'differ', other, '; new names', sorted(set(new[0]) - set(old[0])))

@@ -125,7 +125,7 @@ cd baku-drive
 zsh setup.zsh
 ```
 
-The script downloads the finished city and the models, copies the example car from your own Unreal and builds the game code. Then open `unreal/BakuDrive.uproject`. The city and the models in that download are those of 27 December 2026. The newest buildings and cars are only in the finished game for now.
+The script downloads the finished city, the metro, the motorcycle and the models, copies the example car from your own Unreal and builds the game code. Then open `unreal/BakuDrive.uproject`.
 
 The city is big. In Unreal's editor a third of it already took 35 GB of memory, so you will probably want to look at it in the finished game instead: `zsh -f tools/app.zsh` makes that (about 10 minutes, 32 GB of free disk), and after a change to the C++ code only, `zsh -f tools/app.zsh code` puts the new program into it in two minutes.
 
@@ -158,11 +158,15 @@ To build the whole city from the map you also need [Rust](https://rustup.rs) and
 
 If you know Baku, you can help without writing code. Drive down a street you know and open an issue: the name of the street, what is wrong, and a photo you took yourself if you have one. Mistakes in the map itself are best corrected in [OpenStreetMap](https://www.openstreetmap.org), where they help everybody.
 
+If you want to build something, fork the project, make your change and open a pull request. Open an issue first and say what you take, so two people don't do the same thing. Help is needed most with the districts far from the centre, where the houses are less exact, and with a version for Windows.
+
+What comes next: more known buildings, a better map, more motorcycles, Chinese cars, planes, skateboards and bicycles. After that, better driving, missions and a full story.
+
 Please don't send anything taken from Google Maps, Street View or Yandex. Their terms don't allow it.
 
 ## Azərbaycanca
 
-Bakının həqiqi küçələrində gecə-gündüz maşın sürmək və gəzmək üçün pulsuz oyun. Kodu, xəritəsi və modelləri hamıya açıqdır. Onlardan qazanc üçün istifadə etmək istəyirsinizsə, [ödənişli lisenziya](COMMERCIAL.md) almaq və müəllifi göstərmək lazımdır. Terminal proqramını açın və [yuxarıdakı sətri](#play) yazın. Tanıdığınız küçədə səhv görsəniz, [bizə yazın](https://github.com/orzazade/baku-drive/issues/new?template=street.yml).
+Bakının həqiqi küçələrində gecə-gündüz maşın sürmək və gəzmək üçün pulsuz oyun. Kodu, xəritəsi və modelləri hamıya açıqdır. Onlardan qazanc üçün istifadə etmək istəyirsinizsə, [ödənişli lisenziya](COMMERCIAL.md) almaq və müəllifi göstərmək lazımdır. Terminal proqramını açın və [yuxarıdakı sətri](#play) yazın. Tanıdığınız küçədə səhv görsəniz, [bizə yazın](https://github.com/orzazade/baku-drive/issues/new?template=street.yml). Layihəyə qoşulmaq istəyirsinizsə, fork edin, dəyişikliyinizi edin və pull request göndərin. Mərkəzdən uzaq məhəllələrdə köməyə daha çox ehtiyac var, evlər orada o qədər də dəqiq deyil.
 
 ## Licence
 

@@ -162,7 +162,7 @@ class Skin:
             q = np.clip(q + d, [0, max(0., over - .03)], [self.S, min(1., below + .03)])
         return q
 
-    def levels(self, tol=.0006, lo=.014, hi=.085):
+    def levels(self, tol=.00085, lo=.016, hi=.10):
         """Lines along and across, closer where the skin bends."""
         out = []
         G = self.grid
@@ -270,12 +270,13 @@ KINDS = {'gap': (.0023, .0028, .016), 'fine': (.0011, .0012, .010), 'edge': (.00
          'seal': (.0040, .0015, .010), 'arch': (.0002, .0055, .045), 'touch': (.0004, .0008, .008), 'soft': (.0030, .0060, .016), 'rim': (0, .003, .020)}
 
 
-def carve(skin, lines, regions, bag, side=1, step=.028, levels=None, extra=None, default=dict(tile='paint'), roll=2, back='gap', border=None, own_kinds=None, prints=()):
+def carve(skin, lines, regions, bag, side=1, step=.036, levels=None, extra=None, default=dict(tile='paint'), roll=1, back='gap', border=None, own_kinds=None, prints=(), loose=None, hang=0.):
     """Cut the skin along lines and put every piece into the bag.
 
     lines: (kind, points in the plane, closed). regions: (point inside, dict(tile=, sink=, uv=, drop=)).
     prints: (outline in the plane, dict): every painted piece inside the outline gets this look; its edge is a line of kind 'print', a
     seam without a gap.
+    hang: radians by which the shine of each painted piece is turned its own way, as panels that were pressed and hung one by one.
     """
     KINDS = {**globals()['KINDS'], **(own_kinds or {})}
     B = np.asarray(border if border is not None else skin.border(), float)
@@ -290,10 +291,10 @@ def carve(skin, lines, regions, bag, side=1, step=.028, levels=None, extra=None,
             edges.append((k + i, k + (i + 1) % n)); kinds.append(kind)
     P3 = lambda q: skin.at(q[:, 0], q[:, 1])
 
-    def spaced(q, closed, st):
+    def spaced(q, closed, st, kind_of=''):
         """Even steps measured on the car, not in the plane."""
         q = np.asarray(q, float)
-        q = resample(q, .01 * max(np.ptp(B[:, 0]), .3) / 3, closed, .35)
+        q = resample(q, .004 if loose and kind_of != 'crease' else .01 * max(np.ptp(B[:, 0]), .3) / 3, closed, .35)
         if closed: q = np.vstack([q, q[:1]])
         p = P3(q)
         d = np.linalg.norm(np.diff(p, axis=0), axis=1)
@@ -305,8 +306,9 @@ def carve(skin, lines, regions, bag, side=1, step=.028, levels=None, extra=None,
             run += d[i - 1]
             ang = np.arccos(np.clip(u3[i - 1] @ u3[i], -1, 1))
             turned += ang
-            if run + d[i] * .5 >= st or turned > .2 or ang > .3:
+            if run + d[i] * .5 >= st or turned > (.2 if kind_of == 'crease' else .11 if kind_of == 'arch' or loose and kind_of in ('seal', 'lamp', 'edge', 'fine') else .18 if loose else .15) or ang > .3 or (loose and kind_of == 'crease' and (run + d[i]) * turned > .0036):
                 keep.append(i); run = turned = 0
+        if loose and not closed and len(keep) > 1 and np.linalg.norm(p[-1] - p[keep[-1]]) < .3 * min(st, .03): keep.pop()
         keep.append(len(q) - 1)
         return q[keep[:-1] if closed else keep]
     if ring:
@@ -319,7 +321,7 @@ def carve(skin, lines, regions, bag, side=1, step=.028, levels=None, extra=None,
     else:
         add(B, True, 'rim')
         g = levels
-    for kind, p, closed in lines: add(spaced(p, closed, step), closed, kind)
+    for kind, p, closed in lines: add(spaced(p, closed, loose if loose and kind == 'crease' else step, kind), closed, kind)
     if extra is not None: g = np.vstack([g, extra])
     # Loose points too close to a cut are left out.
     L = np.vstack([p for p, in zip(pts[4 if ring else 0:])]) if len(pts) > 4 or not ring else np.zeros((0, 2))
@@ -329,7 +331,7 @@ def carve(skin, lines, regions, bag, side=1, step=.028, levels=None, extra=None,
         near = np.concatenate([((a[i:i + 400, None].astype(np.float32) - b2[None]) ** 2).sum(2).min(1) < .0085 ** 2 for i in range(0, len(a), 400)])
         g = g[~near]
     V = np.vstack(pts + [g])
-    scale = np.array([1, 1.3 if ring else 1])
+    scale = np.array([1, getattr(skin, 'aspect', 1.3) if ring or hasattr(skin, 'aspect') else 1])
     r = delaunay_2d_cdt([Vector(q) for q in (V * scale).tolist()], edges, [], 0, 1e-7)
     Q = np.array([tuple(q) for q in r[0]]) / scale
     T = np.array(r[2])
@@ -337,6 +339,10 @@ def carve(skin, lines, regions, bag, side=1, step=.028, levels=None, extra=None,
     area = (q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 2, 0] - q[:, 0, 0]) * (q[:, 1, 1] - q[:, 0, 1])
     T = np.where((area < 0)[:, None], T[:, ::-1], T)
     T = T[np.abs(area) > 1e-11]
+    if not ring:
+        # Lines may run past the outline of a patch; what they make outside it does not count.
+        from shapes import inside
+        T = T[inside(Q[T].mean(1), B)]
     n = len(Q)
     kindof = {}
     for e, o in zip(r[1], r[4]):
@@ -432,18 +438,40 @@ def carve(skin, lines, regions, bag, side=1, step=.028, levels=None, extra=None,
         lim = 2.6 * np.maximum(x, y)
         return o * np.where(l > lim, lim / np.maximum(l, 1e-9), 1)[:, None]
     move, dirs = solve(hi, ho), solve(ui, uo)
+    if loose:
+        # On the middle line both halves of the car must keep touching.
+        mid = np.abs(gp[:, 0]) < 1e-6; move[mid, 0] = dirs[mid, 0] = 0
     top = gp + move
     sink = np.array([sinks[p] for p in piece.tolist()])
     top = top - gn * sink[:, None]
-    # Pieces themselves.
     gq = Q[vert]
     Tg = grp.reshape(-1, 3)
+    # Where a cut bends, three points can span a thin triangle that turns over when the edge moves in: its middle point goes
+    # onto the line between the other two and the triangle vanishes.
+    for _ in range(6):
+        a = top[Tg]
+        up = (np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]) * gn[Tg].sum(1)).sum(1)
+        long = np.linalg.norm(a[:, [1, 2, 0]] - a[:, [2, 0, 1]], axis=2)      # side opposite to each corner
+        bad = np.nonzero((up <= long.max(1) ** 2 * .004) & (np.isin(Tg, np.concatenate([g0, g1])).sum(1) >= 2) & (long.min(1) > 1e-7))[0]
+        if not len(bad): break
+        i = long[bad].argmax(1)
+        p, q, m = (Tg[bad, (i + n) % 3] for n in (1, 2, 0))
+        e = top[q] - top[p]
+        t = np.clip(((top[m] - top[p]) * e).sum(1) / np.maximum((e * e).sum(1), 1e-12), 0, 1)
+        top[m] = top[p] + e * t[:, None]
+    luck = np.random.default_rng(7 + side)
+    turn = {l: luck.normal(size=3) * hang * (get(l)['tile'] in ('paint', 'roof', 'faded')) for l in np.unique(lab).tolist()}
+    shine = lambda l, n: unit(n + np.cross(turn[l], n)) if hang else n
+    # Pieces themselves.
     for l in np.unique(lab).tolist():
         sp = get(l)
         if sp.get('drop'): continue
         f = Tg[lab == l]
         u, inv = np.unique(f, return_inverse=True)
-        bag.add(top[u], gn[u], inv.reshape(-1, 3), sp['tile'], sp.get('uv'), side, gq[u], sp.get('name'))
+        # A moulded lens follows the same curved aperture as the reflector case.
+        if sp.get('cover'):
+            bag.add(top[u] + gn[u] * (sp['sink'] - .001), gn[u], inv.reshape(-1, 3), sp['cover'], sp.get('uv'), side, gq[u])
+        bag.add(top[u], shine(l, gn[u]), inv.reshape(-1, 3), sp['tile'], sp.get('uv'), side, gq[u], sp.get('name'))
     # Rounded, folded edges.
     rad, dep = np.zeros(G), np.zeros(G)
     np.maximum.at(rad, g0, rr); np.maximum.at(rad, g1, rr)
@@ -469,7 +497,7 @@ def carve(skin, lines, regions, bag, side=1, step=.028, levels=None, extra=None,
         F = [np.stack([a, a + m, b + m, b], -1) + i * m for i in range(len(rows) - 1)]
         F = np.vstack(F)
         F = np.vstack([F[:, [0, 1, 2]], F[:, [0, 2, 3]]])
-        bag.add(np.vstack(rows), np.vstack(nor), F, sp.get('rim', sp['tile']), sp.get('uv'), side, np.tile(gq[u], (len(rows), 1)), sp.get('name'))
+        bag.add(np.vstack(rows), shine(l, np.vstack(nor)), F, sp.get('rim', sp['tile']), sp.get('uv'), side, np.tile(gq[u], (len(rows), 1)), sp.get('name'))
     # Dark ground under the gaps.
     w = ok & np.array([o is not None and sinks[o] < .012 and sinks[p] < .012 for o, p in zip(other, own.tolist())])
     if w.any():

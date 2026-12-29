@@ -9,6 +9,10 @@ BOX = dict(plan=dict(cf=.15, bf=.03, nf=4.6, cr=.14, br=.025, nr=4.6), nose=[.09
 def old_fit(plate, more, zf=.36, zr=.66, **k):
     def finish(c):
         c.drip('chrome'); more(c)
+        if c.name in ('SovietSaloon','SovietSaloonOld'):
+            p,n=c.on('r',0,.787)
+            c.bag.box('chrome',p+n*.005,(.064,.025,.026),.01)
+            c.bag.box('gap',p+n*.019,(.004,.003,.011),.001)
         # Air slots in the scuttle.
         for x in (-.30, .30):
             q = c.above([(abs(x), c.ya + .435)])
@@ -65,6 +69,7 @@ def saloon_old():
     """The earlier one: four round lamps on black, a fine grille, much chrome."""
     k = base(paint='faded')
     def more(c):
+        c.slats(0,.626,.767,.336,6,'satin',.014,.006)
         c.bumper(.455, .085, .055, 'chrome', True, .28, None, posts=.40)
         c.bumper(.455, .085, .055, 'chrome', False, .30, None, posts=.40)
         c.strip([('s', -1.70, .765), ('s', 0, .755), ('s', 1.80, .765)], 'chrome', .012, .008)
@@ -75,10 +80,10 @@ def saloon_old():
         c.bag.box('amber', P + N * .008, (.022, .085, .035), .006)
         for x in (.44, .60):
             P, N = c.on('f', x, .695)
-            c.bowl(P + [0, -.006, 0], .073, A([0, -1, 0.]), lens='ribbed', bulb=False, n=32)
+            c.bowl(P + [0, -.017, 0], .073, A([0, -1, 0.]), lens='ribbed', n=32)
         c.bag.mirror(n0)
     k.update(bonnet=FRONT, rims='steel_cap', papers=[(.42, .985, .09, .05, (214, 214, 206))],
-             cuts=[('lamp', [('f', .355, .605), ('f', .69, .605), ('f', .69, .785), ('f', .355, .785)], dict(tile='trim', sink=.008, uv='fit'), dict(round=.012)),
+             cuts=[('lamp', [('f', .355, .605), ('f', .69, .605), ('f', .69, .785), ('f', .355, .785)], dict(tile='trim', sink=.059, uv='fit'), dict(round=.012)),
                    ('lamp', [('f', 0, .605), ('f', .345, .605), ('f', .345, .785), ('f', 0, .785)], deep('grid', .018), dict(closed=False, round=.006)),
                    ('fine', [('f', .52, .53), ('f', .67, .53), ('f', .67, .575), ('f', .52, .575)], lens('amber'), dict(round=.008)),
                    ('lamp', [('r', .53, .60), ('r', .73, .60), ('r', .73, .79), ('r', .53, .79)], lens('tailold'), dict(round=.012)),
@@ -95,6 +100,7 @@ def estate():
         c.bumper(.46, .095, .06, 'trim', True, .28, None, posts=None)
         c.bumper(.46, .095, .06, 'trim', False, .30, None, posts=None)
         c.flaps()
+        c.slats(0,.628,.767,.359,5,'trim',.015,.012)
         c.rails(-.05, 1.55, .46, .055, 'steel', .011)
         for y in (.15, .70, 1.25):
             c.bag.tube('steel', [(-.47, y, 1.485), (.47, y, 1.485)], .009, 8, (0, 1, 0))
@@ -116,22 +122,25 @@ def offroader():
         for f in (True, False): c.bumper(.555, .10, .055, 'trim', f, .22, None, out=.05)
         n0 = len(c.bag.items)
         P, N = c.on('f', .565, .775)
-        c.bowl(P + [0, -.008, 0], .090, A([0, -1, 0.]), lens='ribbed', bulb=False, n=36)
+        c.bowl(P + [0, -.019, 0], .090, A([0, -1, 0.]), lens='ribbed', n=36)
         P, N = c.on('f', .565, .915)
-        c.bag.box('amber', P + N * .006, (.13, .03, .042), .008)
+        c.bag.box('trim', P + N * .008, (.156, .029, .067), .011)
+        c.bag.box('amber', P + N * .018, (.13, .03, .042), .008)
         c.bag.mirror(n0)
         c.flaps()
+        c.slats(0,.702,.837,.418,5,'trim',.016,.012)
         c.strip([('s', -.70, .60), ('s', 0, .595), ('s', .62, .60)], 'trim', .032, .012)
     k.update(tyre=(.342, .180, .205), rims='steel_black', arch=.385, paint='faded', flare=.030, flare_wide=.030, floor=.34, roof_edge=(.70, .69, .70), roof_joint='fine', brow=.75, cowl=.985, cowl_tile='paint',
              creases=[([(-1.75, .87), (0, .865), (1.75, .87)], .011, .035, .022)],
              glass=dict(z=(1.075, 1.49), side=[[(-.60, 0), (-.40, .92), (-.36, .92), (-.36, 0)], [(-.315, 0), (-.315, 1), (.33, 1), (.36, 0)], [(.50, 0), (.47, 1), (1.18, 1), (1.36, .0)]],
                         round=.03, mask=.010, mask_round=.03, frame=.040, post=.42, split=.43, post_tile='paint', outline=[(-.62, 0), (-.40, 1), (1.18, 1), (1.36, 0)], open=[(-.60, -.38, 1.15, 1.32)],
-                        front=(.64, .53, .07, .63, .05), rear=(.61, .53, .16, .63, .05), cabin=dict(rows=(.02, .80), dash=-.50, back=1.5, tail=.3, wheel=(.33, -.36), seat=(66, 60, 52)), dust=1.7),
+                        front=(.64, .53, .07, .63, .05), rear=(.642, .552, .102, .658, .044), cabin=dict(rows=(.02, .80), dash=-.50, back=1.5, tail=.3, wheel=(.33, -.36), seat=(66, 60, 52)), dust=1.7),
              papers=[(-.40, 1.10, .09, .05, (214, 214, 206))],
              bonnet=[('t', 0, -1.79), ('t', .5, -1.785), ('t', .66, -1.76), ('t', .72, -1.62), ('t', .735, -1.2), ('t', .73, -.9), ('b', -.70, .985)],
              doors=doors(-.655, .435, .435, .40, .385, 1.05)[:2] + [[('s', -.61, .40), ('s', 0, .398), ('s', .455, .40)]],
-             cuts=[('lamp', [('f', 0, .685), ('f', .42, .685), ('f', .42, .855), ('f', 0, .855)], deep('slotted', .022), dict(closed=False, round=.012)),
-                   ('lamp', [('r', .56, .64), ('r', .735, .64), ('r', .735, .80), ('r', .56, .80)], lens('tailold'), dict(round=.012)),
+             cuts=[('lamp', [('f', 0, .685), ('f', .399, .685), ('f', .399, .855), ('f', 0, .855)], deep('slotted', .022), dict(closed=False, round=.012)),
+                   ('lamp', [('f', .404, .671), ('f', .696, .671), ('f', .696, .878), ('f', .404, .878)], deep('trim', .059), dict(round=.016)),
+                   ('lamp', [('r', .548, .64), ('r', .75, .64), ('r', .75, .881), ('r', .548, .881)], lens('tailold'), dict(round=.012)),
                    ('gap', [('r', 0, .62), ('r', .51, .62), ('r', .53, .66), ('r', .53, .97), ('b', 1.66, 1)], None, dict(closed=False, round=.03))],
              fit=[old_fit('10-WN-121', more, handles=[(.28, .90)], mirror=(-.50, 1.095, dict(tile='trim', size=(.075, .035, .060), foot=.05)), pipes=[(-.45, .36, .020)], zf=.555, yf=.118, zr=.74)])
     return k

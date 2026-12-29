@@ -91,7 +91,7 @@ def nar(name, seconds, points, metres, speed, keys, clock, **more):
 nar('s1_lamp', 4, FRONT, 60, 45, [[0, -4.2, 1.9, .55, -1.6, .75, .72, 26], [4, -3.4, 2.1, .60, -.6, .75, .72, 26]], 19.2, stop=1.4)
 passes('s1_rena', 'Rena', FRONT, 203, 19.3, does=SIPS, args=['-BakuAlone'])
 passes('s1_murad', 'Murad', [(490, 120), (800, 255), (1121, 390)], 390, 19.4)
-passes('s1_leyla', 'Leyla', [(850, 1500), (1000, 1800), (1200, 2000)], 300, 19.55, does=WAITS)
+passes('s1_leyla', 'Leyla', [(850, 1500), (1000, 1800), (1200, 2000)], 300, 19.55, does=WAITS, args=['-BakuAlone'])
 passes('s1_elnur', 'Elnur', AVENUE, 4680, 19.6, does=CALLS)
 passes('s1_aysel', 'Aysel', [(366, 706), (680, 828), (1191, 1013)], 330, 19.65, args=['-BakuAlone'])
 # Sevda before the glass pyramid of her station: seen from over the street, he goes by between her and us.
@@ -214,7 +214,7 @@ BAR, SONG, WIDE = 1.0, 14.95, 2.39
 CUT = [
     ('s1_lamp', 4, 0, .5), ('s1_rena', 4, 0, .35), ('s1_murad', 4, 0, .35), ('s1_sevda', 4, 0, .35), ('s1_leyla', 3, .4, .35), ('s1_elnur', 3, .4, .35), ('s1_aysel', 3, .4, .35), ('s1_front', 3, 0, .4), ('s1_home', 4, 0, .4),
     ('s2_voge', 3, 0, 0), ('s2_doors', 3, 0, .3), ('s2_lada', 3, 0, 0), ('s2_sport', 3, 0, 0), ('s2_bus', 3, 0, 0), ('s2_black', 4, 0, 0), ('s2_wheel', 2, 0, 0), ('s2_leaves', 3, 0, .3),
-    ('s3_lane', 4, 0, 0), ('s3_murad', 3, 0, 0), ('s3_beside', 3, 0, .3), ('leyla_bazaar', 2, 0, 0), ('elnur_towers', 2, 0, 0), ('elnur_center', 2, 0, 0), ('aysel_bus', 3, 0, 0),
+    ('s3_lane', 4, 0, 0), ('s3_murad', 3, 0, 0), ('s3_beside', 3, 0, .3), ('leyla_bazaar', 2, 0, 0), ('elnur_towers', 2, 0, 0), ('elnur_center', 2, 0, 0), ('aysel_bus', 3, 1.0, 0),
     ('s3_hunt', 2, 0, 0), ('s3_maiden', 3, 0, 0), ('s3_between', 4, 0, 0), ('s3_late', 3, 0, .3), ('s3_hides', 5, 0, 0),
     ('s3_sport', 2, 0, 0), ('s3_ahead', 2, 0, .3), ('s3_port', 2, 0, 0), ('s3_climb', 2, 0, 0),
     ('s4_dark', 3, 0, .4), ('s4_lane', 1, 0, 0), ('s4_front', 1, 0, 0), ('s4_avenue', 1, 0, 0), ('s4_bazaar', 1, 0, 0), ('s4_flames', 1, 0, 0), ('s4_nizami', 1, 0, 0), ('s4_one', 3, 0, 0),
