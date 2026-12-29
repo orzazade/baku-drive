@@ -9,7 +9,7 @@ stop() { print -u2 -- $1; exit 1 }
 xcode-select -p > /dev/null 2>&1 || stop "Xcode is missing. Unreal needs it to build the game code."
 [[ -d /Applications/Blender.app ]] || print "Blender is not here. You need it only to change models (blender.org, free)."
 command -v cargo > /dev/null || print "Rust is not here. You need it only to change the map (rustup.rs, free)."
-free=$(( $(df -k $root | tail -1 | awk '{print $4}') / 1048576 )); (( free >= 25 )) || stop "25 GB of free disk are needed, $free GB are free."
+free=$(( $(df -k $root | tail -1 | awk '{print $4}') / 1048576 )); (( free >= 30 )) || stop "30 GB of free disk are needed, $free GB are free."
 
 mkdir -p $root/target/packs
 # One pack: its files are listed with their checksums in <pack>.sums. Each file is checked, unpacked and thrown away before the next one comes, so little room is needed.

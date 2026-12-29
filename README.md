@@ -117,7 +117,7 @@ It downloads about 9 GB, checks the files, puts the game in `~/Applications/Baku
 
 ## Change it
 
-You need [Unreal Engine 5.8](https://www.unrealengine.com/download) (free), Xcode and 25 GB of free disk.
+You need [Unreal Engine 5.8](https://www.unrealengine.com/download) (free), Xcode and 30 GB of free disk.
 
 ```sh
 git clone https://github.com/orzazade/baku-drive.git
