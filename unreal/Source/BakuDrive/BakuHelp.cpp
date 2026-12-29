@@ -85,7 +85,7 @@ void UBakuHelp::BeginPlay()
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 28.0f, 0.0f, 0.0f))
 		[
 			SNew(STextBlock).Justification(ETextJustify::Center).Font(FCoreStyle::GetDefaultFontStyle("Regular", 11)).ColorAndOpacity(FLinearColor(0.42f, 0.41f, 0.38f))
-			.Text(FText::FromString(TEXT("Baku Drive by orzazade. Free to play; commercial use needs a paid licence.\nMap \u00A9 OpenStreetMap contributors, Overture Maps Foundation, Mapillary (ODbL). House heights 3D-GloBFP (CC BY 4.0).\nMade with Unreal\u00AE Engine. Unreal\u00AE is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.")))
+			.Text(FText::FromString(TEXT("Baku Drive by orzazade. Free and open source: github.com/orzazade/baku-drive\nMap \u00A9 OpenStreetMap contributors, Overture Maps Foundation, Mapillary (ODbL). House heights 3D-GloBFP (CC BY 4.0).\nMade with Unreal\u00AE Engine. Unreal\u00AE is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.")))
 		]
 	];
 	GEngine->GameViewport->AddViewportWidgetContent(Curtain.ToSharedRef(), 100);

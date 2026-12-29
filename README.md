@@ -4,13 +4,13 @@
 
 <p align="center">
 Drive, walk and crash through the real streets of Baku, by day and by night.<br>
-Free to play, and free to use in anything that makes no money. Made with Unreal Engine 5.8.
+Free and open source, made with Unreal Engine 5.8.
 </p>
 
 <p align="center">
 <a href="#play"><img alt="Play" src="https://img.shields.io/badge/Play-free-d6431e?style=for-the-badge"></a>
-<a href="COMMERCIAL.md"><img alt="Code: free, not for commercial use" src="https://img.shields.io/badge/Code-non--commercial-2d6c7c?style=for-the-badge"></a>
-<a href="COMMERCIAL.md"><img alt="Models: CC BY-NC 4.0" src="https://img.shields.io/badge/Models-CC%20BY--NC%204.0-2d6c7c?style=for-the-badge"></a>
+<a href="LICENSE"><img alt="Code: MIT" src="https://img.shields.io/badge/Code-MIT-2d6c7c?style=for-the-badge"></a>
+<a href="#licence"><img alt="Models: CC BY 4.0" src="https://img.shields.io/badge/Models-CC%20BY%204.0-2d6c7c?style=for-the-badge"></a>
 <a href="CREDITS.md"><img alt="Map: ODbL" src="https://img.shields.io/badge/Map-ODbL-2d6c7c?style=for-the-badge"></a>
 </p>
 
@@ -170,12 +170,12 @@ Please don't send anything taken from Google Maps, Street View or Yandex. Their 
 
 ## Azərbaycanca
 
-Bakının həqiqi küçələrində gecə-gündüz maşın sürmək və gəzmək üçün pulsuz oyun. Kodu, xəritəsi və modelləri hamıya açıqdır. Onlardan qazanc üçün istifadə etmək istəyirsinizsə, [ödənişli lisenziya](COMMERCIAL.md) almaq və müəllifi göstərmək lazımdır. Terminal proqramını açın və [yuxarıdakı sətri](#play) yazın. Tanıdığınız küçədə səhv görsəniz, [bizə yazın](https://github.com/orzazade/baku-drive/issues/new?template=street.yml). Layihəyə qoşulmaq istəyirsinizsə, fork edin, dəyişikliyinizi edin və pull request göndərin. Mərkəzdən uzaq məhəllələrdə köməyə daha çox ehtiyac var, evlər orada o qədər də dəqiq deyil.
+Bakının həqiqi küçələrində gecə-gündüz maşın sürmək və gəzmək üçün pulsuz oyun. Kodu, xəritəsi və modelləri hamıya açıqdır. Onlardan öz layihənizdə pulsuz istifadə edə bilərsiniz, sadəcə [müəllifi göstərin](#licence). Terminal proqramını açın və [yuxarıdakı sətri](#play) yazın. Tanıdığınız küçədə səhv görsəniz, [bizə yazın](https://github.com/orzazade/baku-drive/issues/new?template=street.yml). Layihəyə qoşulmaq istəyirsinizsə, fork edin, dəyişikliyinizi edin və pull request göndərin. Mərkəzdən uzaq məhəllələrdə köməyə daha çox ehtiyac var, evlər orada o qədər də dəqiq deyil.
 
 ## Licence
 
-Baku Drive is free for everything that makes no money. For commercial use you need a paid licence, and in both cases you name the maker. [COMMERCIAL.md](COMMERCIAL.md) explains it in plain words.
+You may use, change and share Baku Drive for free, in your own projects too. You have to name the maker: "Baku Drive by orzazade, https://github.com/orzazade/baku-drive".
 
-The code is under the [PolyForm Noncommercial licence](LICENSE), our models, textures and mixed sounds under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), and the map data under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). If you send us a change, you agree that we may use it under these terms and in paid licences too. [CREDITS.md](CREDITS.md) names everyone whose work is in here, and says which files belong to Epic Games. The finished game has [its own short terms](GAME-LICENSE.md). This is an independent project.
+The code is under the [MIT licence](LICENSE), our models, textures and mixed sounds under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and the map data under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). If you send us a change, you agree that it goes out under these licences too. [CREDITS.md](CREDITS.md) names everyone whose work is in here, and says which files belong to Epic Games. The finished game has [its own short terms](GAME-LICENSE.md). This is an independent project. The licences cover our own work, not the rights an architect or a car maker may have in the real building or car.
 
 Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
