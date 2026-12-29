@@ -38,6 +38,21 @@ namespace
 		{ TEXT("FamilyVan"), 0.70f, 0.87f, 165.0f },
 		{ TEXT("Pickup"), 0.74f, 0.84f, 155.0f },
 		{ TEXT("Van"), 0.66f, 0.80f, 140.0f },
+		{ TEXT("FirstSaloon"), 0.56f, 0.88f, 125.0f },
+		{ TEXT("NarrowSaloon"), 0.62f, 0.88f, 135.0f },
+		{ TEXT("BroadSaloon"), 0.62f, 0.86f, 142.0f },
+		{ TEXT("CrownSaloon"), 0.54f, 0.82f, 128.0f },
+		{ TEXT("RearMini"), 0.52f, 0.94f, 115.0f },
+		{ TEXT("CanvasFour"), 0.56f, 0.80f, 112.0f },
+		{ TEXT("ForwardVan"), 0.52f, 0.80f, 105.0f },
+		{ TEXT("MidWedge"), 1.12f, 1.02f, 300.0f },
+		{ TEXT("RearCoupe"), 1.04f, 1.02f, 285.0f },
+		{ TEXT("GrandTourer"), 1.10f, 0.97f, 300.0f },
+		{ TEXT("WingHyper"), 1.18f, 1.05f, 310.0f },
+		{ TEXT("Roadster"), 0.92f, 1.04f, 219.0f },
+		{ TEXT("SportSaloon"), 1.04f, 0.98f, 250.0f },
+		{ TEXT("HotHatch"), 0.92f, 1.02f, 232.0f },
+		{ TEXT("SportUtility"), 1.02f, 0.92f, 280.0f },
 	};
 }
 

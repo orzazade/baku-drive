@@ -5,12 +5,10 @@ use crate::level;
 use crate::mesh::Mesh;
 use crate::osm::{self, P};
 use crate::{drape, drape_by, Tiles, TILE, COBBLES, GRASS, GROUND, KERBS, PAVES_AT, ROADS, WATER};
-use geo::{unary_union, Area, BooleanOps, Buffer, Coord, LineString, MultiPolygon, Polygon};
+use geo::{unary_union, Area, BooleanOps, Coord, LineString, MultiPolygon, Polygon};
 use std::collections::HashMap;
 
 pub const KERB: f64 = 0.12;
-/// Radius of the kerb at a street corner.
-const CURVE: f64 = 4.0;
 const CELLS: usize = 5;
 const BLOCK: f64 = CELLS as f64 * CELL;
 
@@ -111,7 +109,7 @@ const POOL: f64 = 0.15;
 const SUNK: f64 = 1.5;
 
 #[derive(Default)]
-/// `corner`: where streets meet, and kerbs run in a curve.
+/// `corner`: where streets meet.
 /// `path` is paved like `pave` but flat, without a kerb.
 pub struct Skin {
     /// Of `path` only the ways themselves, without what is paved between the lawns of a park: there lamps, benches and trees may stand.
@@ -136,6 +134,11 @@ pub fn triangles(p: &Polygon<f64>) -> Vec<[P; 3]> {
         if osm::area(&t) < 0.0 { t.swap(1, 2) }
         t
     }).collect()
+}
+
+/// Without cracks and crumbs nobody sees: they come from edges that lie on each other to a millimetre, and hundreds of them in a square cost minutes.
+fn whole(shape: &MultiPolygon<f64>) -> Vec<Polygon<f64>> {
+    shape.iter().filter(|p| p.unsigned_area() > 0.001).map(|p| Polygon::new(p.exterior().clone(), p.interiors().iter().filter(|r| Polygon::new((*r).clone(), vec![]).unsigned_area() > 0.002).cloned().collect())).collect()
 }
 
 /// The step down from the pavement, along its edge.
@@ -181,12 +184,6 @@ fn lay_rows(t: &mut Tiles, g: &Ground, s: &Skin, plan: &level::Plan, rows: std::
         if !g.region.has(middle) { continue }
         let rect = MultiPolygon::new(vec![poly(&[lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]], &[])]);
         let (road, pave, grass, path, water) = (s.road.within(lo, hi), s.pave.within(lo, hi), s.grass.within(lo, hi), s.path.within(lo, hi), s.water.within(lo, hi));
-        let road = if s.corner.near(lo, hi).is_empty() || road.0.is_empty() { road } else {
-            // Swell and shrink again: that fills sharp inner corners with a curve. Looking 12 m past the block keeps neighbours alike.
-            let (a, b) = ([lo[0] - 12.0, lo[1] - 12.0], [hi[0] + 12.0, hi[1] + 12.0]);
-            let round = s.road.within(a, b).buffer(CURVE).buffer(-CURVE);
-            road.union(&round.intersection(&s.corner.within(lo, hi)).difference(&s.house.within(lo, hi)))
-        };
         let hole = level::open_cut(plan, lo, hi).intersection(&rect);
         let basin = s.basin.within(lo, hi).intersection(&rect);
         let quay = s.quay.within(lo, hi).intersection(&rect);
@@ -227,7 +224,7 @@ fn lay_rows(t: &mut Tiles, g: &Ground, s: &Skin, plan: &level::Plan, rows: std::
         for (k, x) in s.path.split(path, lo, hi) { parts.push((1, x, PAVES_AT + k, 0.0)) }
         for (k, shape, kind, up) in &parts {
             sum[*k] += shape.unsigned_area();
-            for p in &shape.0 {
+            for p in &whole(shape) {
                 let m = t.of(middle, *kind);
                 for c in triangles(p) { drape(m, g, &c, *up) }
                 if *up > 0.0 { kerb(t.of(middle, KERBS), g, p, lo, hi) }
@@ -241,6 +238,13 @@ fn lay_rows(t: &mut Tiles, g: &Ground, s: &Skin, plan: &level::Plan, rows: std::
 mod tests {
     use super::*;
 
+    #[test]
+    fn cracks_are_closed_and_real_holes_stay() {
+        let sq = |x: f64, d: f64| vec![[x, 1.0], [x + d, 1.0], [x + d, 1.0 + d], [x, 1.0 + d]];
+        let all = MultiPolygon::new(vec![poly(&sq(0.0, 10.0), &[sq(2.0, 0.01), sq(4.0, 1.0)].map(|r| r.iter().map(|p| [p[0], p[1] + 2.0]).collect())), poly(&sq(20.0, 0.01), &[])]);
+        let w = whole(&all);
+        assert_eq!((w.len(), w[0].interiors().len()), (1, 1));
+    }
     #[test]
     fn a_way_across_a_plaza_is_paved_like_the_plaza() {
         let mut l = Layer::default();

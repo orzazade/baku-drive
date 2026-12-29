@@ -31,9 +31,11 @@ RECIPES = {
     # A car door falls shut: short and full. A step on the pavement.
     "door": (3, .7, lambda: [L("thump", 0, 1.7, -5), L(SLAM, 0, 1.15, -4, 60, 5200), L(HIT, .004, .8, -15, 200, 6000), L(SLAM, .055, 1.5, -15, 300, 7000)]),
     "step": (6, .24, lambda: [L("thump", 0, 2.4, -13), L(TWIG, 0, .7, -4, 500, 5200), L(WOOD, 0, 1.3, -17, 150, 2600)]),
-    # The car against a wall: soft, a bumper; hard, sheet metal folds and glass goes.
-    "bump": (4, 1.0, lambda: [L("thump", 0, 1.2, -4), L(SLAM, 0, .8, -1), L(SHEET, .015, .7, -5, 60, 7000)]),
-    "crash": (6, 2.8, lambda: [L("thump", 0, .85, 0), L(SLAM, 0, .6, 2), L(SLAM, .035, .8, 0), L(SHEET, .01, .55, 3), L(SHEET, .07, .75, 1), L(HIT, .02, .5, 0), L(GLASS, .06, .95, 1, 900), L(BAR, .12, .7, -4), L(TINK, .5, 1.1, -10), L("metal_falling_01", .8, .8, -9)]),
+    # The car against a wall or another car. All of it is one finished game sound that the maker chose by ear (28 Dec 2026), from the moment of the hit on: metal that folds over a deep blow. Mixes of small recordings,
+    # metal sheets and bottles, stayed an "empty can and broken glass bottle". Hard: the whole of it, with itself a little later and lower, so that no two are the same. Between: short and without its bright part. Soft: a thud.
+    "bump": (4, .4, lambda: [L("headon", 0, random.uniform(1.2, 1.4), -5, 40, 1500), L("thump", 0, 1.3, -7)]),
+    "knock": (5, .85, lambda: [L("headon", 0, random.uniform(1.04, 1.22), 0, 35, 5200), L("thump", 0, 1.1, -7)]),
+    "crash": (6, 1.75, lambda: [L("headon", 0, random.uniform(.88, 1.06), 5), L("headon", random.uniform(.07, .13), random.uniform(.74, .84), -3, 30, 7000)]),
 }
 def find(name):
     hits = glob.glob(os.path.join(SRC, name + ".*")); assert hits, name; return hits[0]

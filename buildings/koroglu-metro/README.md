@@ -98,3 +98,7 @@ The height above the sea (28.0 in the list) was not measured.
 ## Numbers
 
 28,934 triangles, 8 materials, 4.3 MB; hull 304 triangles. Two builds give the same file. The materials: glass of the hall, panes of the doors, granite, light paving, dark paving, concrete, metal (also wood of the benches), green.
+
+## Stairs in the paving
+
+Two stairs to the passages come up in the square. `WELLS` in `hall.py` holds the corners of their openings, from `underpass/places.json`; laid anew there, they have to be read anew here. The paving is only .9 m thick and nothing reaches deeper than 1.1 m, for the passages run below.

@@ -122,7 +122,7 @@ def stand2(p, x0, x1, grille=True):
     flat(p, 'Paint', [(x0, OUT, TRIMZ), (x1, OUT, TRIMZ), (x1, float(ys(TRIMZ)), TRIMZ), (x0, float(ys(TRIMZ)), TRIMZ)], (0, 0, 1), 'e4e4e6'); p.box('Metal', (x0, OUT - .01, TRIMZ - .03), (x1, OUT + .045, TRIMZ + .012), STEEL, skip='xX')
     if not grille: return
     f(x0, x1, zg, TRIMZ, OUT - .03, 'Paint', '6a6d73'); p.box('Metal', (x0, OUT - .03, zg), (x1, OUT + .03, zg + .035), STEEL, skip='xX'); e = x1 - .50
-    for x in (e - .02, x1 - .035): p.box('Metal', (x, OUT - .03, zg + .035), (x + .035, OUT + .03, TRIMZ - .03), STEEL, skip='zZ')
+    for x in (e - .02, x1 - .0365): p.box('Metal', (x, OUT - .03, zg + .035), (x + .035, OUT + .03, TRIMZ - .03), STEEL, skip='zZ')
     for i in range(12): z = zg + .062 + i*.041; p.bar('Paint', (x0, OUT + .012, z), (e - .02, OUT + .012, z), .022, .03, (0, 1, .5), 'b9bcc2')
     if x0 < 1e-6: p.box('Metal', (0, OUT - .03, zg + .035), (.014, OUT + .022, TRIMZ - .03), STEEL, skip='zZx')
     c = np.array([e + .24, (zg + TRIMZ)/2]); star = [(.19 if k % 2 == 0 else .135) for k in range(16)]; Q = [c + star[k]*np.array([cos(k*tau/16), sin(k*tau/16)]) for k in range(16)]; f(e + .015, x1 - .035, zg + .035, TRIMZ - .03, OUT - .024, 'Paint', 'c9ccd0')

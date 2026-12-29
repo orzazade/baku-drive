@@ -39,6 +39,10 @@ private:
 	/** Which way it went when the key came, how far that way had come round after a second and at the end, and how far the car leaned. */
 	float WayThen = 0.0f, WayInOne = 0.0f, WayCame = 0.0f, Leans = 0.0f;
 	float OutAfter = -1.0f, SpeedAfter = 0.0f, Came = 0.0f;
+	/** One lane over and back: what the late eyes saw (time, metres aside, degrees), the key, how often it went down, how far too far, and when each move was over. */
+	TArray<FVector3f> Seen;
+	int32 Finger = 0, Presses = 0;
+	float FingerAt = 0.0f, Pressed = 0.0f, PerPress = 0.0f, NoseThen = 0.0f, TooFar = 0.0f, There[2] = { 0.0f, 0.0f };
 	bool bSpun = false;
 	bool bGood = true;
 	FString Text;

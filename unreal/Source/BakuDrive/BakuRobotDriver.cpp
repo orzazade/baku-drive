@@ -3,6 +3,7 @@
 #include "BakuChase.h"
 #include "BakuCrash.h"
 #include "BakuDrivePawn.h"
+#include "BakuRuns.h"
 #include "BakuDriving.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
 #include "Dom/JsonObject.h"
@@ -47,7 +48,33 @@ void UBakuRobotDriver::BeginPlay()
 	FString Ride = TEXT("first_drive");
 	const bool bElsewhere = FParse::Value(FCommandLine::Get(), TEXT("BakuWay="), Ride);
 	const TArray<TSharedPtr<FJsonValue>>* Points = nullptr;
-	if (!City->TryGetArrayField(Ride, Points)) { Finish(TEXT("no such ride in City/city.json")); return; }
+	// One of his father's ways: -BakuWay=run:<id> with -BakuRuns=<file>. It begins a little before the start, to roll over it.
+	FString Which, From;
+	TArray<TSharedPtr<FJsonValue>> Longer;
+	if (Ride.Split(TEXT(":"), nullptr, &Which))
+	{
+		FParse::Value(FCommandLine::Get(), TEXT("BakuRuns="), From);
+		TSharedPtr<FJsonObject> File;
+		if (FFileHelper::LoadFileToString(Text, *From) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), File))
+		{
+			for (const TSharedPtr<FJsonValue>& One : File->GetArrayField(TEXT("runs")))
+			{
+				if (One->AsObject()->GetStringField(TEXT("id")) != Which) { continue; }
+				Longer = One->AsObject()->GetArrayField(TEXT("line"));
+				const auto Beyond = [&Longer](int32 End, int32 Next, double Metres)
+				{
+					const TArray<TSharedPtr<FJsonValue>>& A = Longer[End]->AsArray(); const TArray<TSharedPtr<FJsonValue>>& B = Longer[Next]->AsArray();
+					const FVector P(A[0]->AsNumber(), A[1]->AsNumber(), A[2]->AsNumber()), Q(B[0]->AsNumber(), B[1]->AsNumber(), B[2]->AsNumber());
+					const FVector R = P + (P - Q).GetSafeNormal2D() * Metres;
+					return MakeShared<FJsonValueArray>(TArray<TSharedPtr<FJsonValue>>{ MakeShared<FJsonValueNumber>(R.X), MakeShared<FJsonValueNumber>(R.Y), MakeShared<FJsonValueNumber>(R.Z) });
+				};
+				const TSharedPtr<FJsonValue> First = Beyond(0, 1, 16.0), Last = Beyond(Longer.Num() - 1, Longer.Num() - 2, 26.0);
+				Longer.Insert(First, 0); Longer.Add(Last);
+			}
+		}
+		Points = &Longer;
+	}
+	else if (!City->TryGetArrayField(Ride, Points)) { Finish(TEXT("no such ride in City/city.json")); return; }
 	for (const TSharedPtr<FJsonValue>& Value : *Points)
 	{
 		const TArray<TSharedPtr<FJsonValue>>& P = Value->AsArray();
@@ -283,6 +310,10 @@ void UBakuRobotDriver::Finish(const FString& Problem)
 		for (const float One : Pictures) { All += One; }
 		Pictures.Sort();
 		Text += FString::Printf(TEXT("%.0f pictures a second on average, one in a hundred takes over %.0f ms, the slowest %.0f ms\n"), Pictures.Num() / All, Pictures[Pictures.Num() * 99 / 100] * 1000.0f, Pictures.Last() * 1000.0f);
+	}
+	if (const UBakuRuns* Runs = Car->GetRuns())
+	{
+		for (const UBakuRuns::FRun& Run : Runs->All()) { if (Run.Best > 0.0f) { Text += FString::Printf(TEXT("way %s: %.1f s, his father %.1f\n"), *Run.Id, Run.Best, Run.Dad); } }
 	}
 	Text += Problem.IsEmpty() ? FString(TEXT("DRIVE OK\n")) : FString::Printf(TEXT("DRIVE FAILED: %s at x %.0f, y %.0f, z %.1f (metres, y north)\n"), *Problem, At.X, -At.Y, At.Z);
 	UE_LOG(LogBakuDrive, Display, TEXT("Robot: %s"), *Text);

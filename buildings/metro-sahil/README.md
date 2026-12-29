@@ -61,7 +61,7 @@ Three photos of the hall were set against each other: 60 corners, one camera for
 
 ## Numbers
 
-36 own pieces, 52,485 triangles, 11.2 MB, 10 materials, built in 36 s (sha256 73019a2da264da1d…). All kinds that stand in the station: 67,812 triangles; as laid 395,873 (limit 900,000). check.py: 79,500 looks, all right, ends with 0; with `spoil=hole` it ends with 1, and so it does with the five mistakes that only this check knows: `swap`, `round`, `dark`, `knots`, `blur` (see the head of check.py).
+36 own pieces, 53,101 triangles, 11.3 MB, 10 materials, built in 36 s (sha256 fa4cada2b00c6bb4…). All kinds that stand in the station: 68,766 triangles; as laid 394,633 (limit 900,000). check.py: 79,500 looks, all right, ends with 0; with `spoil=hole` it ends with 1, and so it does with the five mistakes that only this check knows: `swap`, `round`, `dark`, `knots`, `blur` (see the head of check.py).
 
 Mean colour of the same patch, from the seat of the photographer:
 

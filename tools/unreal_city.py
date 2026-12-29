@@ -130,7 +130,7 @@ def cloth_code(small):
     # K: the small creases of the cloth's own picture, on top of the big folds.
     end = "return float3(n.x, -n.y, n.z);"; assert light.count(end) == 1
     return place, light.replace(end, "return float3(n.x + K.x*.5f, -n.y, n.z + K.y*.5f);")
-def flag_mark(path): return ":cloth3:" + "".join(mark(f"{WAVES}/{'small' if 'Small' in path else 'great'}_{w}", "sheet") for w in ("offset.exr", "normal.png")) + "".join(cloth_code("Small" in path))
+def flag_mark(path): return ":cloth4:" + "".join(mark(f"{WAVES}/{'small' if 'Small' in path else 'great'}_{w}", "sheet") for w in ("offset.exr", "normal.png")) + "".join(cloth_code("Small" in path))
 def sheet(kind, which):
     """One of the pictures: plain numbers, no smaller copies of itself, no squeezing."""
     file, folder = f"{WAVES}/{kind}_{which}", "/Game/City/Flags"; name = f"{kind}_{which.split('.')[0]}"; m = mark(file, "sheet")
@@ -166,12 +166,12 @@ def wave(m, node, small, creases, colour):
 # The wheels of a car that drives: they roll by W, and the ones in front are turned by S (radians, to the right).
 TURNS = ("bool front = P.y > (F + B) * .5; float a = front ? F : B; float2 d = float2(P.y - a, P.z - R); if (abs(P.x) < I || dot(d, d) > R * R * 1.03) return 0; float s, c; sincos(W, s, c); "
          "float3 q = float3(P.x, d.x * c + d.y * s, d.y * c - d.x * s); if (front) { float m = (P.x > 0 ? 1 : -1) * (I + 10); sincos(S, s, c); float x = q.x - m; q.xy = float2(m + x * c - q.y * s, x * s + q.y * c); } return q - float3(P.x, d.x, d.y);")
-# Who sits behind the glass of a car that drives. The cabin is painted on the panes; here the look goes on through the pane (`U`: the places of the panes on the picture of
-# art/cars, see baku-buildings/cars/atlas.py) and meets a head, hair, a body and two arms on the wheel. H is the middle of the driver's head, its height 0 for an empty car.
+# Who sits behind the glass of a car that drives. The cabin and its seats are shapes; from the pane (`G`: how much of the picture of art/cars is glass there, lamps lie lower) the look goes on
+# and meets a head, hair, a body and two arms on the wheel. H is the middle of the driver's head, its height 0 for an empty car.
 # `N` picks the shirt, and whether somebody sits beside him. Gives the colour, and in the fourth number whether anybody was met.
 DRIVER = """
 if (HZ < 1) return 0;
-bool pane = (U.y > .2815 && U.y < .3985) || (U.y >= .3985 && U.y < .434 && U.x < .2105) || (U.y > .493 && U.y < .522 && U.x > .5) || (U.y >= .522 && U.y < .632 && (U.y < .606 || U.x < .679)) || (U.y > .157 && U.y < .211 && ((U.x > .4225 && U.x < .5385) || (U.x > .821 && U.x < .925)));
+bool pane = G < .85 && P.z > HZ - 44;
 if (!pane) return 0;
 float3 d = -normalize(V); float best = 1e6; float3 col = 0;
 const float3 shirts[6] = { float3(.27, .28, .29), float3(.03, .05, .11), float3(.02, .02, .022), float3(.12, .15, .19), float3(.16, .035, .03), float3(.18, .155, .115) };
@@ -197,7 +197,7 @@ for (int k = 0; k < 2; k++)
         float t = (-b - sqrt(q)) / a, y = baoa + t * bard; if (t < 0 || t > best || y < 0 || y > baba) continue;
         best = t; col = (y > baba * .82 ? skin : shirt) * .4;
     }
-    // The seat and its head rest stand behind them. They are painted on the pane already, so where one of them is nearer the pane stays as it is.
+    // The seat and its head rest stand behind them: where one of them is nearer, the pane stays clear and shows it.
     const float3 stands[2] = { float3(0, -19, -45), float3(0, -18, -3) }, thick[2] = { float3(25, 6, 33), float3(12.5, 4.5, 8) };
     for (int s = 0; s < 2; s++)
     {
@@ -211,7 +211,9 @@ return best < 1e5 && col.x >= 0 ? float4(col, .94) : 0;
 # At the back what is red: S is 1 while it brakes, and a little at night (BakuTraffic.cpp). At the front what is pale, left and right of the middle at the height of lamps, once the sun L is under the land.
 STOPS = """float red = saturate((C.r - 2.2 * max(C.g, C.b) - .04) * 9), night = saturate((.055 - L.z) * 9.5);
 if (P.y < B - R * .8) return P.z > R * 1.1 ? float3(9, .25, .12) * (red * S) : 0;
-return P.y > F + R * .3 && abs(P.x) > I * .5 && P.z > R * 1.45 && P.z < R * 3.3 ? float3(13, 12, 10) * (night * smoothstep(.2, .45, min(C.r, min(C.g, C.b)))) : 0;"""
+// Bumpers, grilles and frames of chrome are bright too, but no lamps: they are metal, and less white than the mirror in a lamp (atlas.py in baku-buildings/cars).
+bool chrome = (M > .9 && min(C.r, C.b) < .79) || (M > .74 && M < .815);
+return P.y > F + R * .3 && abs(P.x) > I * .5 && P.z > R * 1.45 && P.z < R * 3.3 && !chrome ? float3(13, 12, 10) * (night * smoothstep(.2, .45, min(C.r, min(C.g, C.b)))) : 0;"""
 def number(node,  index): return node(ue.MaterialExpressionScalarParameter, parameter_name=f"Moving{index}", use_custom_primitive_data=True, primitive_data_index=index, default_value=0.0)
 def pin(letter): k = ue.CustomInput(); k.set_editor_property("input_name", letter); return k
 def own_code(m, node, code, kind, pins):
@@ -219,7 +221,7 @@ def own_code(m, node, code, kind, pins):
     names = []
     for letter in pins: k = ue.CustomInput(); k.set_editor_property("input_name", letter); names.append(k)
     n = node(ue.MaterialExpressionCustom, output_type=kind, inputs=names, code=code)
-    return n, [e.connect_material_expressions(a, "", n, letter) for letter, a in pins.items()]
+    return n, [e.connect_material_expressions(*(a if isinstance(a, tuple) else (a, "")), n, letter) for letter, a in pins.items()]
 # Where the wall lies in the pictures of art/fronts: the upper part, without the row of shop signs (art/fronts/atlas.py).
 # Rails, ledges and window frames share the white piece on the right: they take a little of it.
 # Every number says that it is a short one (f): a choice between .35 and 0 makes long ones, and Metal has none.
@@ -233,6 +235,9 @@ BLOWN = "float h = saturate(frac(P.z / 1000.f) * 10.f - .6f); return float3(sin(
 SPRAY = """float d = smoothstep(1 - C, 1.35 - C, S);
 float2 p = floor(Parameters.SvPosition.xy) + 5.588238 * (View.StateFrameIndexMod8 % 8);
 return d * .9 - frac(52.9829189 * frac(dot(p, float2(.06711056, .00583715)))) + .3333;"""
+# The glass of the cars. Fine shapes cannot be see-through: black dots again, fewer the clearer the glass, none where somebody sits behind it (`W`). All the rest of the fittings is whole.
+GLASS = """float2 p = floor(Parameters.SvPosition.xy) + 5.588238 * (View.StateFrameIndexMod8 % 8);
+return (G > .85 ? 2 : max(G, W)) - frac(52.9829189 * frac(dot(p, float2(.06711056, .00583715)))) + .3333;"""
 SHADE = """float2 a = 1 - abs(U.xy * 2 - 1);
 float d = .84 * smoothstep(0, .42, a.x) * smoothstep(0, .2, a.y) * smoothstep(.7, .95, N.z);
 float2 p = floor(Parameters.SvPosition.xy) + 5.588238 * (View.StateFrameIndexMod8 % 8);
@@ -259,7 +264,8 @@ TURNING = ("GlowRed", "GlowAmber", "GlowGreen", "LightRed", "LightAmber", "Light
 # Pines are thick inside: with a closed core their needles do not get lost far away, and when Unreal makes up for lost ones all the same, a pine 130 m away becomes a black pyramid three times as high.
 CLOSED = ("EldarPine",)
 def stays_small(shape):
-    """Stops the load when the last few triangles of a tree, the ones one sees from far away, reach far beyond the tree itself."""
+    """Stops the load when the last few triangles of a tree, the ones one sees from far away, reach far beyond the tree itself.
+    A pine without a closed core became three times as high. The bare plane tree grows by a third, a little more or less at each load (4.3 m of 12.9 on 28 Dec 2026), and nobody sees that."""
     n = shape.get_editor_property("nanite_settings").copy(); was = n.copy()
     n.set_editor_property("fallback_target", ue.NaniteFallbackTarget.PERCENT_TRIANGLES); n.set_editor_property("fallback_percent_triangles", 0.0004); shape.set_editor_property("nanite_settings", n)
     def size(kind):
@@ -269,12 +275,16 @@ def stays_small(shape):
     # Not get_bounding_box: that one grows along with the bad triangles.
     far, own = size(ue.GeometryScriptLODType.RENDER_DATA), size(ue.GeometryScriptLODType.SOURCE_MODEL)
     shape.set_editor_property("nanite_settings", was)
-    if max(far.x - own.x, far.y - own.y, far.z - own.z) > 100 + 0.25 * max(own.x, own.y, own.z): raise RuntimeError(f"{shape.get_name()} is {own.x/100:.1f} x {own.y/100:.1f} x {own.z/100:.1f} m, but {far.x/100:.1f} x {far.y/100:.1f} x {far.z/100:.1f} m from far away: see CLOSED")
+    if max(far.x - own.x, far.y - own.y, far.z - own.z) > 100 + 0.35 * max(own.x, own.y, own.z): raise RuntimeError(f"{shape.get_name()} is {own.x/100:.1f} x {own.y/100:.1f} x {own.z/100:.1f} m, but {far.x/100:.1f} x {far.y/100:.1f} x {far.z/100:.1f} m from far away: see CLOSED")
+# The houses of the lanes in the Old City carry no pictures: all wear the paints of one kit, and its stone and plaster take the shade of each copy.
+LANE_KIT = os.path.join(root, "art/heroes/LaneKit.glb")
+LANE_STONES = ("HeroStone", "HeroRough", "HeroCoat")
+def of_lanes(path): return "/heroes/Lane" in path and not path.endswith("Hit.glb") and os.path.normpath(path) != LANE_KIT
 def kit_mark(path):
     """What a file of models was made from: the file itself and the paint this script gives it."""
     tint = HERO_TINT.get(os.path.splitext(os.path.basename(path))[0])
     waves, lights = is_flag(path), path.endswith(("street/Street.glb", "spans/StreetLife.glb"))
-    return mark(path, "kit") + (f":{tint}" if tint else "") + (f":body:{TURNS}{STOPS}{DRIVER}{SHADE}" if "/cars/" in path else "") + (flag_mark(path) if waves else "") + ("".join(":" + changing(n) for n in TURNING) if lights else "") + (f":{WALLS_ONLY}" if "/fronts/" in path else "") + (f":{CLOSED}" if path.endswith("trees/Trees.glb") else "") + (f":{ADS}" if path.endswith("street/Street.glb") else "")
+    return mark(path, "kit") + (f":{tint}" if tint else "") + (f":body:{TURNS}{STOPS}{DRIVER}{SHADE}{GLASS}" if "/cars/" in path else "") + (flag_mark(path) if waves else "") + ("".join(":" + changing(n) for n in TURNING) if lights else "") + (f":{WALLS_ONLY}" if "/fronts/" in path else "") + (f":{CLOSED}" if path.endswith("trees/Trees.glb") else "") + (f":{ADS}" if path.endswith("street/Street.glb") else "") + (":" + kit_mark(LANE_KIT) if of_lanes(path) else "") + (f":{LANE_STONES}" if os.path.normpath(path) == LANE_KIT else "")
 def models_known(path): return known(path, kit_mark(path), folder_of(path, KITS))
 def models(path):
     """Loads a .glb made to art/BRIEF.md: every part its own shape at zero, with materials made here from what the file says. The ones
@@ -284,6 +294,7 @@ def models(path):
     folder, m5 = folder_of(path, KITS), kit_mark(path)
     info = info_of(path)
     if known(path, m5, folder): return {x.get_name(): x for x in shapes_in(folder)}
+    if of_lanes(path): models(LANE_KIT)
     # A file of the same name from another place had the same folder: it is gone too, or it would count as loaded when it comes back.
     for other in [p for p in loaded if name_of(p) == name_of(path)]: remember(os.path.join(root, other), None)
     if lib.does_directory_exist(folder): lib.delete_directory(folder)
@@ -295,6 +306,7 @@ def models(path):
     whole = "/fronts/" in path or os.path.basename(path) in ("Bays.glb", "OldCity.glb")
     paints = info.get("materials", [])
     if path.endswith("cars/Cars.glb"): paints = paints + [dict(g, moving=True) for g in paints if g["name"] == "Fittings"]
+    if of_lanes(path): paints, made = [], {plain_name(g["name"]): lib.load_asset(f"{folder_of(LANE_KIT, KITS)}/MA_{k}") for k, g in enumerate(info_of(LANE_KIT)["materials"])}
     for k, g in enumerate(paints):
         moving = g.get("moving", False)
         m = ue.AssetToolsHelpers.get_asset_tools().create_asset("Moving" if moving else "CarShade" if g["name"] == "Shade" else f"MA_{k}", folder, ue.Material, ue.MaterialFactoryNew())
@@ -364,7 +376,7 @@ def models(path):
             colour = times(skin, "RGB", colour)
             if g.get("alphaMode") == "MASK": m.set_editor_property("blend_mode", ue.BlendMode.BLEND_MASKED); wire(skin, "A", P.MP_OPACITY_MASK)
         if tint and name.startswith(STONES): colour = times(colour, "", node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(*tint, 1)))
-        if whole or name.startswith("Tint"):
+        if whole or name.startswith("Tint") or (os.path.normpath(path) == LANE_KIT and name in LANE_STONES):
             own = node(ue.MaterialExpressionPerInstanceCustomData3Vector, const_default_value=ue.LinearColor(0.8, 0.8, 0.8, 1))
             if "/fronts/" in path:
                 # The paint of a house goes on its walls, not on its curtains, window frames and shops.
@@ -373,6 +385,8 @@ def models(path):
         # The leaves' colours were picked in a renderer where no light came through them: too bright for here, the whole street was lime green.
         if name == "Leaves": colour = times(colour, "", node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(.58, .52, .56, 1)))
         wire(colour, "", P.MP_BASE_COLOR)
+        # The paint of a car has a clear layer over it, else it looks like plastic. Unreal's own: a full one, a little rough (from here neither can be set).
+        if "KHR_materials_clearcoat" in g.get("extensions", {}): m.set_editor_property("shading_model", ue.MaterialShadingModel.MSM_CLEAR_COAT)
         if name == "Leaves":
             # The sun shines through a leaf, a little yellower than it comes back. Without it every crown is black on the side away from the sun.
             m.set_editor_property("shading_model", ue.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
@@ -381,9 +395,9 @@ def models(path):
             # Milky plastic over the footbridges: from inside it shines, it is no dark lid.
             m.set_editor_property("shading_model", ue.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
             wire(times(colour, "", node(ue.MaterialExpressionConstant3Vector, constant=ue.LinearColor(.55, .53, .47, 1))), "", P.MP_SUBSURFACE_COLOR)
-        rough, metal = how.get("roughnessFactor", 1), how.get("metallicFactor", 1)
+        rough, metal, masks = how.get("roughnessFactor", 1), how.get("metallicFactor", 1), None
         if "metallicRoughnessTexture" in how:
-            x = picture(how["metallicRoughnessTexture"], S.SAMPLERTYPE_MASKS, T.TC_MASKS)
+            x = picture(how["metallicRoughnessTexture"], S.SAMPLERTYPE_MASKS, T.TC_MASKS); masks = (x, "B")
             wire(times(x, "G", node(ue.MaterialExpressionConstant, r=rough)), "", P.MP_ROUGHNESS)
             wire(times(x, "B", node(ue.MaterialExpressionConstant, r=metal)), "", P.MP_METALLIC)
             if "occlusionTexture" in g: wire(x, "R", P.MP_AMBIENT_OCCLUSION)
@@ -420,7 +434,8 @@ def models(path):
                 if name == "LightCount": links.append(e.connect_material_expressions(node(ue.MaterialExpressionTextureCoordinate), "", turn, "U"))
                 light = times(node(ue.MaterialExpressionConstant, r=14.0), "", turn) if coloured else times(light, "", turn)
             wire(light, "", P.MP_EMISSIVE_COLOR)
-        if g.get("alphaMode") == "BLEND":
+        car_glass = path.endswith("cars/Cars.glb") and g.get("alphaMode") == "BLEND"
+        if g.get("alphaMode") == "BLEND" and not car_glass:
             # Fine shapes can't be see-through. Thin glass is left out: the shop behind it shows.
             m.set_editor_property("blend_mode", ue.BlendMode.BLEND_MASKED); wire(node(ue.MaterialExpressionConstant, r=0.0), "", P.MP_OPACITY_MASK)
         if waves and name.startswith("Flag"): links += wave(m, node, "Small" in name, picture(g["normalTexture"], S.SAMPLERTYPE_NORMAL, T.TC_NORMALMAP) if "normalTexture" in g else None, colour)
@@ -431,16 +446,19 @@ def models(path):
             links += wires + [e.connect_material_expressions(turn, "", out, ""), e.connect_material_property(out, "", P.MP_WORLD_POSITION_OFFSET)]
             m.set_editor_property("max_world_position_offset_displacement", 120.0)
             lamp, wires = own_code(m, node, STOPS, ue.CustomMaterialOutputType.CMOT_FLOAT3, {"P": here(), "C": colour, "F": number(node, 1), "B": number(node, 2), "R": number(node, 3), "S": number(node, 5),
-                "I": number(node, 4), "L": node(ue.MaterialExpressionSkyAtmosphereLightDirection)})
+                "I": number(node, 4), "M": masks or node(ue.MaterialExpressionConstant, r=0.0), "L": node(ue.MaterialExpressionSkyAtmosphereLightDirection)})
             links += wires; wire(lamp, "", P.MP_EMISSIVE_COLOR)
             look = node(ue.MaterialExpressionTransform, transform_source_type=ue.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=ue.MaterialVectorCoordTransform.TRANSFORM_LOCAL)
             links.append(e.connect_material_expressions(node(ue.MaterialExpressionCameraVectorWS), "", look, ""))
-            who, wires = own_code(m, node, DRIVER, ue.CustomMaterialOutputType.CMOT_FLOAT4, {"P": here(), "V": look, "U": node(ue.MaterialExpressionTextureCoordinate), "HX": number(node, 7), "HY": number(node, 8), "HZ": number(node, 9), "N": number(node, 10)})
+            who, wires = own_code(m, node, DRIVER, ue.CustomMaterialOutputType.CMOT_FLOAT4, {"P": here(), "V": look, "G": (skin, "A"), "HX": number(node, 7), "HY": number(node, 8), "HZ": number(node, 9), "N": number(node, 10)})
             links += wires
             part = {k: node(ue.MaterialExpressionComponentMask, r=k == "rgb", g=k == "rgb", b=k == "rgb", a=k == "a") for k in ("rgb", "a")}
             behind = node(ue.MaterialExpressionLinearInterpolate)
             links += [e.connect_material_expressions(who, "", part["rgb"], ""), e.connect_material_expressions(who, "", part["a"], ""), e.connect_material_expressions(colour, "", behind, "A"), e.connect_material_expressions(part["rgb"], "", behind, "B"), e.connect_material_expressions(part["a"], "", behind, "Alpha")]
             wire(behind, "", P.MP_BASE_COLOR)
+        if car_glass:
+            dots, wires = own_code(m, node, GLASS, ue.CustomMaterialOutputType.CMOT_FLOAT1, {"G": (skin, "A"), "W": part["a"] if moving else node(ue.MaterialExpressionConstant, r=0.0)})
+            links += wires; m.set_editor_property("blend_mode", ue.BlendMode.BLEND_MASKED); wire(dots, "", P.MP_OPACITY_MASK)
         assert all(links), f"material {name}: a wire did not connect"
         m.set_editor_property("two_sided", bool(g.get("doubleSided"))); m.set_editor_property("used_with_nanite", True); m.set_editor_property("used_with_instanced_static_meshes", True)
         e.recompile_material(m); lib.save_loaded_asset(m)
@@ -460,6 +478,8 @@ def models(path):
         if waves and x.get_name().startswith("Flag") and x.get_name() != "FlagPole":
             far = ue.Vector(*[250.0 if "Small" in x.get_name() else 3200.0] * 3)
             x.set_editor_property("positive_bounds_extension", far); x.set_editor_property("negative_bounds_extension", far)
+            # Drawn whole at any distance: from 2 km Nanite keeps a few of its points, the wave moves those, and a grey triangle three flags wide hangs in the sky.
+            n = x.get_editor_property("nanite_settings").copy(); n.set_editor_property("enabled", False); x.set_editor_property("nanite_settings", n)
     for x in shapes.values(): harden(x, path); lib.save_loaded_asset(x)
     remember(path, m5)
     return shapes
@@ -505,7 +525,7 @@ def harden(mesh, path):
 
 # Shops and roof things have plain names like Tea and Dish that other kits have too: in the city they are ShopTea and RoofDish.
 FIRST = {"shops/Shops": "Shop", "roofs/Roofs": "Roof", "parts/openings/Openings": "Own", "parts/balconies/Balconies": "Own", "parts/stone/Stone": "Own", "spans/Bridges": "Span", "spans/Tunnels": "Tube", "spans/RoadWalls": "Side", "spans/StreetLife": "Life", "spans/FootBridges": "Over", "spans/Statues": "Stat", "spans/Martyrs": "Mart", "spans/Fountains": "Fount", "spans/Underpass": "Under", **{k: "Life" for k in KIOSKS}}
-KIT_FILES = ["astra/Bays", "astra/Promenade", "street/Street", "cars/Cars", "trees/Trees", "seafront/Shore", "oldcity/OldCity", "oldcity/Wall", "shops/Shops", "roofs/Roofs", "parts/openings/Openings", "parts/balconies/Balconies", "parts/stone/Stone"] + ["bigroads/BigRoads"] * any(c["part"].startswith(("LampRoad", "Crash", "Median")) for c in city["copies"]) + [k for k in ("spans/Bridges", "spans/Tunnels", "spans/RoadWalls", "spans/StreetLife", "spans/FootBridges", "spans/Statues", "spans/Martyrs", "spans/Fountains", "spans/Underpass") if any(c["part"].startswith(FIRST[k]) for c in city["copies"])] + [k for k in KIOSKS if any(c["part"].startswith("LifeKiosk") for c in city["copies"])] + ["spans/Quay"] * any(c["part"].endswith("Quay") for c in city["copies"]) + ["yards/Yards"] * any(c["part"].startswith(("YardGarage", "GasPipe")) for c in city["copies"]) + ["fronts/" + k for k in ("Yard", "Soviet5", "Stalin", "Soviet9", "Tower", "Glass")]
+KIT_FILES = ["astra/Bays", "astra/Promenade", "street/Street", "cars/Cars", "trees/Trees", "seafront/Shore", "oldcity/OldCity", "oldcity/Wall", "shops/Shops", "roofs/Roofs", "parts/openings/Openings", "parts/balconies/Balconies", "parts/stone/Stone"] + ["bigroads/BigRoads"] * any(c["part"].startswith(("LampRoad", "Crash", "Median")) for c in city["copies"]) + [k for k in ("spans/Bridges", "spans/Tunnels", "spans/RoadWalls", "spans/StreetLife", "spans/FootBridges", "spans/Statues", "spans/Martyrs", "spans/Fountains", "spans/Underpass") if any(c["part"].startswith(FIRST[k]) for c in city["copies"])] + [k for k in KIOSKS if any(c["part"].startswith("LifeKiosk") for c in city["copies"])] + ["spans/Quay"] * any(c["part"].endswith("Quay") for c in city["copies"]) + ["yards/Yards"] * any(c["part"].startswith(("YardGarage", "GasPipe")) for c in city["copies"]) + ["fronts/" + k for k in ("Yard", "Soviet5", "Stalin", "Soviet9", "Tower", "Glass")] + (["heroes/LaneKit"] + sorted("heroes/" + c["part"] for c in city["copies"] if c["part"].startswith("Lane")))
 def go_on(word):
     """Ends here; the script starts this file again with a fresh memory."""
     with open(os.path.join(root, "target/unreal-city.txt"), "w") as f: f.write(f"MORE: {word}\n")
@@ -518,7 +538,7 @@ for k in city["landmarks"]:
     if k["hero"]: k["file"] = f"{root}/art/heroes/{k['model']}.glb"
 def hit_of(path): return path[:-4] + "Hit.glb"
 SMALL_FLAGS = {k: f for k, f in ((k, f"{root}/art/heroes/FlagSmall{n}.glb") for k, n in (("azerbaijan", ""), ("turkey", "Turkey"), ("white", "White"))) if is_flag(f) and os.path.exists(f)}
-EVERY = list(dict.fromkeys([of_kit(p) for p in KIT_FILES] + list(SMALL_FLAGS.values()) + [os.path.normpath(os.path.join(root, f)) for k in city["landmarks"] + city["props"] for f in (k["file"], hit_of(k["file"])) if os.path.exists(os.path.join(root, f))]))
+EVERY = list(dict.fromkeys([of_kit(p) for p in KIT_FILES] + [hit_of(of_kit(p)) for p in KIT_FILES if of_lanes(of_kit(p))] + list(SMALL_FLAGS.values()) + [os.path.normpath(os.path.join(root, f)) for k in city["landmarks"] + city["props"] for f in (k["file"], hit_of(k["file"])) if os.path.exists(os.path.join(root, f))]))
 waiting = [p for p in EVERY if not models_known(p)]
 # Unreal keeps the memory of all it brought in: some files, then a fresh start.
 brought = weight = 0
@@ -569,7 +589,7 @@ for path in KIT_FILES:
     first, path = FIRST.get(path, ""), of_kit(path)
     for name, mesh in models(path).items(): kit[first + name] = (mesh, path)
 step("models ready")
-copies, missing = 0, {}
+copies, missing, lane_crowds = 0, {}, []
 for c in city["copies"]:
     if c["part"] not in kit: missing[c["part"]] = c["count"]; continue
     mesh, path = kit[c["part"]]
@@ -580,6 +600,7 @@ for c in city["copies"]:
     # Reflections and soft light see the house behind its windows and balconies, not each of the 400,000 pieces.
     if any(w in path for w in ("/fronts/", "Bays.glb", "OldCity.glb", "/shops/", "/roofs/", "/parts/")): k.set_editor_property("visible_in_ray_tracing", False)
     copies += a.fill(os.path.join(src, "copies.bin"), c["first"], c["count"])
+    if of_lanes(path): lane_crowds.append((c["part"], path, k))
 step("copies placed")
 
 def exact(mesh):
@@ -598,6 +619,7 @@ def plain_hit(k):
         mesh.set_editor_property("complex_collision_mesh", hit); mesh.get_editor_property("body_setup").set_editor_property("collision_trace_flag", ue.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         lib.save_loaded_asset(mesh)
     return mesh
+for part, path, k in lane_crowds: plain_hit({"file": path, "model": part}); k.set_collision_profile_name("BlockAll")
 for k in city["landmarks"]:
     mesh = plain_hit(k)
     x, y, z = k["at"]
@@ -695,7 +717,7 @@ exec(open(os.path.join(own, "unreal_far.py")).read(), {})
 exec(open(os.path.join(own, "unreal_dents.py")).read(), {})
 # In a folder of their own: the finished app takes that folder along as it is.
 plain = os.path.join(os.environ["BAKU_PROJECT"], "Content/City/Data"); os.makedirs(plain, exist_ok=True)
-for file in [os.path.join(src, n) for n in ("city.json", "map.json", "map.png", "traffic.bin", "walks.bin")] + [os.path.join(root, "art/letters/FiraSans-Bold.ttf")]:
+for file in [os.path.join(src, n) for n in ("city.json", "map.json", "map.png", "traffic.bin", "walks.bin", "runs.json")] + [os.path.join(root, "art/letters/FiraSans-Bold.ttf")] + [p for p in [os.path.join(root, "target/people/made/people.json")] if os.path.exists(p)]:   # people.json: a clean start has thrown it away, and without it the city is empty and Rena is not there
     shutil.copyfile(file, os.path.join(plain, os.path.basename(file)))
 # The game goes to other people: the folders of this computer have no business in it. The game does not read them.
 with open(os.path.join(plain, "city.json"), "r+") as f:

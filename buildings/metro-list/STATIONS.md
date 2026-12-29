@@ -140,7 +140,7 @@ Photos, 6 good ones:
 
 ### 7. Ulduz
 
-Opened 1970-04-17. Hall: columns. Platform between the tracks, 100 m long, 10 m under the street (guess). Down: stairs. 5 entrances on the map, passages: map.
+Opened 1970-04-17. Hall: columns. Platform between the tracks, 100 m long, 10.8 m under the street (guess). Down: stairs. 5 entrances on the map, passages: map.
 
 - **Shape.** Two rows of slim columns, one hall.
 - **Floor.** Grey granite, in front of every column a black rectangle in a white frame.
@@ -202,7 +202,7 @@ Photos, 7 good ones:
 
 ### 10. Neftçilər
 
-Opened 1972-11-06. Hall: columns. Platform between the tracks, 100 m long (guess), 10 m under the street (guess). Down: stairs. 6 entrances on the map, passages: guess.
+Opened 1972-11-06. Hall: columns. Platform between the tracks, 100 m long (guess), 10.6 m under the street (guess). Down: stairs. 6 entrances on the map, passages: guess.
 
 - **Shape.** Two rows of columns, one hall.
 - **Floor.** Granite in patches of red, brown and grey-green.
@@ -300,7 +300,7 @@ Photos, 13 good ones:
 
 ### 15. Cəfər Cabbarlı
 
-Opened 1993-10-27. Hall: pylons. Platform two platforms, one for each track, with 28 May between them (azwiki); the eastern one is in use, 100 m long (guess), 40 m under the street (guess). Down: 3 escalators; a long level tunnel and ten steps to 28 May. 2 entrances on the map, passages: map.
+Opened 1993-10-27. Hall: pylons. Platform two platforms, one for each track, with 28 May between them (azwiki); the eastern one is in use, 100 m long (guess), 30.8 m under the street (guess). Down: 3 escalators; a long level tunnel and ten steps to 28 May. 2 entrances on the map, passages: map.
 
 - **Shape.** One side hall with the track and behind the pylons a narrow vaulted passage; the openings have rounded tops.
 - **Floor.** Polished red-brown granite, two pale lines along the narrow hall that cross into diamonds; yellow rib strip at the edge.
@@ -340,7 +340,7 @@ Photos, 4 good ones:
 
 ### 17. Elmlər Akademiyası
 
-Opened 1985-12-31. Hall: pylons. Platform between the tracks, 100 m long, 38 m under the street (guess). Down: escalators at both ends. 7 entrances on the map, passages: map and guess.
+Opened 1985-12-31. Hall: pylons. Platform between the tracks, 100 m long, 60.4 m under the street (guess). Down: escalators at both ends. 7 entrances on the map, passages: map and guess.
 
 - **Shape.** Three round tubes. Pylons with openings that have pointed-round tops.
 - **Floor.** Purple-brown granite, yellow strips along and across, a white eight-pointed star in every bay.
@@ -361,7 +361,7 @@ Photos, 2 good ones:
 
 ### 18. İnşaatçılar
 
-Opened 1985-12-31. Hall: columns. Platform between the tracks, 100 m long, 12 m under the street (guess). Down: both ends 2 escalators and a flight of stone stairs beside them. 4 entrances on the map, passages: guess.
+Opened 1985-12-31. Hall: columns. Platform between the tracks, 100 m long, 16 m under the street (guess). Down: both ends 2 escalators and a flight of stone stairs beside them. 4 entrances on the map, passages: guess.
 
 - **Shape.** Two rows of columns, one hall.
 - **Floor.** Brown granite, white strips make a long chain of stepped crosses.
@@ -402,7 +402,7 @@ Photos, 4 good ones:
 
 ### 20. Memar Əcəmi
 
-Opened 1985-12-31. Hall: columns. Platform between the tracks, 100 m long (guess), 12 m under the street (guess). Down: escalators and stairs. 4 entrances on the map, passages: map and guess.
+Opened 1985-12-31. Hall: columns. Platform between the tracks, 100 m long (guess), 12.8 m under the street (guess). Down: escalators and stairs. 4 entrances on the map, passages: map and guess.
 
 - **Shape.** Two rows of columns, one hall.
 - **Floor.** Brown-grey granite, white strips from column to column that cross in a diamond.
@@ -526,7 +526,7 @@ Photos, 12 good ones:
 
 ### 26. Memar Əcəmi-2
 
-Opened 2016-04-19. Hall: shallow. Platform between the tracks, 144 m long, 20 m under the street (guess). Down: 17 escalators and 4 lifts on several levels. 4 entrances on the map, passages: guess.
+Opened 2016-04-19. Hall: shallow. Platform between the tracks, 144 m long, 31.3 m under the street (guess). Down: 17 escalators and 4 lifts on several levels. 4 entrances on the map, passages: guess.
 
 - **Shape.** A deep open box, no columns on the photos. Stairs and escalators stand on the middle of the platform and cross the space.
 - **Floor.** Pale polished stone, a white line of light at the edge.

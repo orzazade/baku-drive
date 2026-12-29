@@ -4,13 +4,13 @@
 
 <p align="center">
 Drive, walk and crash through the real streets of Baku, by day and by night.<br>
-Free and open source, made with Unreal Engine 5.8.
+Free to play, and free to use in anything that makes no money. Made with Unreal Engine 5.8.
 </p>
 
 <p align="center">
 <a href="#play"><img alt="Play" src="https://img.shields.io/badge/Play-free-d6431e?style=for-the-badge"></a>
-<a href="LICENSE"><img alt="Code: MIT" src="https://img.shields.io/badge/Code-MIT-2d6c7c?style=for-the-badge"></a>
-<a href="CREDITS.md"><img alt="Models: CC BY 4.0" src="https://img.shields.io/badge/Models-CC%20BY%204.0-2d6c7c?style=for-the-badge"></a>
+<a href="COMMERCIAL.md"><img alt="Code: free, not for commercial use" src="https://img.shields.io/badge/Code-non--commercial-2d6c7c?style=for-the-badge"></a>
+<a href="COMMERCIAL.md"><img alt="Models: CC BY-NC 4.0" src="https://img.shields.io/badge/Models-CC%20BY--NC%204.0-2d6c7c?style=for-the-badge"></a>
 <a href="CREDITS.md"><img alt="Map: ODbL" src="https://img.shields.io/badge/Map-ODbL-2d6c7c?style=for-the-badge"></a>
 </p>
 
@@ -64,13 +64,27 @@ This is all of it. Every line is a road:
 <td width="50%" align="center"><img src="pictures/night.webp" alt="Two cars on the seaside avenue at night, the Crescent behind them"><br>Stay out at night</td>
 <td width="50%" align="center"><img src="pictures/walk.webp" alt="A man walks on the boulevard towards the burning Flame Towers"><br>Get out and walk</td>
 </tr>
+<tr>
+<td width="50%" align="center"><img src="pictures/bike.webp" alt="A blue motorcycle rides past an old stone house at night"><br>Ride a motorcycle</td>
+<td width="50%" align="center"><img src="pictures/metro.webp" alt="A violet metro train leaves the station while two men stand on the platform"><br>Take the metro</td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="pictures/lada.webp" alt="A white Soviet saloon drives through the city at sunrise"><br>Drive an old Soviet car</td>
+<td width="50%" align="center"><img src="pictures/bus.webp" alt="A red city bus on the seaside avenue"><br>Share the big streets with the city buses</td>
+</tr>
 </table>
 
-Get out of your car, walk or run, and take any other car you see. People walk along the pavements and jump out of the way. Lamps, hedges, benches and young trees break when you hit them.
+Get out of your car, walk or run, and take any other car you see, from an old Soviet saloon to a sports car. People walk along the pavements and jump out of the way. Lamps, hedges, benches and young trees break when you hit them.
 
 An hour in the game takes two minutes. At dusk the street lamps, the windows and the Flame Towers go on. You hear the sea, the parks, the tea houses and the traffic of the street you are in.
 
-There is no story yet and nothing to win. The film shows the story we want to build next.
+A blue motorcycle stands beside your car at the start. Press <kbd>F</kbd> next to it to get on.
+
+You can also take the metro. It has three lines and 27 stations. Look for the red box with a white M, go down the stairs, pass the gate and wait for the train.
+
+Your father has left his times on fourteen ways through the city. Drive past his old car to start. Arrows on the road show where to go, and they turn red where you are too fast for the bend. One way is a race against the metro.
+
+The story has only just begun. The film shows where it goes.
 
 ## Play
 
@@ -93,10 +107,11 @@ It downloads about 9 GB, checks the files, puts the game in `~/Applications/Baku
 | <kbd>Shift</kbd> | | run faster |
 | <kbd>Ctrl</kbd> | | walk or run |
 | <kbd>C</kbd> | look back | crouch |
-| <kbd>R</kbd> | back to the road, with the car whole again | back to your own car |
+| <kbd>R</kbd> | three seconds back: same street, same direction, and the car is whole again. Again: further back | back to your own car |
 | <kbd>T</kbd> | next part of the day: morning, noon, low sun, dusk, night | the same |
 | Mouse | look round, the wheel brings the camera nearer | the same |
 | <kbd>Tab</kbd> | other camera | |
+| On the motorcycle | <kbd>W</kbd> gas, <kbd>S</kbd> brake, <kbd>A</kbd> <kbd>D</kbd> lean, <kbd>Space</kbd> lifts the front wheel, <kbd>F</kbd> gets off | |
 | <kbd>V</kbd> | the other way of driving, if you don't like the first | |
 | <kbd>F11</kbd> | whole screen or window | the same |
 
@@ -110,7 +125,7 @@ cd baku-drive
 zsh setup.zsh
 ```
 
-The script downloads the finished city and the models, copies the example car from your own Unreal and builds the game code. Then open `unreal/BakuDrive.uproject`.
+The script downloads the finished city and the models, copies the example car from your own Unreal and builds the game code. Then open `unreal/BakuDrive.uproject`. The city and the models in that download are those of 27 December 2026. The newest buildings and cars are only in the finished game for now.
 
 The city is big. In Unreal's editor a third of it already took 35 GB of memory, so you will probably want to look at it in the finished game instead: `zsh -f tools/app.zsh` makes that (about 10 minutes, 32 GB of free disk), and after a change to the C++ code only, `zsh -f tools/app.zsh code` puts the new program into it in two minutes.
 
@@ -147,10 +162,12 @@ Please don't send anything taken from Google Maps, Street View or Yandex. Their 
 
 ## Azərbaycanca
 
-Bakının həqiqi küçələrində gecə-gündüz maşın sürmək və gəzmək üçün pulsuz oyun. Kodu, xəritəsi və modelləri hamıya açıqdır. Terminal proqramını açın və [yuxarıdakı sətri](#play) yazın. Tanıdığınız küçədə səhv görsəniz, [bizə yazın](https://github.com/orzazade/baku-drive/issues/new?template=street.yml).
+Bakının həqiqi küçələrində gecə-gündüz maşın sürmək və gəzmək üçün pulsuz oyun. Kodu, xəritəsi və modelləri hamıya açıqdır. Onlardan qazanc üçün istifadə etmək istəyirsinizsə, [ödənişli lisenziya](COMMERCIAL.md) almaq və müəllifi göstərmək lazımdır. Terminal proqramını açın və [yuxarıdakı sətri](#play) yazın. Tanıdığınız küçədə səhv görsəniz, [bizə yazın](https://github.com/orzazade/baku-drive/issues/new?template=street.yml).
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE), our models, textures and mixed sounds under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and the map data under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). [CREDITS.md](CREDITS.md) names everyone whose work is in here, and says which files belong to Epic Games. The finished game has [its own short terms](GAME-LICENSE.md). This is an independent project.
+Baku Drive is free for everything that makes no money. For commercial use you need a paid licence, and in both cases you name the maker. [COMMERCIAL.md](COMMERCIAL.md) explains it in plain words.
+
+The code is under the [PolyForm Noncommercial licence](LICENSE), our models, textures and mixed sounds under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), and the map data under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). If you send us a change, you agree that we may use it under these terms and in paid licences too. [CREDITS.md](CREDITS.md) names everyone whose work is in here, and says which files belong to Epic Games. The finished game has [its own short terms](GAME-LICENSE.md). This is an independent project.
 
 Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.

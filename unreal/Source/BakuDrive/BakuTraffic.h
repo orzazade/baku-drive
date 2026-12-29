@@ -49,15 +49,19 @@ public:
 		uint32 Who = 0;							// a number for life
 		float Aside = 0.0f, Lean = 0.0f;		// metres to the right of its lane while it drives round something, and how much that grows with every metre
 		float AsideTo = 0.0f;
+		bool bMakesWay = false;					// it moves over for the player, who comes up fast
+		float Way = 0.0f;						// s it still stays there
 		float Patience = 2.0f, Quiet = 0.0f;	// s it stands before it blows the horn, and until it may again
 		int32 Blows = 0;
 		float Turned = 0.0f, Stops = 0.0f, Steers = 0.0f, Tyre = 0.0f;	// how far its wheels have gone round, how hard it brakes (0 to 1), how far the front ones are turned (radians), radius of the tyre in cm
 		bool bParked = false;					// it stood at the kerb until somebody ran into it
 		bool bLeft = false;						// the player got out of it: it waits for him
 		bool bActs = false;						// it plays in a film: nobody drives it, the film says where it is until something hits it
+		bool bDark = false;						// it stands parked in a film, or drives there without lamps
 		float Alarm = 0.0f;						// s its alarm still goes
 		bool bBlocks = false;					// a wreck behind which others have waited too long
 		bool bRed = false;						// the light at the end of its lane tells it to wait
+		bool bLets = false;						// it brakes for somebody on foot
 	};
 
 	UBakuTraffic();
@@ -71,7 +75,9 @@ public:
 	 *  The player's car ran into one of ours, or the other way round. `Out`: away from it. `Before`: how the player's car moved, cm/s.
 	 *  Gives how hard it was in m/s, 0 when they only touch, and in `After` how the player's car moves now.
 	 */
-	float Strike(const UPrimitiveComponent* Theirs, const FVector& Where, const FVector& Out, const FVector& Before, FVector& After);
+	float Strike(const UPrimitiveComponent* Theirs, const FVector& Where, const FVector& Out, const FVector& Before, FVector& After, float Heavy = 0.0f);
+	/** How one of ours moves, cm/s. */
+	FVector MovesOf(const UPrimitiveComponent* Theirs) const;
 
 	/** Is this the crowd of parked cars of one kind? */
 	bool Parks(const UPrimitiveComponent* What) const;
@@ -88,19 +94,23 @@ public:
 	void Leave(const FLook& Look, const FTransform& Stands);
 	/** For a film: a car that goes where `Act` puts it. `Dents`: metres ahead, right and up, the way into the car as an angle (180 from the front), cm deep, how wide. Its number, 0 when there is no such kind. */
 	struct FHurt { FVector At; float Way = 180.0f, Deep = 20.0f; int32 Wide = 1; };
-	uint32 Cast(const FString& Name, int32 Model, const TArray<FHurt>& Hurts, bool bDriven = true);
+	uint32 Cast(const FString& Name, int32 Model, const TArray<FHurt>& Hurts, bool bDriven = true, bool bLamps = true);
 	/** Puts it on the ground at `At` (its height is a guess, the ground is looked for), nose along `Yaw`, leaning by `Roll` and `Pitch` degrees; false once it is hit. */
-	bool Act(uint32 Who, const FVector& At, float Yaw, float Roll, float Pitch, float V, float Stops, float Steers, float Delta);
+	bool Act(uint32 Who, const FVector& At, float Yaw, float Roll, float Pitch, float V, float Stops, float Steers, float Delta, FVector* Foot = nullptr);
 	/** Lets go of it: from here on it flies and rolls by itself. */
 	void Fling(uint32 Who, const FVector& Moves, const FVector& Spin);
 	/** Where a spot of it is, in cm from its middle: ahead, right, up. */
 	FVector Where(uint32 Who, const FVector& Spot) const;
+	/** How far its wheels are over the street, cm: the lowest and the highest of the four. Below zero is in the street. */
+	FVector2D Over(uint32 Who) const;
 	/** The shape of a car with wheels that can roll and steer, not yet placed or registered. */
 	UMeshComponent* Dress(AActor* Of, const FLook& Look, bool bRolls) const;
 	/** Puts a driver behind the glass of a shape that can roll, or takes him out. `Pick`, 0 to 1: what he wears, and whether somebody sits beside him. */
 	static void Seat(UMeshComponent* Shape, const FString& Name, bool bSits, float Pick = 0.0f);
 	/** How the car number `Model` of the kind with this name looks. No such kind: his own. */
 	FLook LookNamed(const FString& Name, int32 Model) const;
+	/** 0: no bus, 1: a bus on a small street, 2: a bus on a big one. */
+	int32 BusOn(const FCar& Car) const;
 	/** The mesh of a kind, by whose name everything about it is found. */
 	FString NameOf(const FLook& Look) const;
 	/** Where the axles of a kind are, before the middle of its shape: front and rear, and the radius of the tyre, cm. */
@@ -118,10 +128,12 @@ public:
 	/** Takes away who stands within so many centimetres of a spot: the player is put there. */
 	void Clear(const FVector& At, double Far);
 	bool IsOn() const { return bOn; }
+	/** Fewer new cars come while he drives against the clock: 1 is the usual number. */
+	float Calm = 1.0f;
 	/** For tests: do the cars that wait before this crossing have green? Only after somebody asked for it with `MayCross`. */
 	bool Green(int32 Which) const { const TArray<int32>* Known = LightsAt.Find(Which); return Known && Known->ContainsByPredicate([this](int32 i) { return Shows(Paths[i]) == 2; }); }
 	/** Is a car that is on the road, or was knocked off it, at this spot or nearer to it than `Room` centimetres? */
-	bool Stands(const FVector& At, double Room) const;
+	bool Stands(const FVector& At, double Room, bool bDrives = false) const;	// `bDrives`: only one that moves
 	/** The noses of the driving cars within `Room` centimetres, and where they look: that is where their headlights are. */
 	void Noses(const FVector& Eye, double Room, TArray<TPair<FVector, FVector>>& Out) const;
 	/** May somebody walk from A to B over the stripes of crossing `Which`, so many seconds long? Where a light stands it must be red for the cars, else they must have time to stop. */
@@ -133,11 +145,14 @@ public:
 	/** How far its nose is from the line where it would wait for that light. */
 	float ToLine(const FCar& Car) const { return Paths[Car.Route[0]].Wait - Car.S - Car.Long * 0.5f; }
 
-	/** How many were hit so far, and how many of them by another of ours that flew into them. How often a horn was blown, how often one drove round something. */
+	/** How many were hit so far, and how many of them by another of ours that flew into them. How often a horn was blown, how often one drove round something, how often one moved over for the fast player. */
 	int32 Unparked = 0;	// parked cars that were hit
-	int32 Struck = 0, Knocked = 0, Horns = 0, Rounds = 0, Alarms = 0;
+	int32 Struck = 0, Knocked = 0, Horns = 0, Rounds = 0, Alarms = 0, Yielded = 0;
 	/** The longest time one picture took, ms. */
 	float Slowest = 0.0f;
+	/** Pictures in which it took more than 6 ms. One now and then is another program of the computer. */
+	int32 Slow = 0;
+	float SlowShare() const { return Pictures ? float(Slow) / Pictures : 0.0f; }
 
 private:
 
@@ -145,9 +160,17 @@ private:
 	struct FPath { int32 First, Num, FirstNext, Nexts, FirstClash, Clashes, Rank; float Speed, Wait, Shift, Green; };
 	/** `Share`: how many there are of those that drive; 0 for a kind that only stands parked. */
 	struct FKind { ABakuCrowd* Crowd; FVector Size, Middle; float Mass; int32 Share; };
+	/** The city bus among the kinds. It keeps to the big streets. */
+	int32 Bus = INDEX_NONE;
 	/** The place of a parked car that was shoved away. */
 	struct FSpace { ABakuCrowd* Crowd; int32 Copy; FTransform Stood; };
 
+	/** The player comes up fast: who is in his line moves over as far as there is room, so that there is a way through. */
+	void MakeWay(int32 Me, const FVector& At, const FVector& Moves, float Delta);
+	/** Is there room `To` metres beside its lane on the next part of its way: no kerb, no parked car, no lamp, nobody else? */
+	bool RoomBeside(int32 Me, float To) const;
+	/** Would this turn take it right before the fast player? */
+	bool CutsIn(const FCar& Car, int32 Turn) const;
 	bool Read();
 	int32 Shows(const FPath& Path) const;
 	/** Must one with its nose `Far` metres before the line of this path wait there? */
@@ -169,6 +192,8 @@ private:
 	/** Is this spot before the eyes of the player, and no house between? */
 	bool Seen(const FVector& At) const;
 	/** From here on it is a lump of iron. `Push` in kg cm/s, at `Where`. */
+	/** Keeps a car that was hit on its wheels. */
+	void Hold(FCar& Car);
 	void Loosen(FCar& Car, const FVector& Push, const FVector& Where);
 	/** Those that were hit slide into the next ones, parked or not, and push them on. */
 	void Climb(FCar& Car);

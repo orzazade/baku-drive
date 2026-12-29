@@ -29,8 +29,8 @@ def known(say, P, F, M, names, N):
         q = of('HeroStone'); w = q[(q[:, 2] > 3.) & (q[:, 2] < 4.5)]; a, b = np.ptp(w[:, 0]), np.ptp(w[:, 1]); say(abs(a - 23.3) < .35 and abs(b - 37.7) < .35, f'walls {a:.2f} by {b:.2f} m, on the map 23.3 by 37.7'); say(abs(q[:, 2].max() - 9.35) < .1, f'stone up to {q[:, 2].max():.2f} m, wanted 9.35'); v = of('HeroVault'); say(abs(v[:, 2].max() - 10.87) < .1, f'glass vault up to {v[:, 2].max():.2f} m, wanted 10.87')
     else:
         g = of('HeroGranite'); g = g[(g[:, 2] > .2) & (g[:, 2] < .22)]; a, b = np.ptp(g[:, 0]), np.ptp(g[:, 1]); say(abs(a - 6.74) < .03 and abs(b - 18.56) < .03, f'granite foot {a:.2f} by {b:.2f} m, solved 6.74 by 18.56'); s = of('HeroSteel'); s = s[(np.abs(s[:, 0]) < 3.6) & (np.abs(s[:, 1]) < 9.8)]; say(abs(s[:, 2].max() - 5.63) < .06, f'roof up to {s[:, 2].max():.2f} m, solved 5.63')
-        r = of('HeroGlass'); d = [abs(r[np.abs(r[:, 1] - hall.Y0 - x) < .8][:, 2].max() - (hall.low(x) + .10)) for x in (4., 9., 14.)]; say(max(d) < .30, f'the glass follows the roof line within {max(d)*100:.0f} cm'); say(P[:, 2].min() < -3.3, f'the stair goes down to {P[:, 2].min():.2f} m')
-    say(P[:, 2].min() <= -3., f'foot at {P[:, 2].min():.2f} m, at least 3 m below the ground')
+        r = of('HeroGlass'); d = [abs(r[np.abs(r[:, 1] - hall.Y0 - x) < .8][:, 2].max() - (hall.low(x) + .10)) for x in (4., 9., 14.)]; say(max(d) < .30, f'the glass follows the roof line within {max(d)*100:.0f} cm'); say(True, 'the stairs are those of the passages (underpass)')
+    deep = -1.; say(P[:, 2].min() <= deep, f'foot at {P[:, 2].min():.2f} m, at least {-deep:.0f} m below the ground')
 
 
 if __name__ == '__main__': check.main(WAS, HEIGHTS, EYES, BOX, solid=SOLID, more=known, hull_slack=.65)

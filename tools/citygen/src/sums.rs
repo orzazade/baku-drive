@@ -1,7 +1,7 @@
 //! SUMS=1: instead of the tiles, 13 GB on the disk, only a list of what is in them: `sums.txt`. Two such lists say which tiles a change touched.
 //! A line for each file: name, checksum, bytes, triangles. A line for the copies of each tile: name, checksum, how many.
-use crate::{kit::Piece, TILE};
-use std::{collections::BTreeMap, hash::{DefaultHasher, Hash, Hasher}, path::Path, sync::Mutex};
+use crate::{kit::Piece, near::{pack, read, Mask}, TILE};
+use std::{collections::BTreeMap, hash::{DefaultHasher, Hash, Hasher}, io::Write, path::Path, sync::Mutex};
 
 #[derive(Default)]
 pub struct Sums(Mutex<Vec<String>>);
@@ -32,5 +32,16 @@ impl Sums {
         let mut l = self.0.into_inner().expect("the list");
         l.sort();
         std::fs::write(out.join("sums.txt"), l.join("\n") + "\n").expect("write sums.txt");
+    }
+}
+
+/// `roadside.bin`: what lies on the lanes, for `bin/roads.rs`. Written while the tiles are made, many at a time.
+pub struct Keep { mask: Mask, file: Mutex<std::io::BufWriter<std::fs::File>> }
+impl Keep {
+    pub fn new(path: &Path, mask: Mask) -> Keep { Keep { mask, file: Mutex::new(std::io::BufWriter::new(std::fs::File::create(path).expect("roadside.bin"))) } }
+    pub fn take(&self, glb: &[u8]) {
+        let mut all = vec![];
+        read(glb, &self.mask, &mut all);
+        self.file.lock().expect("roadside.bin").write_all(&pack(&all)).expect("write roadside.bin");
     }
 }

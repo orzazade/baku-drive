@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path
 import numpy as np
 import glb, core
 
-GROUPS = ('track', 'escalator', 'furniture', 'nizami', 'nizami_ends', 'nizami_top', 'mosaic')
+GROUPS = ('track', 'tunnels', 'escalator', 'furniture', 'nizami', 'nizami_ends', 'nizami_top', 'mosaic')
 
 
 def keep(folder):
@@ -35,6 +35,7 @@ def main():
     t1 = time.time(); os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True); b = core.write(out, made)
     print(f'{len(made)} pieces, {sum(t["triangles"] for t in table)} triangles, {b/1e6:.1f} MB, {time.time() - t0:.0f} s ({time.time() - t1:.0f} for the pictures), sha256', hashlib.sha256(open(out, 'rb').read()).hexdigest()[:16])
     t = o.get('table', None if only else os.path.join(HERE, 'pieces.json'))
+    if not only: __import__('tunnels').write(HERE)
     if t:
         with open(t, 'w') as f: f.write('[\n' + ',\n'.join(' ' + json.dumps(t, ensure_ascii=False) for t in table) + '\n]\n')
 

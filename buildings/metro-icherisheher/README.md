@@ -66,7 +66,7 @@ One photo of the hall was measured with 24 points (1.5 pixels stay on a picture 
 
 ## Numbers
 
-33 own pieces, 214,945 triangles, 24.1 MB, 10 materials, built in 49 s (sha256 aee63730ab543204…). All kinds that stand in the station: 230,185 triangles; as laid 625,897 (limit 900,000). A bay has 21,000 (limit 60,000). check.py: 90,000 looks, all right, ends with 0; with `spoil=hole` it ends with 1, and so it does with the five mistakes that only this check knows: `round`, `blank`, `niche`, `lamp`, `blur` (see the head of check.py).
+33 own pieces, 215,425 triangles, 24.2 MB, 10 materials, built in 49 s (sha256 63b133f3b936bb90…). All kinds that stand in the station: 231,003 triangles; as laid 624,521 (limit 900,000). A bay has 21,000 (limit 60,000). check.py: 90,000 looks, all right, ends with 0; with `spoil=hole` it ends with 1, and so it does with the five mistakes that only this check knows: `round`, `blank`, `niche`, `lamp`, `blur` (see the head of check.py).
 
 Mean colour of the same patch, from the seat of the photographer:
 

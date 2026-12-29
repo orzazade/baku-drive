@@ -402,10 +402,25 @@ float3 c = C.rgb * """ + DAYLIGHT + """ * lerp(1, A, .75) * (.78 + .25 * a + .12
 c *= lerp(.62, 1, smoothstep(.45, .75, b + .15));
 N = AN;
 return float4(c, .92);""", ["sandstone_blocks_04"]),
+    # The colour (1, 0, 1), which no roof has, says: a track of a rail yard lies here (land.rs). It has no shape of its own because the game has room for only so many.
+    # Gravel with concrete sleepers every 60 cm and two rusty rails with a bright top. UV there: metres along the track, metres left of its middle.
     "roofs": paint("Roof", """
+if (C.r > .9 && C.g < .1 && C.b > .9) {
+  float dust = T.n(W.xy / 3.1), fine = T.n(W.xy * 5);
+  float3 c = float3(.150, .128, .105) * B * (.7 + .5 * dust);
+  N = BN; float rough = .95;
+  // Far off the sleepers are finer than a dot of the screen and would flicker: there they are an even, lighter band.
+  float fade = saturate(1.6 - px / .12), at = frac(UV.x / .6);
+  float sleeper = lerp(.42 * step(abs(UV.y), 1.3), T.box(float2(at, UV.y), float2(.29, -1.3), float2(.71, 1.3), float2(px / .6, px)), fade);
+  float3 stone = float3(.30, .285, .26) * (.65 + .3 * T.h(floor(UV.x / .6).xx) + .25 * fine);
+  c = lerp(c, lerp(stone, c, .35 * dust), sleeper * .85); N.xy *= 1 - .8 * sleeper;
+  float side = abs(abs(UV.y) - .795), rail = saturate((.075 - side) / px + .5), top = saturate((.034 - side) / px + .5);
+  c = lerp(c, float3(.085, .046, .028) * (.7 + .5 * fine), rail); c = lerp(c, float3(.42, .41, .40), top); N.xy *= 1 - rail; rough = lerp(rough, .38, top);
+  return float4(c, rough);
+}
 float a = T.n(W.xy / 2.5), b = T.n(W.xy / 9 + 3);
 N = AN; N.xy *= .7;
-return float4(C.rgb * lerp(1, A, .7) * (.72 + .3 * a + .2 * b), .92);""", ["asphalt_04"]),
+return float4(C.rgb * lerp(1, A, .7) * (.72 + .3 * a + .2 * b), .92);""", ["asphalt_04", "gravel_floor"]),
     # Pools and fountains: small waves, or it looks like green paint.
     "water": paint("Water", """
 N = normalize(float3((T.n(W.xy / .8) - .5) * .10, (T.n(W.xy / .8 + 37) - .5) * .10, 1));

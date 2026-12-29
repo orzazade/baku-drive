@@ -36,7 +36,9 @@ bool UBakuParkTester::Place()
 	ABakuDrivePawn* Car = CastChecked<ABakuDrivePawn>(GetOwner());
 	const UBakuTraffic* Traffic = Car->GetTraffic();
 	TArray<ABakuCrowd*> Crowds;
-	for (TActorIterator<ABakuCrowd> It(GetWorld()); It; ++It) { if (Traffic->Parks(It->Copies)) { Crowds.Add(*It); } }
+	// `-BakuInto=RearMini`: all tries with this one.
+	FString Only; FParse::Value(FCommandLine::Get(), TEXT("BakuInto="), Only);
+	for (TActorIterator<ABakuCrowd> It(GetWorld()); It; ++It) { if (Traffic->Parks(It->Copies) && (Only.IsEmpty() || It->Copies->GetStaticMesh()->GetName() == Only)) { Crowds.Add(*It); } }
 	if (Crowds.IsEmpty()) { return false; }
 	const FTry& Try = Tries[Part];
 	const double Run = 650.0 + Try.Speed * 11.0;
@@ -64,6 +66,10 @@ bool UBakuParkTester::Place()
 		FHitResult Behind;
 		if (!GetWorld()->SweepSingleByChannel(Behind, Past + Lift, Foot + Lift, Turned, ECC_Vehicle, Nose, Rule) || !Traffic->Parks(Behind.GetComponent())) { continue; }
 		if (!Car->GetBreaks()->Clear(From, Past, 130.0)) { continue; }
+		// The player's car is longer than the nose above: not onto another parked one.
+		TArray<FOverlapResult> Stands;
+		GetWorld()->OverlapMultiByChannel(Stands, Down.ImpactPoint + FVector(0, 0, 95), Turned, ECC_Vehicle, FCollisionShape::MakeBox(FVector(280, 125, 50)), Rule);
+		if (Stands.ContainsByPredicate([&](const FOverlapResult& One) { return Traffic->Parks(One.GetComponent()); })) { continue; }
 		Name = Copies->GetStaticMesh()->GetName();
 		Ground = Down.ImpactPoint.Z;
 		{
@@ -141,10 +147,14 @@ void UBakuParkTester::TickComponent(float Delta, ELevelTick TickType, FActorComp
 	Up = FMath::Max(Up, float((Car->GetActorLocation().Z - Ground) / 100.0));
 	if (Traffic->Unparked > Then)
 	{
-		// The one we aimed at is the one nearest to where it stood; the others were hit by it.
+		// The one we aimed at is the one nearest to where it stood; the others were hit by it, or are left from the try before, a few metres away.
 		const UBakuTraffic::FCar* Theirs = nullptr;
-		for (const UBakuTraffic::FCar& C : Traffic->All()) { if (C.bParked && (!Theirs || C.Since > Theirs->Since)) { Theirs = &C; } }
-		if (First.IsZero() && Theirs) { First = Theirs->Body->GetComponentLocation(); Clock = 0.0f; Feet.Add(Foot); }
+		for (const UBakuTraffic::FCar& C : Traffic->All())
+		{
+			if (!C.bParked || (!First.IsZero() && C.Body.Get() != Aimed)) { continue; }
+			if (!Theirs || FVector::Dist2D(C.Body->GetComponentLocation(), Foot) < FVector::Dist2D(Theirs->Body->GetComponentLocation(), Foot)) { Theirs = &C; }
+		}
+		if (First.IsZero() && Theirs) { Aimed = Theirs->Body.Get(); First = Theirs->Body->GetComponentLocation(); Clock = 0.0f; Feet.Add(Foot); }
 		if (Theirs)
 		{
 			Pushed = FMath::Max(Pushed, float(FVector::Dist2D(First, Theirs->Body->GetComponentLocation()) / 100.0));

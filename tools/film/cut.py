@@ -10,9 +10,9 @@ takes, song, out = sys.argv[1:4]; H = int(sys.argv[4]) if len(sys.argv) > 4 else
 WIDE = getattr(film, 'WIDE', 16 / 9)          # wider than the screen: the height gets smaller, a player shows black above and below
 if WIDE > 1.8: H = int(W / WIDE) // 8 * 8
 CUT, TEXTS, TITLE_BARS = film.CUT, film.TEXTS, film.TITLE_BARS
-BAR = 60 / 130 * 4
+BAR = getattr(film, 'BAR', 60 / 130 * 4)
 PIECES = 'lt' if H > 1500 else 'hq'          # two minutes of the best kind would take 10 GB of the disk, of this one 4.5
-SONG = 1.32                        # the first bar of the song starts here, seconds
+SONG = getattr(film, 'SONG', 1.32) # the first bar of the song starts here, seconds
 FONT = ROOT + '/art/letters/FiraSans-Bold.ttf'
 def frame(bar): return round(bar * BAR * RATE)
 shots, bar = [], 0.0
@@ -50,10 +50,11 @@ def piece(i):
     if not os.path.exists(src): missing.append(s['take']); run('-f', 'lavfi', '-i', 'color=c=0x202020:s=%dx%d:r=%d' % (W, H, RATE), '-vf', 'format=yuv422p10le,' + SAME, '-frames:v', s['frames'], '-c:v', 'prores_videotoolbox', '-profile:v', PIECES, '-pix_fmt', 'p210le', to); return to
     if os.path.exists(to) and os.path.getmtime(to) > max(os.path.getmtime(p) for p in (src, __file__, film.__file__, HERE + '/night.py')): return to
     has = int(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=nb_frames', '-of', 'csv=p=0', src], capture_output=True, text=True).stdout.strip(' ,\n') or 0)
-    if has < round(s['from'] * RATE) + s['frames']: short.append('%s has %d pictures, %d are needed' % (s['take'], has, round(s['from'] * RATE) + s['frames']))
-    run('-ss', s['from'], '-i', src, '-frames:v', s['frames'], '-filter_complex', ('crop=iw*%.3f:ih*%.3f,' % (s['crop'], s['crop']) if s.get('crop') else '') + (s['fix'] + ',' if s.get('fix') else '') + LOOKS[s.get('look', 'day')].format(w=W, h=H, g=H / 240, s=H / 24) + ends(s) + LAST, '-r', RATE, '-an', '-c:v', 'prores_videotoolbox', '-profile:v', PIECES, '-pix_fmt', 'p210le', to)
+    if has < round(s['from'] * RATE) + s['frames'] and not ROUGH: short.append('%s has %d pictures, %d are needed' % (s['take'], has, round(s['from'] * RATE) + s['frames']))
+    run('-ss', s['from'], '-i', src, '-frames:v', s['frames'], '-filter_complex', ('crop=iw*%.3f:ih*%.3f,' % (s['crop'], s['crop']) if s.get('crop') else '') + (s['fix'] + ',' if s.get('fix') else '') + LOOKS[s.get('look', 'day')].format(w=W, h=H, g=H / 240, s=H / 24) + (',tpad=stop_mode=clone:stop_duration=9' if ROUGH else '') + ends(s) + LAST, '-r', RATE, '-an', '-c:v', 'prores_videotoolbox', '-profile:v', PIECES, '-pix_fmt', 'p210le', to)
     return to
 missing, short = [], []
+ROUGH = os.environ.get('ROUGH') == '1'      # a try: a take that is too short stands still at its end
 with ThreadPoolExecutor(3) as pool: pieces = list(pool.map(piece, range(len(shots))))
 if short: sys.exit('CUT FAILED: ' + '; '.join(short))      # everything behind a short piece would come too early for the music
 
@@ -96,10 +97,10 @@ for (b0, full), (b1, _) in zip(D, D[1:]):
     over += [(p, x * BAR, (y - x) * BAR + .28, 0.28) for x, y in parts]
 E1 = '%s/end1.png' % out; E2 = '%s/end2.png' % out
 card([('BAKU DRIVE', .165, .10, .44, 252, None)]).save(E1)
-card([('Free and open source', .036, .03, .60, 235, None), ('github.com/orzazade/baku-drive', .036, .02, .665, 235, None),
-      ('Music: "Ride The Wind" by Scott Buckley, shortened, CC BY 4.0    Map data: OpenStreetMap contributors, ODbL    Made with Unreal Engine', .019 if WIDE < 1.8 else .025, .02, .93, 150, None)]).save(E2)
+card([(getattr(film, 'LINE', 'Free and open source'), .036, .03, .60, 235, None), ('github.com/orzazade/baku-drive', .036, .02, .665, 235, None),
+      (getattr(film, 'CREDIT', 'Music: "Ride The Wind" by Scott Buckley, shortened, CC BY 4.0    Map data: OpenStreetMap contributors, ODbL    Made with Unreal Engine'), .019 if WIDE < 1.8 else .025, .02, .93, 150, None)]).save(E2)
 # The name stands on black, or comes earlier, over the last picture.
-T0 = getattr(film, 'TITLE_AT', END); T1 = END + (1 if T0 == END else 0.25)
+T0 = getattr(film, 'TITLE_AT', END); T1 = END + (1 if T0 == END else 0.25) if T0 <= END else T0 + 0.5
 over += [(E1, T0 * BAR, (END + TITLE_BARS - T0) * BAR, 0.0 if T0 == END else 0.8), (E2, T1 * BAR, (END + TITLE_BARS - T1) * BAR, 0.5)]
 listing = out + '/list.txt'; tail = frame(END + TITLE_BARS) - frame(END); black = out + '/black.mov'
 run('-f', 'lavfi', '-i', 'color=c=black:s=%dx%d:r=%d' % (W, H, RATE), '-vf', 'format=yuv422p10le,' + SAME, '-frames:v', tail, '-c:v', 'prores_videotoolbox', '-profile:v', PIECES, '-pix_fmt', 'p210le', black)

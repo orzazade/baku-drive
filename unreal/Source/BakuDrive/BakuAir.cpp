@@ -3,6 +3,7 @@
 #include "BakuCrowd.h"
 #include "BakuDrive.h"
 #include "BakuDrivePawn.h"
+#include "BakuEcho.h"
 #include "BakuNight.h"
 #include "BakuPeople.h"
 #include "BakuSounds.h"
@@ -166,7 +167,17 @@ void UBakuAir::TickComponent(float Delta, ELevelTick TickType, FActorComponentTi
 		float Loud[Kinds];
 		Listen(Car->Here()->GetActorLocation(), bCar, Loud);
 		for (int32 k = 0; k < Kinds; k++) { Loops[k].Wants = Loud[k]; }
+		// And what the walls give back of the engine.
+		const FVector At = Car->Here()->GetActorLocation();
+		FCollisionQueryParams Rule(NAME_None, false, Car);
+		if (Car->Here() != Car) { Rule.AddIgnoredActor(Car->Here()); }
+		const bool bRoof = Car->IsIndoors(At), bBridge = bRoof && IsBridge(At, Rule);
+		const float Was = Echo;
+		bClosed = bRoof && !bBridge;
+		Echo = BakuEcho::Much(GetWorld(), At, Car->Here()->GetActorRightVector(), bClosed, bBridge, Rule);
+		if (FMath::Abs(Echo - Was) > 0.15f) { UE_LOG(LogBakuDrive, Log, TEXT("Echo: %.2f%s"), Echo, bClosed ? TEXT(" in a tunnel") : bBridge ? TEXT(" under a bridge") : TEXT("")); }
 	}
+	BakuEcho::Go(this, Echo, bClosed, Delta);
 	if ((Alone -= Delta) < 0.0f) { Alone = FMath::FRandRange(7.0f, 22.0f); Single(); }
 	const int32 Pair = 2 * sizeof(int16), Ahead = int32(FMath::Clamp(Delta * 2.5f, 0.09f, 0.25f) * Rate), Have = Wave->GetAvailableAudioByteCount() / Pair;
 	if (Have >= Ahead) { return; }

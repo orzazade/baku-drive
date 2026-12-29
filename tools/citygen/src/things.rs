@@ -241,29 +241,45 @@ pub fn place(out: &mut Vec<Piece>, taken: &mut Taken, seen: &[Thing], s: &Street
     (lamps, count)
 }
 
-/// Bus stops stand at the kerb nearest to where the map has them: a shelter, its sign, and often a kiosk beside it.
-pub fn bus_stops(out: &mut Vec<Piece>, taken: &mut Taken, stops: &[P], s: &Streets, g: &Ground, free: &dyn Fn(P, f64) -> bool, paved: &dyn Fn(P) -> f64) -> usize {
-    let mut made = 0;
+/// Half as deep as a shelter with its roof, and what lies at least between it and a street.
+const SHELTER: f64 = 0.7;
+pub const BESIDE: f64 = 1.5;
+
+/// Bus stops stand at the kerb nearest to where the map has them: a shelter, its sign, and often a kiosk beside it. All sides of a shelter keep `BESIDE` from every street (a lane behind it counts too), not only from its own at
+/// that spot: at -1734 -1535 one stood with its roof over the kerb of a bend, and a car stuck in it. Where that leaves no room there is only the sign, as at many stops of the city.
+/// `free`: is there room of that size, with so much from the asphalt?
+pub fn bus_stops(out: &mut Vec<Piece>, taken: &mut Taken, stops: &[P], s: &Streets, g: &Ground, free: &dyn Fn(P, f64, f64) -> bool, paved: &dyn Fn(P) -> f64) -> [usize; 2] {
+    let (mut made, mut signs) = (0, 0);
     for stop in stops {
         let Some(x) = s.lane(*stop).filter(|x| x.off < 14.0) else { continue };
         let side = if (stop[0] - x.a[0]) * -x.u[1] + (stop[1] - x.a[1]) * x.u[0] < 0.0 { -1.0 } else { 1.0 };
         let along = (stop[0] - x.a[0]) * x.u[0] + (stop[1] - x.a[1]) * x.u[1];
         let spot = |a: f64, back: f64| { let o = side * (x.half + back); [x.a[0] + x.u[0] * (along + a) - x.u[1] * o, x.a[1] + x.u[1] * (along + a) + x.u[0] * o] };
         let look = [x.u[1] * side, -x.u[0] * side];
-        for shift in [0.0, 4.0, -4.0, 8.0, -8.0, 12.0, -12.0] {
-            let p = spot(shift, 2.1);
-            if !(free(p, 0.9) && [-2.0, 0.0, 2.0].iter().all(|a| free(spot(shift + a, 2.1), 0.3) && taken.free(spot(shift + a, 2.1), 0.9))) { continue }
-            out.push(piece("BusStop", p, g.at(p) + paved(p), look));
-            for a in [-2.0, 0.0, 2.0] { taken.add(spot(shift + a, 2.1), 0.9) }
-            let q = spot(shift + side * 3.2, 0.5);
-            if free(q, 0.05) && taken.free(q, 0.2) { taken.add(q, 0.2); out.push(piece("SignBusStop", q, g.at(q) + paved(q), [x.u[0] * side, x.u[1] * side])) }
-            let k = spot(shift - 5.4, 2.3);
-            if chance(p, 91) < 0.4 && free(k, 1.6) && taken.free(k, 1.6) { taken.add(k, 1.6); out.push(piece("Kiosk", k, g.at(k) + paved(k), look)) }
-            made += 1;
-            break;
-        }
+        let sign = |shift: f64, out: &mut Vec<Piece>, taken: &mut Taken| {
+            let q = spot(shift, 0.5);
+            let ok = free(q, 0.05, 0.05) && taken.free(q, 0.2);
+            if ok { taken.add(q, 0.2); out.push(piece("SignBusStop", q, g.at(q) + paved(q), [x.u[0] * side, x.u[1] * side])) }
+            ok
+        };
+        let places = [0.0, 0.6, 1.2].into_iter().flat_map(|more| [0.0, 4.0, -4.0, 8.0, -8.0, 12.0, -12.0].map(|shift| (shift, SHELTER + BESIDE + 0.05 + more)));
+        let fits = |&(shift, back): &(f64, f64)| free(spot(shift, back), 0.9, 0.4) && [-2.0, -1.0, 0.0, 1.0, 2.0].iter().all(|a| {
+            let p = spot(shift + a, back);
+            free(p, 0.3, 0.3) && taken.free(p, 0.9)
+        }) && [-2.6, -1.3, 0.0, 1.3, 2.6].iter().all(|a| [back - SHELTER, back + SHELTER].iter().all(|b| free(spot(shift + a, *b), 0.0, BESIDE)));
+        let Some((shift, back)) = places.clone().find(fits) else {
+            if [0.0, 4.0, -4.0, 8.0, -8.0].into_iter().any(|shift| sign(shift, out, taken)) { signs += 1 }
+            continue
+        };
+        let p = spot(shift, back);
+        out.push(piece("BusStop", p, g.at(p) + paved(p), look));
+        for a in [-2.0, 0.0, 2.0] { taken.add(spot(shift + a, back), 0.9) }
+        sign(shift + side * 3.2, out, taken);
+        let k = spot(shift - 5.4, back + 0.6);
+        if chance(p, 91) < 0.4 && free(k, 1.6, 1.3 + BESIDE) && taken.free(k, 1.6) { taken.add(k, 1.6); out.push(piece("Kiosk", k, g.at(k) + paved(k), look)) }
+        made += 1;
     }
-    made
+    [made, signs]
 }
 
 /// A low stone wall and a cut hedge behind it on both sides of a walk, as photos show them. `walks`: line and width. Gives the metres of hedge.
@@ -294,6 +310,40 @@ pub fn beside(out: &mut Vec<Piece>, taken: &Taken, walks: &[&(Vec<P>, f64)], g: 
     sum
 }
 
+/// A row beside a big road runs along that road on one soft line, however crooked the edge of the park is in the map: `l` in, the rows that are left out. A short piece across, at the end of a strip,
+/// and what is too short to be a row, goes. Away from big roads it stays as it is.
+fn beside_road(l: &[P], s: &Streets, big: &dyn Fn(usize) -> bool) -> Vec<Vec<P>> {
+    const NEAR: f64 = 9.0;
+    const LEAST: f64 = 8.0;
+    let long = |l: &[P]| l.windows(2).map(|w| dist(w[0], w[1])).sum::<f64>();
+    // For each spot: does it run along a big road, how far off its edge, and the way off the road.
+    let look: Vec<Option<(bool, f64, P)>> = (0..l.len()).map(|i| {
+        let x = s.lane(l[i]).filter(|x| x.off < NEAR && big(x.road))?;
+        let (a, b) = (l[i.saturating_sub(1)], l[(i + 1).min(l.len() - 1)]);
+        let d = dist(a, b).max(1e-6);
+        let side = if (l[i][0] - x.a[0]) * -x.u[1] + (l[i][1] - x.a[1]) * x.u[0] < 0.0 { -1.0 } else { 1.0 };
+        Some((((b[0] - a[0]) * x.u[0] + (b[1] - a[1]) * x.u[1]).abs() / d > 0.85, x.off, [-x.u[1] * side, x.u[0] * side]))
+    }).collect();
+    let mut out = vec![];
+    let mut i = 0;
+    while i < l.len() {
+        let kind = look[i].map(|x| x.0);
+        let mut j = i + 1;
+        while j < l.len() && look[j].map(|x| x.0) == kind && (kind != Some(true) || { let (a, b) = (look[j - 1].unwrap().2, look[j].unwrap().2); a[0] * b[0] + a[1] * b[1] > 0.5 }) { j += 1 }
+        let part = &l[i..j];
+        if kind == Some(true) {
+            let off: Vec<f64> = look[i..j].iter().map(|x| x.unwrap().1).collect();
+            let soft = crate::twins::softly(&off, &vec![1.0; off.len()], 500.0);
+            let row: Vec<P> = part.iter().zip(&look[i..j]).zip(soft).map(|((p, x), to)| { let (_, off, n) = x.unwrap(); let by = (to.max(0.9) - off).clamp(-2.0, 2.0); [p[0] + n[0] * by, p[1] + n[1] * by] }).collect();
+            if long(&row) >= LEAST { out.push(row) }
+        } else if kind.is_none() || long(part) >= LEAST {
+            if part.len() > 1 { out.push(part.to_vec()) }
+        }
+        i = j;
+    }
+    out
+}
+
 /// Clipped hedges around lawns and parks, open where a path comes in. `hard`: paved, wet or built on.
 /// `low`: lines for a low stone wall. The parks at the big streets stand behind one, the hedge then grows behind the wall.
 pub fn hedges(out: &mut Vec<Piece>, taken: &Taken, greens: &[Vec<P>], s: &Streets, g: &Ground, hard: &dyn Fn(P) -> bool, big: &dyn Fn(usize) -> bool, sure: &[P], low: &mut Vec<Vec<P>>) -> usize {
@@ -306,6 +356,7 @@ pub fn hedges(out: &mut Vec<Piece>, taken: &Taken, greens: &[Vec<P>], s: &Street
         if area.abs() < 500.0 || !sure && chance(ring[0], 92) > 0.85 { continue }
         let walled = sure || area.abs() > 1500.0 && chance(ring[0], 93) < 0.7;
         let (mut line, mut skipped): (Vec<P>, f64) = (vec![], 0.0);
+        let (mut rows, mut row, walls): (Vec<Vec<P>>, Vec<P>, usize) = (vec![], vec![], low.len());
         let inward = if area > 0.0 { 1.0 } else { -1.0 };
         for i in 0..ring.len() {
             let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
@@ -331,12 +382,22 @@ pub fn hedges(out: &mut Vec<Piece>, taken: &Taken, greens: &[Vec<P>], s: &Street
                 let wall = wall && ![-0.5, 0.0, 0.5].iter().any(|e| hard([m[0] - u[1] * 0.3 * inward + u[0] * e * d / n, m[1] + u[0] * 0.3 * inward + u[1] * e * d / n]));
                 if wall { for e in [-0.5, 0.5] { let q = [m[0] - u[1] * 0.3 * inward + u[0] * e * d / n, m[1] + u[0] * 0.3 * inward + u[1] * e * d / n]; if line.last().is_none_or(|l| dist(*l, q) > 0.5) { line.push(q) } } }
                 else if line.len() > 1 { low.push(std::mem::take(&mut line)) } else { line.clear() }
-                let mut piece = Piece::new("HedgePiece", [p[0], p[1], g.at(p)], (-u[1]).atan2(u[0]).to_degrees());
-                piece.size[0] = d / n / 2.0;
-                out.push(piece);
+                let (from, to) = (end(-d / n / 2.0), end(d / n / 2.0));
+                if row.last().is_none_or(|l| dist(*l, from) > 1.5) { rows.push(std::mem::take(&mut row)); row.push(from) }
+                row.push(to);
             }
         }
         if line.len() > 1 { low.push(line) }
+        rows.push(row);
+        for row in rows.iter().flat_map(|r| beside_road(r, s, big)) { for w in row.windows(2) {
+            let (d, m) = (dist(w[0], w[1]), mix(w[0], w[1], 0.5));
+            if d < 0.3 || hard(m) || !taken.free(m, 0.5) { continue }
+            let mut piece = Piece::new("HedgePiece", [m[0], m[1], g.at(m)], (-(w[1][1] - w[0][1])).atan2(w[1][0] - w[0][0]).to_degrees());
+            piece.size[0] = d / 2.0;
+            out.push(piece);
+        } }
+        let walls = low.split_off(walls);
+        low.extend(walls.iter().flat_map(|l| beside_road(l, s, big)));
     }
     out.len() - before
 }
@@ -485,7 +546,9 @@ pub fn park_yards(taken: &mut Taken, m: &Map, net: &Net, wide: &[Vec<f64>], g: &
 }
 
 /// The kinds of car: name, length, width and share, and the paints with how common each is.
-pub struct Kinds { pub names: Vec<&'static str>, pub sizes: Vec<(f64, f64, f64)>, pub paints: Vec<[f64; 3]>, pub common: Vec<f64> }
+pub struct Kinds { pub names: Vec<&'static str>, pub sizes: Vec<(f64, f64, f64)>, pub paints: Vec<[f64; 3]>, pub common: Vec<f64>,
+    /// The paints of a kind that has its own, and how common each is: the sports cars.
+    pub own: Vec<Option<(Vec<[f64; 3]>, Vec<f64>)>> }
 impl Kinds {
     /// Which of them, by its share; `x` is 0 to 1.
     fn pick(&self, x: f64) -> usize {
@@ -505,11 +568,12 @@ impl Kinds {
         // The nose is Unreal's +Y, so nose up is a turn around X, and Unreal counts both the other way round.
         let mut car = Piece::new(self.names[part], [c[0], c[1], (fr + fl + br + bl) / 4.0], (-right[1]).atan2(right[0]).to_degrees());
         (car.pitch, car.roll) = (-roll, -pitch);
-        let mut left = chance(c, 87) * self.common.iter().sum::<f64>();
-        let paint = self.common.iter().position(|w| { left -= w; left < 0.0 }).unwrap_or(self.common.len() - 1);
+        let (paints, common) = self.own.get(part).and_then(|o| o.as_ref()).map_or((&self.paints, &self.common), |o| (&o.0, &o.1));
+        let mut left = chance(c, 87) * common.iter().sum::<f64>();
+        let paint = common.iter().position(|w| { left -= w; left < 0.0 }).unwrap_or(common.len() - 1);
         // Baku is a dusty town: few cars are as clean as their paint.
         let clean = 0.74 + 0.24 * chance(c, 88) as f32;
-        car.colour = crate::looks::linear(self.paints[paint]).map(|v| v * clean);
+        car.colour = crate::looks::linear(paints[paint]).map(|v| v * clean);
         car
     }
 }
@@ -518,11 +582,12 @@ impl Kinds {
 pub fn car_kinds(doc: Option<&serde_json::Value>) -> Kinds {
     let Some(d) = doc else {
         return Kinds { names: vec!["SovietSaloon", "BigSaloon", "SmallSaloon", "Offroader"], sizes: vec![(4.13, 1.62, 22.0), (4.74, 1.74, 18.0), (4.40, 1.70, 40.0), (4.80, 1.90, 20.0)],
-            paints: vec![[240.0, 240.0, 236.0], [28.0, 29.0, 32.0], [170.0, 172.0, 174.0]], common: vec![40.0, 25.0, 35.0] }
+            paints: vec![[240.0, 240.0, 236.0], [28.0, 29.0, 32.0], [170.0, 172.0, 174.0]], common: vec![40.0, 25.0, 35.0], own: vec![] }
     };
     let n = |v: &serde_json::Value, k: &str| v[k].as_f64().unwrap_or_else(|| panic!("cars.json: a car or paint without {k}"));
     let cars: Vec<_> = d["pieces"].as_object().expect("cars.json: pieces").iter().filter(|(_, v)| n(v, "length") < 7.0).collect();
-    let paints = d["colours"].as_array().expect("cars.json: colours");
+    let paints = |v: &serde_json::Value| v.as_array().map(|all| (all.iter().map(|p| [0, 1, 2].map(|k| p["srgb"][k].as_f64().expect("cars.json: srgb"))).collect::<Vec<_>>(), all.iter().map(|p| n(p, "weight")).collect::<Vec<_>>()));
+    let (all, common) = paints(&d["colours"]).expect("cars.json: colours");
     Kinds { names: cars.iter().map(|x| &*Box::leak(x.0.clone().into_boxed_str())).collect(), sizes: cars.iter().map(|(_, v)| (n(v, "length"), n(v, "width"), n(v, "parkedPercent"))).collect(),
-        paints: paints.iter().map(|p| [0, 1, 2].map(|k| p["srgb"][k].as_f64().expect("cars.json: srgb"))).collect(), common: paints.iter().map(|p| n(p, "weight")).collect() }
+        paints: all, common, own: cars.iter().map(|(_, v)| paints(&v["colours"])).collect() }
 }

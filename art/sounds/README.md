@@ -10,6 +10,7 @@ Real recordings, mixed by `tools/sounds.py` into `unreal/Content/Sounds` (46 sho
 | `0148` glass burst, `0387` a mirror explodes, `0771` broken glass, `1121` broken Christmas ball, `1299`, `1300`, `1301` twigs, `1771` to `1778` falling steel bars | Joseph Sardin, https://bigsoundbank.com (the number is the number of the sound) | "License CC0 (public domain): Free and royalty-free" |
 | `engine1` to `engine5` | "Racing car engine sound loops", domasx2, https://opengameart.org/content/racing-car-engine-sound-loops | CC0 |
 | `0534` AC Cobra 427, its idle; `2368` to `2371` screeching tires | Joseph Sardin, https://bigsoundbank.com | CC0 |
+| `headon` the hit of a car crash, from 2.06 s on ("Head-On Car Crash 01"; made by a computer, not recorded; the maker chose it by ear) | SFXMint, https://sfxmint.com/sounds/car-crash-01 | CC0 |
 | `2987` a car passes with 50 km/h; `0257`, `0258`, `0260`, `3506` car horns | Joseph Sardin, https://bigsoundbank.com | CC0 |
 
 Nobody who can hear has judged them yet when this was written. The engine is the idle of a real V8 and five loops at rising speed, mixed and stretched to what the motor does (`BakuCarSound.cpp`); only wind and road are made from numbers. The kinds: tree, bush, lamp, sign, plank, box, stone, glass, bump (car against a wall, soft), crash (hard).

@@ -24,6 +24,11 @@ public:
 	/** The street the car is on, in Azerbaijani. Empty when no street with a name is near. */
 	const FString& GetStreet() const { return Street; }
 
+	/** Where the story wants him, metres east and north: a red cross on the map, on its rim when it is far. */
+	TOptional<FVector2D> Goal;
+	/** The way he drives after his father, metres east and north. Empty: none. */
+	TArray<FVector2D> Route;
+
 private:
 
 	bool ReadStreets();
@@ -51,4 +56,5 @@ private:
 	TSharedPtr<class SWidget> Plate;
 	TSharedPtr<class STextBlock> Words, Clock;
 	int32 Told = -1;
+	bool bBelow = false;
 };

@@ -14,6 +14,8 @@ const STEP: f64 = 2.0;
 /// How far the middle of a wall stands behind the paving, and how thick it is.
 const BACK: f64 = 0.35;
 const THICK: f64 = 0.3;
+/// So much nearer than this the open end of a wall does not come to a street.
+const OFF: f64 = 1.25;
 
 /// Where the houses are, and which of them are too high to have a yard with a wall.
 struct Low(HashMap<(i64, i64), Vec<(P, u32, bool)>>);
@@ -75,6 +77,28 @@ fn beam(m: &mut Mesh, g: &Ground, a: P, b: P, thick: f64, lo: f64, hi: f64, from
     let end = [[0.0, lo], [thick, lo], [thick, hi], [0.0, hi]];
     quad(m, [c(a, za, -1.0, lo), c(a, za, 1.0, lo), c(a, za, 1.0, hi), c(a, za, -1.0, hi)], end, size);
     quad(m, [c(b, zb, 1.0, lo), c(b, zb, -1.0, lo), c(b, zb, -1.0, hi), c(b, zb, 1.0, hi)], end, size);
+}
+
+/// The wall between two yards: plain, in pieces of 12 m, with nothing at its ends.
+pub fn fence(t: &mut Tiles, g: &Ground, a: P, b: P) {
+    const LOOK: [(usize, u32); 8] = [(0, 0xC9B48A), (0, 0xBDA67C), (0, 0xB3A284), (2, 0xCFC3AC), (2, 0xC7B79A), (2, 0xBFC2BA), (8, 0x55606A), (8, 0x7C7F7E)];
+    let (skin, colour) = LOOK[((chance(a, 841) * LOOK.len() as f64) as usize).min(LOOK.len() - 1)];
+    let (thick, high) = (if skin == 8 { 0.08 } else { 0.22 }, 1.5 + 0.7 * chance(a, 842));
+    let d = dist(a, b);
+    let u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d];
+    let n = (d / 12.0).ceil() as usize;
+    for i in 0..n {
+        let (p, q) = (mix(a, b, i as f64 / n as f64), mix(a, b, (i + 1) as f64 / n as f64));
+        let (zp, zq, s) = (g.at(p), g.at(q), dist(p, q));
+        let from = d * i as f64 / n as f64;
+        let c = |p: P, z: f64, k: f64, up: f64| [p[0] + u[1] * thick / 2.0 * k, p[1] - u[0] * thick / 2.0 * k, z + up];
+        let m = t.of(mix(p, q, 0.5), SKINS_AT + skin);
+        let uv = [[from, -0.5], [from + s, -0.5], [from + s, high], [from, high]];
+        quad(m, [c(p, zp, 1.0, -0.5), c(q, zq, 1.0, -0.5), c(q, zq, 1.0, high), c(p, zp, 1.0, high)], uv, SKINS[skin].1);
+        quad(m, [c(q, zq, -1.0, -0.5), c(p, zp, -1.0, -0.5), c(p, zp, -1.0, high), c(q, zq, -1.0, high)], uv, SKINS[skin].1);
+        quad(m, [c(p, zp, 1.0, high), c(q, zq, 1.0, high), c(q, zq, -1.0, high), c(p, zp, -1.0, high)], [[from, 0.0], [from + s, 0.0], [from + s, thick], [from, thick]], SKINS[skin].1);
+        m.paint(linear(colour));
+    }
 }
 
 /// One plot: its wall from `a` to `b`, the street on the right. On the street's side it gets a gate if there is room, and the gas pipe.
@@ -153,7 +177,8 @@ fn plot(t: &mut Tiles, pieces: &mut Vec<Piece>, g: &Ground, a: P, b: P, street: 
 }
 
 /// `rows`: where the tall stone walls go that hide low houses from a big road; without it those roads have none. `hard`: road or pavement. `house`: in a house. `soft`: a park, a path, water. `known`: the walls the map has. Gives metres of wall and how many gates.
-pub fn build(t: &mut Tiles, pieces: &mut Vec<Piece>, standing: &mut Taken, mut rows: Option<&mut Vec<(&'static str, Vec<P>)>>, known: &Taken, g: &Ground, m: &Map, heights: &[f64], net: &Net, wide: &[Vec<f64>], hard: &dyn Fn(P) -> bool, house: &dyn Fn(P) -> bool, soft: &dyn Fn(P) -> bool) -> (f64, usize) {
+/// `lane`: how far a spot is from the nearest lane. Gives the metres of wall, the gates, and how many walls end in the open and how many of those within a metre of a lane.
+pub fn build(t: &mut Tiles, pieces: &mut Vec<Piece>, standing: &mut Taken, mut rows: Option<&mut Vec<(&'static str, Vec<P>)>>, known: &Taken, g: &Ground, m: &Map, heights: &[f64], net: &Net, wide: &[Vec<f64>], hard: &dyn Fn(P) -> bool, house: &dyn Fn(P) -> bool, soft: &dyn Fn(P) -> bool, lane: &dyn Fn(P) -> f64) -> (f64, usize, [usize; 2]) {
     let low = Low::new(m, heights);
     let shut = |p: P| house(p) || soft(p);
     // How far on the next house stands, if the wall can go on up to it.
@@ -164,6 +189,7 @@ pub fn build(t: &mut Tiles, pieces: &mut Vec<Piece>, standing: &mut Taken, mut r
         None
     };
     let (mut long, mut gates, mut mine) = (0.0, 0, Taken::default());
+    let mut ends: Vec<P> = vec![];
     for ((r, l), w) in m.roads.iter().zip(&net.roads).zip(wide) {
         // The wall of one road is of one kind.
         let luck = r.name.bytes().fold(7u32, |n, b| n.wrapping_mul(31).wrapping_add(b as u32)) % 100;
@@ -214,23 +240,28 @@ pub fn build(t: &mut Tiles, pieces: &mut Vec<Piece>, standing: &mut Taken, mut r
                 // An end that leans on no house turns the corner and shuts the yard at its side, up to the next house or 11 m deep.
                 for (free, at, to) in [(first.is_none(), l[0], l[1]), (last.is_none(), l[n - 1], l[n - 2])] {
                     let d = dist(at, to);
-                    if !free || d < 0.5 { continue }
+                    if !free { continue }
+                    if d < 0.5 { ends.push(at); continue }
                     let start = at == l[0];
                     let u = [(to[0] - at[0]) / d, (to[1] - at[1]) / d];
                     // The yard lies on the left of the wall; seen from its far end that is the right.
                     let deep = if start { [-u[1], u[0]] } else { [u[1], -u[0]] };
                     let on = |x: f64| [at[0] + deep[0] * x, at[1] + deep[1] * x];
-                    let (mut far, mut shut_by_house) = (0.0, false);
+                    let (mut far, mut shut_by_house, mut open) = (0.0, false, false);
                     for k in 1..=44 {
                         let q = on(k as f64 * 0.25);
                         if house(q) { shut_by_house = true; far = k as f64 * 0.25; break }
                         // The wall is as wide as its cap: a way beside it stays free too.
                         let beside = |d: f64| [q[0] + u[0] * d, q[1] + u[1] * d];
-                        if hard(q) || hard(beside(0.5)) || hard(beside(-0.5)) || soft(q) || !g.holds(q, 2.0) || g.is_sea(q) || !known.free(q, 0.6) || (k > 5 && !mine.free(q, 0.8)) || !low.yards(q) { break }
+                        if hard(q) || hard(beside(0.5)) || hard(beside(-0.5)) { open = true; break }
+                        if soft(q) || !g.holds(q, 2.0) || g.is_sea(q) || !known.free(q, 0.6) || (k > 5 && !mine.free(q, 0.8)) || !low.yards(q) { break }
                         far = k as f64 * 0.25;
                     }
-                    if far < 2.5 || (!shut_by_house && far < 5.0) { continue }
+                    // It ran up to another street: there its end would stand like a post beside the lane. It stops well before.
+                    if open { far -= OFF }
+                    if far < 2.5 || (!shut_by_house && far < 5.0) { ends.push(at); continue }
                     let q = on(far);
+                    if !shut_by_house { ends.push(q) }
                     if start { plot(t, pieces, g, q, at, false) } else { plot(t, pieces, g, at, q, false) };
                     long += far;
                     let k = (far / 0.8).ceil();
@@ -261,7 +292,8 @@ pub fn build(t: &mut Tiles, pieces: &mut Vec<Piece>, standing: &mut Taken, mut r
             for p in new { mine.add(p, 0.1); standing.add(p, 0.2) }
         }
     }
-    (long, gates)
+    let near = ends.iter().filter(|p| lane(**p) < 1.0).count();
+    (long, gates, [ends.len(), near])
 }
 
 /// What people put into the yards of the big blocks: front gardens behind a low fence, benches by the doors, washing lines, garages in a row, swings, a table

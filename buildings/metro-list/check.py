@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """python3 check.py [folder]   ends with 0 when the lists hold together. Only the standard library."""
-import json, math, sys, os, collections
+import json, math, sys, os, collections, subprocess, tempfile
 D = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
 bad = []
 def no(*a): bad.append(" ".join(map(str, a)))
@@ -84,6 +84,14 @@ seen = [e["osm_node"] for s in T for e in s["entrances"]]
 for i, c in collections.Counter(seen).items():
     if c > 1: no("entrance", i, "belongs to", c, "stations")
 g = collections.Counter(s["passage_from"] for s in T)
+# underpass/places.json is laid on these numbers: it must be what places.py gives now (about 40 s)
+UP = os.path.join(D, "..", "underpass")
+if os.path.exists(f"{UP}/places.py"):
+    with tempfile.TemporaryDirectory() as t:
+        r = subprocess.run([sys.executable, f"{UP}/places.py", f"out={t}/places.json"], capture_output=True, text=True)
+        if r.returncode or not os.path.exists(f"{t}/places.json"): no("underpass/places.py", "stops:", (r.stderr.strip().splitlines() or ["no file"])[-1])
+        elif json.load(open(f"{t}/places.json")) != json.load(open(f"{UP}/places.json")): no("underpass/places.json", "is older than the list: python3 underpass/places.py, then check.py of underpass, and commit both")
+else: print("no underpass/ beside this folder: whether its places fit was not looked at")
 print(f"{len(T)} stations, {len(seen)} entrances, {ways} with a way to the platform; passages: " + ", ".join(f"{v} {k}" for k, v in sorted(g.items())))
 print(f"{len(U['underpasses'])} underpasses, {sum(u['metres'] for u in U['underpasses'])} m, {sum(u['mouths'] for u in U['underpasses'])} mouths")
 for b in bad[:60]: print("WRONG", b)

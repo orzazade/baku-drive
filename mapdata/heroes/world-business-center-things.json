@@ -1,0 +1,6 @@
+{
+"areas": [
+{"kind": "plaza", "name": "pavement along the street", "paving": "slab", "rgb": [158, 146, 134], "outline": [[40.3784312, 49.8399782], [40.3784579, 49.8400807], [40.3787358, 49.839957], [40.3787091, 49.8398545]]}],
+"trees": [
+],
+"model": "WorldBusinessCenter"}

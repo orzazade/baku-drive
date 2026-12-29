@@ -135,6 +135,26 @@ def lane_post():
     p = Piece('LanePost', 'Orange plastic post that parts lanes, 75 cm, bends when hit', limit=400, hit=None); p.lathe('StreetMetal', [(.12, -.02), (.12, .02), (.05, .045), (.04, .06), (.038, .30), (.038, .37), (.038, .48), (.038, .55), (.038, .71), (.03, .745), (0, .75)], 9, sharp=40, tints=['2a2a2a']*3 + ['e2571c']*1 + ['e2571c', 'f1f0ea', 'e2571c', 'f1f0ea', 'e2571c', 'e2571c', 'e2571c']); return p
 
 
+def bend_board(way):
+    """Sign 1.34 of the bends: one white arrow head on red, 1.2 x 0.6 m, in a white rim, on two posts. way 1 points to the right of the driver, -1 to the left."""
+    side = 'Right' if way > 0 else 'Left'; p = Piece('BendBoard' + side, f'Red board with one white arrow head for sharp bends, points to the {side.lower()}, 1.2 x 0.6 m on two posts; row of 1.3 m', 'row', 1.3, limit=400, hit=((0, 0, .8), (1.2, .12, 1.6))); W, z0, z1 = .60, .92, 1.52; m = (z0 + z1)/2
+    def plate(w, h, r, a, b, tint):
+        O = [(sx*(w - r) + r*cos(q), m + sz*(h - r) + r*sin(q)) for sx, sz, q0 in ((1, -1, -pi/2), (1, 1, 0), (-1, 1, pi/2), (-1, -1, pi)) for q in (q0, q0 + pi/4, q0 + pi/2)]; p.prism('StreetMetal', O, a, b, 'y', tint)
+    plate(W, .30, .035, -.050, -.034, 'e9e9e5'); plate(W - .022, .278, .022, -.053, -.049, 'bf1a1f')
+    h, t, d = .245, .27, .26; x = -(t + d)/2; O = [(x, m - h), (x + t, m - h), (x + t + d, m), (x + t, m + h), (x, m + h), (x + d, m)]; p.prism('StreetMetal', [(way*a, b) for a, b in O][::way], -.056, -.052, 'y', 'f1f1ed')
+    for q in (-.38, .38):
+        p.rod('StreetSteel', [(q, 0, -.08), (q, 0, z1 + .04)], .030, 8, 'c9cccd', caps=(False, True))
+        for z in (z0 + .10, z1 - .13): p.box('StreetSteel', (q - .05, -.036, z), (q + .05, .036, z + .035), 'b4b8ba')
+        p.box('StreetStone', (q - .13, -.13, -.10), (q + .13, .13, .02), '94918b', bevel=.01, skip='z')
+    return p
+
+
+def bend_right(): return bend_board(1)
+
+
+def bend_left(): return bend_board(-1)
+
+
 def bin_(p, x, y, t, tint):
     """A plastic container of 1.1 cubic metres on wheels, its lid slightly open or shut."""
     with p.at(z=t, at=(x, y, 0)):
@@ -159,4 +179,4 @@ def bin_place():
     p.box('StreetStone', (-.78, -1.02, .03), (-.50, -.87, .20), 'a9845a', skip='z'); p.box('StreetMetal', (.70, -1.12, .03), (.98, -.86, .34), '26282a', bevel=.06); return p
 
 
-PIECES = [ad_column, poster_case, poster_lantern, lane_arch, sign_arch, park_meter, park_sign, speed_camera, water_barrier, works_fence, works_sign, lane_post, bin_place]
+PIECES = [ad_column, poster_case, poster_lantern, lane_arch, sign_arch, park_meter, park_sign, speed_camera, water_barrier, works_fence, works_sign, lane_post, bin_place, bend_right, bend_left]

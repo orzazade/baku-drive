@@ -520,6 +520,18 @@ void UBakuBreak::Move(float Delta)
 	const bool bFast = Goes.Size2D() > 350.0;
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	const FVector Eye = Player && Player->PlayerCameraManager ? Player->PlayerCameraManager->GetCameraLocation() : Car + FVector(0.0, 0.0, 1.0e5);
+	// A trunk that flies at the camera would fill the picture: right before it a piece is not drawn. Nor is a crown that hangs or lies between the camera and the car.
+	const FVector Sees = Car + FVector(0.0, 0.0, 70.0);
+	const auto Clear = [this, &Eye, &Sees, Delta](FPiece& P, int32 i)
+	{
+		const FVector Mine = P.Turned.UnrotateVector(Eye - P.At), From = Mine.GetAbs() - P.Reach;
+		const bool bAtEye = !P.bRests && FVector(FMath::Max(From.X, 0.0), FMath::Max(From.Y, 0.0), FMath::Max(From.Z, 0.0)).SizeSquared() <= FMath::Square(180.0);
+		const FVector Ends = P.Turned.UnrotateVector(FMath::Lerp(Eye, Sees, 0.85) - P.At);
+		const bool bBetween = P.Reach.GetMin() > 45.0 && FMath::LineBoxIntersection(FBox(-P.Reach * 0.85, P.Reach * 0.85), Mine, Ends, Ends - Mine);
+		// Shut a moment longer than needed, or it would flicker.
+		P.Shut = bAtEye || bBetween ? 0.3f : P.Shut - Delta;
+		if (Drawn[i]->GetVisibleFlag() != (P.Shut <= 0.0f)) { Drawn[i]->SetVisibility(P.Shut <= 0.0f); }
+	};
 	for (int32 i = Pieces.Num() - 1; i >= 0; i--)
 	{
 		FPiece& P = Pieces[i];
@@ -527,6 +539,7 @@ void UBakuBreak::Move(float Delta)
 		if (P.bRests)
 		{
 			if (P.bStays) { continue; }
+			Clear(P, i);
 			// Gone when it is old and far away. The car kicks what still lies there.
 			const double Far = FVector::Dist2D(P.At, Car);
 			if (P.Age > 25.0f && Far > 5000.0) { Drop(i); continue; }
@@ -573,10 +586,7 @@ void UBakuBreak::Move(float Delta)
 			if (P.Age > 6.0f && P.Moves.SizeSquared() < 2500.0) { P.bRests = true; }
 		}
 		Drawn[i]->SetWorldLocationAndRotationNoPhysics(P.At - P.Turned.RotateVector(P.Mid), P.Turned.Rotator());
-		// A trunk that flies at the camera would fill the picture: right before it a piece is not drawn.
-		const FVector From = P.Turned.UnrotateVector(Eye - P.At).GetAbs() - P.Reach;
-		const bool bClear = P.bRests || FVector(FMath::Max(From.X, 0.0), FMath::Max(From.Y, 0.0), FMath::Max(From.Z, 0.0)).SizeSquared() > FMath::Square(180.0);
-		if (Drawn[i]->GetVisibleFlag() != bClear) { Drawn[i]->SetVisibility(bClear); }
+		Clear(P, i);
 	}
 }
 

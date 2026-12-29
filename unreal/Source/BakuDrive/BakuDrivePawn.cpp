@@ -1,6 +1,8 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "BakuDrivePawn.h"
+#include "BakuBike.h"
+#include "BakuBikeTester.h"
 #include "BakuArcade.h"
 #include "BakuEpicDrive.h"
 #include "BakuAir.h"
@@ -9,7 +11,12 @@
 #include "EngineUtils.h"
 #include "BakuRobotDriver.h"
 #include "BakuSeat.h"
+#include "BakuRuns.h"
+#include "BakuRunsTester.h"
+#include "BakuStory.h"
+#include "BakuStoryTester.h"
 #include "BakuRamTester.h"
+#include "BakuGhostTester.h"
 #include "BakuHandlingTester.h"
 #include "BakuCrash.h"
 #include "BakuFilm.h"
@@ -17,17 +24,20 @@
 #include "BakuCarSound.h"
 #include "BakuBits.h"
 #include "BakuBreak.h"
+#include "BakuAgainTester.h"
 #include "BakuBreakTester.h"
 #include "BakuDiary.h"
 #include "BakuDriving.h"
 #include "BakuTraffic.h"
 #include "BakuTrafficSound.h"
 #include "BakuTrafficTester.h"
+#include "BakuVaultTester.h"
 #include "BakuKeepTester.h"
 #include "BakuParkTester.h"
 #include "BakuTyres.h"
 #include "BakuChase.h"
 #include "BakuMap.h"
+#include "BakuMetro.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -196,13 +206,20 @@ void ABakuDrivePawn::BeginPlay()
 	Body->RegisterComponent();
 	People = NewObject<UBakuPeople>(this, TEXT("People"));
 	People->RegisterComponent();
+	if (UBakuRuns::Wanted()) { Runs = NewObject<UBakuRuns>(this, TEXT("Runs")); Runs->RegisterComponent(); }
+	if (FParse::Param(FCommandLine::Get(), TEXT("BakuRunsTest"))) { NewObject<UBakuRunsTester>(this, TEXT("RunsTester"))->RegisterComponent(); }
+	if (UBakuStory::Wanted()) { Story = NewObject<UBakuStory>(this, TEXT("Story")); Story->RegisterComponent(); }
+	if (FParse::Param(FCommandLine::Get(), TEXT("BakuStoryTest"))) { NewObject<UBakuStoryTester>(this, TEXT("StoryTester"))->RegisterComponent(); }
 	// It keeps its brakes on when nobody sits in it.
 	ChaosVehicleMovement->SetRequiresControllerForInputs(false);
 	if (FParse::Param(FCommandLine::Get(), TEXT("BakuPeopleTest"))) { NewObject<UBakuPeopleTester>(this, TEXT("PeopleTester"))->RegisterComponent(); }
+	if (FParse::Param(FCommandLine::Get(), TEXT("BakuVaultTest"))) { NewObject<UBakuVaultTester>(this, TEXT("VaultTester"))->RegisterComponent(); }
 	if (FParse::Param(FCommandLine::Get(), TEXT("BakuWalkTest"))) { NewObject<UBakuWalkTester>(this, TEXT("WalkTester"))->RegisterComponent(); }
 	if (FParse::Param(FCommandLine::Get(), TEXT("BakuKeepTest"))) { NewObject<UBakuKeepTester>(this, TEXT("KeepTester"))->RegisterComponent(); }
 	if (FParse::Param(FCommandLine::Get(), TEXT("BakuParkTest"))) { NewObject<UBakuParkTester>(this, TEXT("ParkTester"))->RegisterComponent(); }
 	if (FParse::Param(FCommandLine::Get(), TEXT("BakuTrafficTest"))) { NewObject<UBakuTrafficTester>(this, TEXT("TrafficTester"))->RegisterComponent(); }
+	if (FParse::Param(FCommandLine::Get(), TEXT("BakuAgainTest"))) { NewObject<UBakuAgainTester>(this, TEXT("AgainTester"))->RegisterComponent(); }
+	if (FString Ghost; FParse::Value(FCommandLine::Get(), TEXT("BakuGhost="), Ghost)) { NewObject<UBakuGhostTester>(this, TEXT("GhostTester"))->RegisterComponent(); }
 
 	// for testers who are programs: they play by single moves
 	if (UBakuSeat::Taken()) { NewObject<UBakuSeat>(this, TEXT("Seat"))->RegisterComponent(); }
@@ -250,6 +267,26 @@ void ABakuDrivePawn::BeginPlay()
 	{
 		if (It->ActorHasTag(TEXT("Sea"))) { SeaLevel = It->GetActorLocation().Z; }
 	}
+	// The motorcycle stands beside the car. Robots that test the car, and films, have none.
+	const bool bBikeTest = FParse::Param(FCommandLine::Get(), TEXT("BakuBikeTest"));
+	if (!FApp::IsUnattended() || UBakuSeat::Taken() || bBikeTest || FParse::Param(FCommandLine::Get(), TEXT("BakuBike")))
+	{
+		FActorSpawnParameters How;
+		How.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		const FTransform Mine(FRotator(0.0, GetActorRotation().Yaw, 0.0), GetActorLocation());
+		FVector Spot;
+		for (const FVector& Try : { FVector(-40, 460, 0), FVector(-40, 540, 0), FVector(-200, 460, 0), FVector(120, 460, 0), FVector(-40, 390, 0), FVector(-40, -460, 0), FVector(-40, -560, 0), FVector(-40, -390, 0) })
+		{
+			// Some metres to the side, so the way is free before and behind the car; the whole bike needs room there, not only a man.
+			FCollisionQueryParams Rule(NAME_None, false, this);
+			if (!RoomBeside(Mine, Try, Spot) || GetWorld()->OverlapBlockingTestByChannel(Spot + FVector(0, 0, 5), Mine.GetRotation(), ECC_Vehicle, FCollisionShape::MakeBox(FVector(110, 45, 45)), Rule)) { continue; }
+			Bike = GetWorld()->SpawnActor<ABakuBike>(ABakuBike::StaticClass(), Spot - FVector(0.0, 0.0, 96.0), Mine.Rotator(), How);
+			break;
+		}
+		if (Bike.IsValid()) { Bike->Car = this; UE_LOG(LogBakuDrive, Log, TEXT("Bike: stands at x %.0f y %.0f"), Spot.X / 100.0, -Spot.Y / 100.0); }
+		else { UE_LOG(LogBakuDrive, Warning, TEXT("Bike: no room beside the car")); }
+	}
+	if (bBikeTest) { NewObject<UBakuBikeTester>(this, TEXT("BikeTester"))->RegisterComponent(); }
 	GetWorld()->GetTimerManager().SetTimer(SeaCheckTimer, this, &ABakuDrivePawn::SeaCheck, 0.5f, true);
 }
 
@@ -270,6 +307,21 @@ void ABakuDrivePawn::Tick(float Delta)
 	bool bMovingOnGround = ChaosVehicleMovement->IsMovingOnGround();
 	GetMesh()->SetAngularDamping(bMovingOnGround ? 0.0f : 3.0f);
 
+	// A mark four times a second while it drives: on its wheels, forward, no crash just now. (Unreal's own IsMovingOnGround is never true with Epic's driving.)
+	bool bTouches = false;
+	if (const UChaosWheeledVehicleMovementComponent* Drive = Cast<UChaosWheeledVehicleMovementComponent>(ChaosVehicleMovement.Get())) { for (int32 i = 0; i < Drive->GetNumWheels(); i++) { bTouches |= Drive->GetWheelState(i).bInContact; } }
+	const double Now = GetWorld()->GetTimeSeconds();
+	const FRotator Looks = GetMesh()->GetComponentRotation();
+	const float Pace = FVector::DotProduct(GetVelocity(), GetActorForwardVector());
+	// It was put somewhere else: no car goes 30 m and more between two pictures. A long slide after a crash keeps the marks.
+	if (FVector::Dist(WasAt, GetActorLocation()) > 3000.0 + GetVelocity().Size() * Delta * 2.0) { Trail.Reset(); }
+	WasAt = GetActorLocation();
+	if (!Walker.IsValid() && Pace > 300.0f && FMath::Abs(Looks.Roll) < 25.0f && FMath::Abs(Looks.Pitch) < 25.0f && Crash->SinceBang() > 1.0f && (!Trail.Num() || Now - Trail.Last().When > 0.25)
+		&& bTouches)
+	{
+		if (Trail.Num() >= 80) { Trail.RemoveAt(0, 20); }
+		Trail.Add({ Now, GetActorLocation(), FRotator(Looks.Pitch, Looks.Yaw, 0.0), Pace });
+	}
 }
 
 void ABakuDrivePawn::Steering(const FInputActionValue& Value)
@@ -412,8 +464,43 @@ void ABakuDrivePawn::DoToggleCamera()
 
 void ABakuDrivePawn::Renew()
 {
-	DoResetVehicle();
+	if (!(Runs && Runs->Again()) && !Rewind()) { DoResetVehicle(); }
 	Body->Repair();
+}
+
+bool ABakuDrivePawn::PutBack(const FTransform& Place)
+{
+	if (!IsDriven()) { return false; }
+	if (Traffic) { Traffic->Clear(Place.GetLocation(), 3500.0); }
+	SetActorTransform(Place, false, nullptr, ETeleportType::TeleportPhysics);
+	GetMesh()->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector); GetMesh()->SetPhysicsLinearVelocity(FVector::ZeroVector);
+	Trail.Reset();
+	Chase->Jump();
+	return true;
+}
+
+// R means "again": the same street and the same direction, some three seconds before now or before the crash, a little slower. Pressed again soon it goes further back.
+// The nearest street (DoResetVehicle) turned the car round or took another street, twice in forty seconds of driving (28 Dec 2026).
+bool ABakuDrivePawn::Rewind()
+{
+	const double Now = GetWorld()->GetTimeSeconds();
+	// The seconds count from the last moment it drove well: whoever has stood there for a while wants the same.
+	double Until = FMath::Min(Crash->SinceBang() < 10.0f ? Now - Crash->SinceBang() : Now, Trail.Num() ? Trail.Last().When : Now) - 2.5;
+	if (Now - LastRewind < 5.0) { Until = FMath::Min(Until, LastBack - 2.5); }
+	int32 Which = Trail.Num() - 1;
+	while (Which > 0 && Trail[Which].When > Until) { Which--; }
+	if (Which < 0 || FVector::Dist(Trail[Which].At, GetActorLocation()) > 40000.0) { return false; }
+	const FMark Back = Trail[Which];
+	Trail.SetNum(Which + 1);
+	LastRewind = Now; LastBack = Back.When;
+	if (Traffic) { Traffic->Clear(Back.At, 3500.0); }
+	SetActorTransform(FTransform(Back.Looks, Back.At + FVector(0.0, 0.0, 15.0)), false, nullptr, ETeleportType::TeleportPhysics);
+	WasAt = GetActorLocation();
+	GetMesh()->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
+	GetMesh()->SetPhysicsLinearVelocity(Back.Looks.Vector() * FMath::Min(Back.Pace * 0.7f, 2200.0f));
+	Chase->Jump();
+	UE_LOG(LogBakuDrive, Log, TEXT("Again: %.1f s back to x %.0f y %.0f, looks %.0f, %.0f km/h"), Now - Back.When, Back.At.X / 100.0, -Back.At.Y / 100.0, Back.Looks.Yaw, FMath::Min(Back.Pace * 0.7f, 2200.0f) * 0.036f);
+	return true;
 }
 
 void ABakuDrivePawn::DoResetVehicle()
@@ -449,7 +536,16 @@ void ABakuDrivePawn::DoResetVehicle()
 	Chase->Jump();
 }
 
-const AActor* ABakuDrivePawn::Here() const { return Walker.IsValid() ? static_cast<const AActor*>(Walker.Get()) : this; }
+const AActor* ABakuDrivePawn::Here() const { return Walker.IsValid() ? static_cast<const AActor*>(Walker.Get()) : Rides() ? static_cast<const AActor*>(Bike.Get()) : this; }
+double ABakuDrivePawn::ToBike(const FVector& At) const
+{
+	if (!Bike.IsValid()) { return 1.0e9; }
+	const FVector In = Bike->Stands().InverseTransformPositionNoScale(At);
+	return FMath::Abs(In.Z) > 260.0 ? 1.0e9 : FVector2D(FMath::Max(FMath::Abs(In.X) - 100.0, 0.0), FMath::Max(FMath::Abs(In.Y) - 30.0, 0.0)).Size();
+}
+bool ABakuDrivePawn::Rides() const { return !Walker.IsValid() && Bike.IsValid() && Bike->HasPlayer(); }
+FVector ABakuDrivePawn::PlayerMoves() const { return Rides() ? Bike->GetVelocity() : GetVelocity(); }
+FTransform ABakuDrivePawn::PlayerStands() const { return Rides() ? Bike->Stands() : FTransform(GetActorQuat(), GetActorLocation()); }
 
 void ABakuDrivePawn::OtherDriving() { BakuEpicDrive::Next(this); }
 
@@ -485,25 +581,59 @@ bool ABakuDrivePawn::GetOut()
 	}
 	if (Place.IsZero()) { Help->Tell(TEXT("No room to open a door")); return false; }
 
-	const FRotator Sees(0.0, Hand->PlayerCameraManager ? Hand->PlayerCameraManager->GetCameraRotation().Yaw : GetActorRotation().Yaw, 0.0);
-	FActorSpawnParameters How;
-	How.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	ABakuWalker* Who = GetWorld()->SpawnActor<ABakuWalker>(ABakuWalker::Best(), Place, FRotator(0.0, GetActorRotation().Yaw - 90.0, 0.0), How);
-	if (!Who) { return false; }
-	Who->Car = this;
-	Walker = Who;
+	const float Sees = Hand->PlayerCameraManager ? Hand->PlayerCameraManager->GetCameraRotation().Yaw : GetActorRotation().Yaw;
 	Driving->LetGo();
 	Chase->LookBack(false);
 	BrakeLights(false);
-	Hand->bAutoManageActiveCameraTarget = false;
-	Hand->Possess(Who);
-	Hand->SetControlRotation(FRotator(-8.0, Sees.Yaw, 0.0));
-	Hand->SetViewTarget(this);	// Epic's walker takes the view at once; it shall glide from where it was to him
-	Hand->SetViewTargetWithBlend(Who, 0.55f, VTBlend_EaseInOut, 2.0f, true);
+	const ABakuWalker* Who = PutOut(Hand, Place, GetActorRotation().Yaw - 90.0, Sees);
+	if (!Who) { return false; }
 	BakuSounds::Play(this, TEXT("door"), 0.55f);
 	Help->Tell(Who->Keys());
 	UE_LOG(LogBakuDrive, Log, TEXT("On foot: got out of %s at x %.0f y %.0f"), *Traffic->NameOf(Body->Worn()), Place.X / 100.0, -Place.Y / 100.0);
 	return true;
+}
+
+/** The player on his own feet: he stands there, and the view glides from where it was to him. */
+ABakuWalker* ABakuDrivePawn::PutOut(APlayerController* Hand, const FVector& Place, float Yaw, float Sees)
+{
+	AActor* From = Hand->GetPawn();
+	FActorSpawnParameters How;
+	How.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	ABakuWalker* Who = GetWorld()->SpawnActor<ABakuWalker>(ABakuWalker::Best(), Place, FRotator(0.0, Yaw, 0.0), How);
+	if (!Who) { return nullptr; }
+	Who->Car = this;
+	Walker = Who;
+	Hand->bAutoManageActiveCameraTarget = false;
+	Hand->Possess(Who);
+	Hand->SetControlRotation(FRotator(-8.0, Sees, 0.0));
+	Hand->SetViewTarget(From);	// Epic's walker takes the view at once; it shall glide from where it was to him
+	Hand->SetViewTargetWithBlend(Who, 0.55f, VTBlend_EaseInOut, 2.0f, true);
+	return Who;
+}
+
+void ABakuDrivePawn::OffTheBike(const FVector& Place, float Yaw)
+{
+	APlayerController* Hand = Bike.IsValid() ? Cast<APlayerController>(Bike->GetController()) : nullptr;
+	if (!Hand || Walker.IsValid()) { return; }
+	const ABakuWalker* Who = PutOut(Hand, Place, Yaw, Hand->PlayerCameraManager ? Hand->PlayerCameraManager->GetCameraRotation().Yaw : Yaw);
+	if (Who) { Help->Tell(Who->Keys()); }
+	UE_LOG(LogBakuDrive, Log, TEXT("On foot: off the motorcycle at x %.0f y %.0f"), Place.X / 100.0, -Place.Y / 100.0);
+}
+
+void ABakuDrivePawn::OntoTheBike()
+{
+	ABakuWalker* Who = Walker.Get();
+	APlayerController* Hand = Who ? Cast<APlayerController>(Who->GetController()) : Cast<APlayerController>(GetController());
+	if (!Hand || !Bike.IsValid()) { return; }
+	if (!Who) { Driving->LetGo(); }
+	Walker.Reset();
+	Hand->bAutoManageActiveCameraTarget = false;
+	Bike->Mount();
+	Hand->Possess(Bike.Get());
+	Hand->SetViewTargetWithBlend(Bike.Get(), 0.5f, VTBlend_EaseInOut, 2.0f, true);
+	if (Who) { Who->Destroy(); }
+	Help->Tell(TEXT("W  gas      S  brake, push back      A  D  lean      Space  nose up      Tab  view      Mouse  look      R  back to the road      F  get off"));
+	UE_LOG(LogBakuDrive, Log, TEXT("On the motorcycle at x %.0f y %.0f"), Bike->Stands().GetLocation().X / 100.0, -Bike->Stands().GetLocation().Y / 100.0);
 }
 
 void ABakuDrivePawn::Enter(const void* Which)
@@ -520,6 +650,7 @@ void ABakuDrivePawn::Enter(const void* Which)
 		const UBakuTraffic::FLook Look = Traffic->Take(*Found);
 		Body->Wear(Look);
 		Body->StandAt(Found->Stands);
+		Trail.Reset();			// those marks are the way of the other car: R would throw this one onto it
 		Traffic->Leave(Was, Stood);
 		// Who sat in it stands at his door now, and has something to say.
 		for (const double Side : { -1.0, 1.0 })
@@ -559,7 +690,8 @@ void ABakuDrivePawn::FlippedCheck()
 		if (bPreviousFlipCheck)
 		{
 			// reset the vehicle to upright
-			DoResetVehicle();
+			// Nobody inside: it is only put on its wheels, it does not drive off.
+			if (!IsDriven() || !Rewind()) { DoResetVehicle(); }
 		}
 		
 		// set the flipped check flag so the next check resets the car
@@ -574,7 +706,9 @@ void ABakuDrivePawn::FlippedCheck()
 
 bool ABakuDrivePawn::IsIndoors(const FVector& At) const
 {
+	if (UBakuMetro::Holds(this, At)) { return true; }
 	FCollisionQueryParams Rule(NAME_None, false, this);
+	if (Bike.IsValid()) { Rule.AddIgnoredActor(Bike.Get()); }
 	if (Walker.IsValid()) { Rule.AddIgnoredActor(Walker.Get()); }
 	return GetWorld()->LineTraceTestByChannel(At, At - FVector(0, 0, 350), ECC_WorldStatic, Rule) && GetWorld()->LineTraceTestByChannel(At, At + FVector(0, 0, 3000), ECC_WorldStatic, Rule);
 }

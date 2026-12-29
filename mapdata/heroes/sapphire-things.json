@@ -1,0 +1,6 @@
+{
+"areas": [
+{"kind": "plaza", "name": "pavement on the south side and before the front", "paving": "slab", "rgb": [158, 152, 142], "outline": [[40.3750732, 49.8401041], [40.3752757, 49.8409577], [40.375497, 49.8408705], [40.3754874, 49.840829], [40.3752983, 49.8409042], [40.3751029, 49.8400922]]}],
+"trees": [
+],
+"model": "Sapphire"}

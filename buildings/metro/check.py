@@ -1,6 +1,6 @@
 """Is Metro.glb good enough for the game, and does the station close?
-nice blender -b --factory-startup --python-exit-code 1 -P metro/check.py -- <dir>/Metro.glb [station=metro/station.json] [eyes=0] [spoil=hole|twin|many|cut|light|door|name]     ends with 1 if anything is wrong
-spoil= breaks one thing in memory first, to show that the check sees it. eyes=0 leaves out the looks from many places (most of the time), for trying the other tests; a run that counts has them.
+nice blender -b --factory-startup --python-exit-code 1 -P metro/check.py -- <dir>/Metro.glb [station=metro/station.json] [eyes=0] [spoil=hole|twin|many|cut|light|door|name|end|spot]     ends with 1 if anything is wrong
+spoil= breaks one thing in memory first, to show that the check sees it. at_once=4: how many processes share the looks. eyes=0 leaves out the looks from many places (most of the time), for trying the other tests; a run that counts has them.
 
 Limits   triangles of each piece, 900,000 for the station, 10 materials, 60 MB, pictures 2048, no extensions.
 Table    pieces.json tells the truth about the file; every lamp lies at its piece, has light and a colour.
@@ -8,15 +8,16 @@ Faces    look the way their corners look, have a size, none lies in the plane of
 Joints   where two pieces meet, both cuts have the same corners.
 Eyes     from many places in the station rays go out in all directions: each must meet a face that looks at the eye. A hole or a face seen from behind is a fault.
 Doors    every opening in station.json is really open.
+Riding   riding_check.py: ends of the tracks, where trains stop, spots where people wait and sit; the pieces that bend.
 
 The check.py of another station calls main(conf) with its own numbers: `home` its folder, `bay` the piece that spoil= breaks, `joints`, `eyes` (from station.json to a list of places), `open` (boxes (low, high) through which one looks out of
 the built part: doors and shafts), `flat` (beginnings of names that need nothing to bump into), `screens` (pieces that give light without a lamp), `known` (shared pieces that may be seen from behind, and why), `more` (what is special there: gets files, pieces, table, station and materials, gives back a list of (where, what is wrong)) and `spoils` ({name: function(pieces, table, station, materials)}, more ways for spoil=). It takes <Metro.glb>,<its own>.glb; the shared pieces are then only looked at as parts of the station."""
 import sys, os, json, struct, math, time
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', 'kit')]
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', 'kit'), HERE]
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-import check as kit, glb
+import check as kit, glb, riding_check
 
 # (piece, end, piece, end, how much the second one lies higher, which part of the cut): their cuts must fit
 JOINTS = [('NizamiBay', 1, 'NizamiBay', 0), ('NizamiEndEscalators', 1, 'NizamiBay', 0), ('NizamiBay', 1, 'NizamiEndPoet', 0), ('NizamiSide', 1, 'NizamiSide', 0), ('Track', 1, 'Track', 0), ('Tunnel', 1, 'Tunnel', 0), ('PlatformEdge', 1, 'PlatformEdge', 0), ('TrackWall', 1, 'TrackWall', 0), ('TrackWallStone', 1, 'TrackWallStone', 0),
@@ -74,6 +75,27 @@ def through(eye, d, boxes, far):
     return False
 
 
+def shared_out(f, work, n):
+    """f over the work in n processes at once, each with an even share; the results in order. A share whose process fails stops the check."""
+    import pickle
+    # the system kills the copy of a process that has done sums before (28 Dec 2026): there the same work goes one after the other.
+    if sys.platform == 'darwin': yield f(work); return
+    jobs = []
+    for part in [q for q in (work[len(work)*i//n:len(work)*(i + 1)//n] for i in range(n)) if q]:
+        r, w = os.pipe(); pid = os.fork()
+        if not pid:
+            os.close(r); code = 1
+            try:
+                with os.fdopen(w, 'wb') as g: pickle.dump(f(part), g)
+                code = 0
+            finally: os._exit(code)
+        os.close(w); jobs.append((pid, r))
+    for pid, r in jobs:
+        with os.fdopen(r, 'rb') as g: b = g.read()
+        if os.waitpid(pid, 0)[1] or not b: print('WRONG  a part of the looks failed'); sys.stdout.flush(); os._exit(1)
+        yield pickle.loads(b)
+
+
 def main(conf=None):
     c0 = dict(home=HERE, bay='NizamiBay', joints=JOINTS, eyes=eyes, open=[], flat=('NizamiPanel', 'NizamiPoet', 'Ad'), screens=(), more=None, spoils={}); c0.update(conf or {}); home = c0['home']
     a, o = glb.options(sys.argv); t0 = time.time(); files = a[0].split(','); parts = [read(f) for f in files]; M, mats, pictures, doc, size = parts[-1]; own = set(M); table = json.load(open(o.get('table', os.path.join(home, 'pieces.json')))); st = json.load(open(o.get('station', os.path.join(home, 'station.json'))))
@@ -88,9 +110,11 @@ def main(conf=None):
         if how == 'many': q[2], q[3] = np.concatenate([F, F]), np.r_[m, m]
         if how == 'cut': e = np.isclose(P[:, 0], T[c0['bay']].get('length', P[:, 0].max()) if conf else P[:, 0].max()) & (P[:, 2] > 3); q[0] = P.copy(); q[0][e, 2] += .02
         if how == 'light': T[c0['bay']]['lights'][0]['at'][2] += 9
-        if how == 'door': st['doors'][0]['y'] += 3.
+        if how == 'door': d = st['doors'][0]; w = math.radians(d['turn']); d['x'] += 3*abs(round(math.sin(w))); d['y'] += 3*abs(round(math.cos(w)))          # sideways, into the wall beside it
+        if how == 'end': st['tracks'][0]['ends'][0]['x'] += .5
+        if how == 'spot': w = st['waiting'][3]['at']; w[1] = st['tracks'][0]['platform']['edge'] - math.copysign(.3, st['tracks'][0]['platform']['edge'])
         if how in c0['spoils']: c0['spoils'][how](M, T, st, mats)
-        elif how not in ('hole', 'twin', 'many', 'cut', 'light', 'door', 'name'): sys.exit(f'spoil={how} is not known')
+        elif how not in ('hole', 'twin', 'many', 'cut', 'light', 'door', 'name', 'end', 'spot'): sys.exit(f'spoil={how} is not known')
         if how == 'name': st['pieces'][5]['name'] = 'NizamiBuy' if conf is None else 'NoSuchPiece'
     # ---- limits and table
     for k in set(T) ^ set(M): say(k, 'only in ' + ('the table' if k in T else 'the file'))
@@ -117,8 +141,11 @@ def main(conf=None):
             if (q < lo - .25).any() or (q > hi + .25).any(): say(k, f"a lamp lies outside its piece at {l['at']}")
             if not (0 < l['lumen'] < 20000 and 2200 <= l['warm'] <= 7500 and len(l['size']) == 2): say(k, f'odd lamp {l}')
         if t['lights'] and 'Lamp' not in t['materials'] and k != 'InfoScreen' and k not in c0['screens']: say(k, 'light without a lamp')
-        tw = twins(P, F, g, np.maximum(L, 1e-12), 700, r)
+        tw = twins(P, F, g, np.maximum(L, 1e-12), 700, np.random.default_rng(sum(map(ord, k))))          # its own dice: a new piece must not change the result of another
         if len(tw) > 1: say(k, f'{len(tw)} of 700 spots have two faces in one plane, one at {np.round(tw[0][0], 3).tolist()} ({mats[m[tw[0][1]]]})')
+    if conf is None:
+        for k, t in riding_check.bends(M): say(k, t)
+    for k, t in riding_check.station(M, st, mats): say(k, t)
     # ---- joints
     for A, ea, B, eb in c0['joints']:
         if A not in M or B not in M: say(A, f'joint with {B}: a piece is missing'); continue
@@ -143,18 +170,28 @@ def main(conf=None):
     out = lambda p: conf is None and p[0] < street['x'] + .3 and p[2] > street['z'] - .5         # through the glass or the open door
     glass = [i for i, m in enumerate(mats) if m == 'Glass']
     if o.get('eyes') == '0': print('without the looks: this run does not count')
-    for eye in c0['eyes'](st) if o.get('eyes') != '0' else ():
-        eye = np.array(eye, float); V, F, W, k = [], [], [], 0; near = [e for lo, hi, e in box if (lo < eye + REACH + 26).all() and (hi > eye - REACH - 26).all()]
-        for j, e in enumerate(near): P, N, f, m = M[e['name']]; keep = ~np.isin(m, glass); V.append(turned(P, e)); F.append(f[keep] + k); W.append(np.full(keep.sum(), j)); k += len(P)
-        tree = BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(F).tolist()); W = np.concatenate(W); s = Vector(eye)
-        for d in rays:
-            p, nn, i_, far = tree.ray_cast(s, Vector(d)); shots += 1
-            if p is None:
-                if gaps and through(eye, d, gaps, 1e9): continue
-                if abs(d[0]) > .88 or (conf and abs(d[0]) > .8 and abs(d[2]) > .4): continue           # along the station, farther than we look: the next eye sees it
-                if conf is None and d[0] < -1e-6 and eye[2] > street['z'] and (street['x'] - eye[0])/d[0] < REACH: continue           # out to the street
-                faults.setdefault('hole', []).append((np.round(eye, 1).tolist(), np.round(d, 2).tolist()))
-            elif nn.dot(Vector(d)) > 1e-4 and far < REACH and not out(p) and not (gaps and through(eye, d, gaps, far)): faults.setdefault('from behind: ' + near[W[i_]]['name'], []).append((np.round(eye, 1).tolist(), np.round(p, 2).tolist()))
+    def looks(places):
+        """What the rays from these places meet that is wrong: {kind: [(eye, where)]}."""
+        faults = {}; shots = 0
+        for eye in places:
+            eye = np.array(eye, float); V, F, W, k = [], [], [], 0; near = [e for lo, hi, e in box if (lo < eye + REACH + 26).all() and (hi > eye - REACH - 26).all()]
+            for j, e in enumerate(near): P, N, f, m = M[e['name']]; keep = ~np.isin(m, glass); V.append(turned(P, e)); F.append(f[keep] + k); W.append(np.full(keep.sum(), j)); k += len(P)
+            tree = BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(F).tolist()); W = np.concatenate(W); s = Vector(eye)
+            for d in rays:
+                p, nn, i_, far = tree.ray_cast(s, Vector(d)); shots += 1
+                if p is None or nn.dot(Vector(d)) > 1e-4:          # rounding leaves cracks of a thousandth of a millimetre between faces: a fault must be there 0.01 mm to the side (per metre) too
+                    beside = [tree.ray_cast(s, (Vector(d) + Vector(o)).normalized()) for o in ((1e-5, 7e-6, 0), (-7e-6, 1e-5, 4e-6), (-1e-5, -5e-6, 7e-6), (6e-6, -1e-5, -7e-6))]; good = [h for h in beside if h[0] is not None and h[1].dot(Vector(d)) <= 1e-4]
+                    if len(good) > 2: p, nn, i_, far = good[0]
+                if p is None:
+                    if gaps and through(eye, d, gaps, 1e9): continue
+                    if abs(d[0]) > .88 or (conf and abs(d[0]) > .8 and abs(d[2]) > .4): continue           # along the station, farther than we look: the next eye sees it
+                    if conf is None and d[0] < -1e-6 and eye[2] > street['z'] and (street['x'] - eye[0])/d[0] < REACH: continue           # out to the street
+                    faults.setdefault('hole', []).append((np.round(eye, 1).tolist(), np.round(d, 2).tolist()))
+                elif nn.dot(Vector(d)) > 1e-4 and far < REACH and not out(p) and not (gaps and through(eye, d, gaps, far)): faults.setdefault('from behind: ' + near[W[i_]]['name'], []).append((np.round(eye, 1).tolist(), np.round(p, 2).tolist()))
+        return faults, shots
+    for f_, n_ in shared_out(looks, list(c0['eyes'](st)) if o.get('eyes') != '0' else [], int(o.get('at_once', 4))):
+        shots += n_
+        for k, L in f_.items(): faults.setdefault(k, []).extend(L)
     for k, L in faults.items():
         if k.startswith('from behind: ') and k[13:] in c0.get('known', {}): print(f'known  {len(L)} looks see {k[13:]} from behind: {c0["known"][k[13:]]}'); continue
         if len(L) > 1: say('station', f'{len(L)} looks meet a {k}, e.g. eye {L[0][0]} towards {L[0][1]}' if k == 'hole' else f'{len(L)} looks see a face {k}, e.g. eye {L[0][0]} at {L[0][1]}')
@@ -170,9 +207,10 @@ def main(conf=None):
                 hit += tree.ray_cast(Vector(c - u*.35 + v*y + [0, 0, h]), Vector(u), .7)[0] is not None
         if conf and all((lambda p: p is None or abs(p[2] - c[2]) > .06)(tree.ray_cast(Vector(c + u*q + [0, 0, .4]), Vector((0, 0, -1)), 1.)[0]) for q in (-.12, .12)): say('doors', f"{d['name']}: no floor on either side of its sill")
         if hit: say('doors', f"{d['name']} is not open: {hit} of 36 straight lines are stopped")
+    if conf and st.get('waiting'): import walk_check; [say(*q) for q in walk_check.blocked(st, T)]
     if c0['more']: [say(*q) for q in c0['more'](files, M, T, st, mats)]
     print(f"{len(own)} pieces, {sum(len(M[k][2]) for k in own)} triangles in the file; {len(st['pieces'])} pieces stand in the station, {total} triangles in the {len(set(used) | steps)} kinds it uses" + (f', {laid} as laid' if conf else '') + f"; {len(ownmats)} materials, {len(pictures)} pictures, {size/1e6:.1f} MB, {lamps} kinds of lamp; {shots} looks, {time.time() - t0:.0f} s")
-    print('\n'.join('WRONG  ' + w for w in wrong) if wrong else 'all right'); sys.stdout.flush(); os._exit(1 if wrong else 0)
+    print('\n'.join('WRONG  ' + w for w in wrong) if wrong else 'ALL GOOD'); sys.stdout.flush(); os._exit(1 if wrong else 0)
 
 
 if __name__ == '__main__': main()

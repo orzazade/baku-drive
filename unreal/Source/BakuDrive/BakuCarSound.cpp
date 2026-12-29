@@ -1,9 +1,12 @@
 #include "BakuCarSound.h"
+#include "BakuBike.h"
 #include "BakuCrashSound.h"
 #include "BakuDrivePawn.h"
+#include "BakuEcho.h"
 #include "BakuDriving.h"
 #include "BakuSounds.h"
 #include "ChaosWheeledVehicleMovementComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/AudioComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
@@ -84,7 +87,7 @@ void UBakuCarSound::BeginPlay()
 	if (FApp::IsUnattended()) { SetComponentTickEnabled(false); return; }
 	Wave = NewObject<USoundWaveProcedural>(this);
 	Wave->SetSampleRate(FBakuCarVoice::Rate);
-	Wave->NumChannels = 1; Wave->Duration = INDEFINITELY_LOOPING_DURATION; Wave->SoundGroup = SOUNDGROUP_Default; Wave->bLooping = false;
+	Wave->NumChannels = 1; Wave->Duration = INDEFINITELY_LOOPING_DURATION; Wave->SoundGroup = SOUNDGROUP_Default; Wave->bLooping = false; BakuEcho::Give(Wave);
 	BakuSounds::Keep(this, Wave, Player);
 }
 
@@ -102,15 +105,19 @@ void UBakuCarSound::TickComponent(float Delta, ELevelTick TickType, FActorCompon
 	const ABakuDrivePawn* Car = CastChecked<ABakuDrivePawn>(GetOwner());
 	const UChaosWheeledVehicleMovementComponent* Drive = Car->GetChaosVehicleMovement();
 	const UBakuDriving* Hands = Car->GetDriving();
-	const float Speed = Car->GetVelocity().Size() / 100.0f;
-	const float Across = Speed > 4.0f ? FMath::Clamp((FMath::Abs(Hands->Slide) - 7.0f) / 22.0f, 0.0f, 1.0f) : 0.0f;
-	const float Skid = FMath::Max(Across, Hands->Drifting * 0.5f) * FMath::Clamp(Speed / 9.0f, 0.0f, 1.0f);
+	// The motorcycle has no recording of its own yet, a real parallel twin is missing: it borrows this engine, turned as its own turns.
+	const ABakuBike* Bike = Car->Rides() ? Car->GetBike() : nullptr;
+	const float Speed = Car->PlayerMoves().Size() / 100.0f;
+	const float Across = Bike ? FMath::Clamp(float(FMath::Abs(Bike->Physics().slide) * 4.0 + Bike->Physics().frontSlide * 3.0), 0.0f, 1.0f) : Speed > 4.0f ? FMath::Clamp((FMath::Abs(Hands->Slide) - 7.0f) / 22.0f, 0.0f, 1.0f) : 0.0f;
+	// Tyres that work hard are heard before they let go: softly, from a bend that pulls more than 1.2 g on.
+	const float Pulls = Bike ? 0.0f : FMath::Abs(FMath::DegreesToRadians(float(Car->GetMesh()->GetPhysicsAngularVelocityInDegrees().Z))) * Speed / 9.81f, Scrub = FMath::Clamp((Pulls - 1.2f) / 2.3f, 0.0f, 1.0f) * 0.22f;
+	const float Skid = FMath::Max3(Across, Scrub, Bike ? 0.0f : Hands->Drifting * 0.5f) * FMath::Clamp(Speed / 9.0f, 0.0f, 1.0f);
 	// Always a tenth of a second ahead, or two pictures when they come slowly.
 	const int32 Ahead = int32(FMath::Clamp(Delta * 2.5f, 0.09f, 0.25f) * FBakuCarVoice::Rate), Have = Wave->GetAvailableAudioByteCount() / sizeof(int16);
 	// The engine is off while nobody sits in it. Not down to nothing: Unreal takes that for the end of the sound and stops it for good.
-	if (const bool bRuns = Car->IsDriven(); Player && bRuns != bOn) { bOn = bRuns; Player->AdjustVolume(bRuns ? 0.35f : 0.5f, bRuns ? 1.0f : 0.001f); }
+	if (const bool bRuns = Car->IsDriven() || (Bike && Bike->IsRidden()); Player && bRuns != bOn) { bOn = bRuns; Player->AdjustVolume(bRuns ? 0.35f : 0.5f, bRuns ? 1.0f : 0.001f); }
 	if (Have >= Ahead) { return; }
 	TArray<int16> Bit;
-	Voice.Fill(Bit, Ahead - Have, FMath::Clamp(Drive->GetEngineRotationSpeed(), 900.0f, 7400.0f), Hands->GasPressed(), Skid, Speed);
+	Voice.Fill(Bit, Ahead - Have, FMath::Clamp(Bike ? float(Bike->Physics().rpm) * 0.76f : Drive->GetEngineRotationSpeed(), 900.0f, 7400.0f), Bike ? (Bike->Physics().shiftTimer > 0.0 ? 0.0f : Bike->GasNow()) : Hands->GasPressed(), Skid, Speed);
 	Wave->QueueAudio(reinterpret_cast<const uint8*>(Bit.GetData()), Bit.Num() * sizeof(int16));
 }

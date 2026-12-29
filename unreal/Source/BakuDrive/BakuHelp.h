@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "BakuStreets.h"
 #include "BakuHelp.generated.h"
 
 /** Tells the player the keys at the start and how to get free when the car hangs somewhere, and knows the way back to the nearest road. */
@@ -25,6 +26,10 @@ public:
 	void Tell(const FString& Words) { Say(Words); Clock = 7.0f; }
 	/** What can be done here just now; shown as long as nothing else has to be said. Empty: nothing. */
 	void Offer(const FString& Words) { Offered = Words; }
+	const FString& Offers() const { return Offered; }
+
+	/** The middle lines of all streets, for the motorcycle. */
+	FBakuStreets Streets;
 
 private:
 

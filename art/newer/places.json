@@ -794,9 +794,7 @@
   "lat": 40.364652,
   "lon": 49.834698,
   "turn": 174.3,
-  "replaces": [
-   -600244
-  ],
+  "replaces": [],
   "clear_m": 0
  },
  {
@@ -985,6 +983,334 @@
   "turn": 0.3,
   "replaces": [
    686051613
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "SahilHouse",
+  "model": "SahilHouse",
+  "lat": 40.3717614,
+  "lon": 49.84465,
+  "turn": 66.707,
+  "z": -17.52,
+  "replaces": [
+   3793136
+  ],
+  "takes": [
+   [
+    40.3715901,
+    49.8447849
+   ],
+   [
+    40.3721443,
+    49.8444729
+   ],
+   [
+    40.3719648,
+    49.8439279
+   ],
+   [
+    40.3714106,
+    49.8442398
+   ]
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "MayMetro",
+  "model": "MayMetro",
+  "lat": 40.3797772,
+  "lon": 49.8488876,
+  "turn": 159.5,
+  "z": -13.88,
+  "replaces": [
+   299627012
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "XetaiMetro",
+  "model": "XetaiMetro",
+  "lat": 40.3830568,
+  "lon": 49.8719479,
+  "turn": 170.22,
+  "z": -21.38,
+  "replaces": [
+   331258188
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "NizamiMetro",
+  "model": "NizamiMetro",
+  "lat": 40.3791778,
+  "lon": 49.8300162,
+  "turn": 76.66,
+  "z": 6.11,
+  "replaces": [
+   379529492
+  ],
+  "clear_m": 0,
+  "takes": [
+   [
+    40.3790818,
+    49.8300495
+   ],
+   [
+    40.379275,
+    49.8299897
+   ],
+   [
+    40.3792453,
+    49.8298258
+   ],
+   [
+    40.3790521,
+    49.8298857
+   ]
+  ]
+ },
+ {
+  "name": "MayPorch",
+  "model": "MayPorch",
+  "lat": 40.3827344,
+  "lon": 49.8467929,
+  "turn": 161.84,
+  "z": 3.83,
+  "replaces": [],
+  "clear_m": 0
+ },
+ {
+  "name": "AliyevFoundation",
+  "model": "AliyevFoundation",
+  "lat": 40.362468,
+  "lon": 49.833679,
+  "turn": 24.48,
+  "replaces": [
+   133160748
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "CabinetMinisters",
+  "model": "CabinetMinisters",
+  "lat": 40.363307,
+  "lon": 49.828653,
+  "turn": 250.34,
+  "replaces": [
+   152317190
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "YoungSpectators",
+  "model": "YoungSpectators",
+  "lat": 40.37403,
+  "lon": 49.845105,
+  "turn": 336.62,
+  "replaces": [
+   179120750
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "MaritimeAcademy",
+  "model": "MaritimeAcademy",
+  "lat": 40.370363,
+  "lon": 49.843732,
+  "turn": 251.05,
+  "replaces": [
+   152192175
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "TradeUnions",
+  "model": "TradeUnions",
+  "lat": 40.369399,
+  "lon": 49.836603,
+  "turn": 341.28,
+  "replaces": [
+   133641456
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "Sapphire",
+  "model": "Sapphire",
+  "lat": 40.375318,
+  "lon": 49.840449,
+  "turn": 163.22,
+  "replaces": [
+   178623077
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "Courtyard",
+  "model": "Courtyard",
+  "lat": 40.376786,
+  "lon": 49.834871,
+  "turn": 160.16,
+  "replaces": [
+   383798214
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "MensGymnasium",
+  "model": "MensGymnasium",
+  "lat": 40.378509,
+  "lon": 49.840895,
+  "turn": 161.54,
+  "replaces": [
+   222091534
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "ForeignMinistry",
+  "model": "ForeignMinistry",
+  "lat": 40.377413,
+  "lon": 49.832473,
+  "turn": 254.41,
+  "replaces": [
+   222090633
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "NizamiMall",
+  "model": "NizamiMall",
+  "lat": 40.378257,
+  "lon": 49.830863,
+  "turn": 180,
+  "replaces": [
+   383798607
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "SportsHall",
+  "model": "SportsHall",
+  "lat": 40.358687,
+  "lon": 49.835019,
+  "turn": 279.5,
+  "replaces": [
+   118055768
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "DalgaPlaza",
+  "model": "DalgaPlaza",
+  "lat": 40.357943,
+  "lon": 49.834592,
+  "turn": 279.93,
+  "replaces": [
+   152181029
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WinterParkHouse",
+  "model": "WinterParkHouse",
+  "lat": 40.377815,
+  "lon": 49.839569,
+  "turn": 161.0,
+  "replaces": [
+   383798239
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "WorldBusinessCenter",
+  "model": "WorldBusinessCenter",
+  "lat": 40.378517,
+  "lon": 49.839773,
+  "turn": 161.2,
+  "replaces": [
+   383798228
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "CityPoint",
+  "model": "CityPoint",
+  "lat": 40.389956,
+  "lon": 49.830198,
+  "turn": 165.5,
+  "replaces": [
+   304128484
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "ArchitectureUniversity",
+  "model": "ArchitectureUniversity",
+  "lat": 40.36979,
+  "lon": 49.812734,
+  "turn": 83.3,
+  "replaces": [
+   371620312
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "CustomsHospital",
+  "model": "CustomsHospital",
+  "lat": 40.37826,
+  "lon": 49.818622,
+  "turn": 264.9,
+  "replaces": [
+   219973450
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "DemirchiTower",
+  "model": "DemirchiTower",
+  "lat": 40.382988,
+  "lon": 49.871488,
+  "turn": 170,
+  "replaces": [
+   389885584
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "InterContinental",
+  "model": "InterContinental",
+  "lat": 40.371367,
+  "lon": 49.845546,
+  "turn": 154.4,
+  "replaces": [
+   469204315
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "SlavicUniversity",
+  "model": "SlavicUniversity",
+  "lat": 40.383767,
+  "lon": 49.843765,
+  "turn": 72,
+  "replaces": [
+   222091561
+  ],
+  "clear_m": 0
+ },
+ {
+  "name": "RadissonBaku",
+  "model": "RadissonBaku",
+  "lat": 40.37149,
+  "lon": 49.848998,
+  "turn": 156.4,
+  "replaces": [
+   152192676,
+   715443020,
+   1414182639,
+   1414182643
   ],
   "clear_m": 0
  }

@@ -24,14 +24,16 @@ namespace
 	struct FNumbers
 	{
 		float Hold = Of(TEXT("Hold"), 0.6f);				// how much of its slide a tyre takes away in one of his steps
-		float FrontBrake = Of(TEXT("Brake"), 9.0f), RearBrake = Of(TEXT("BrakeRear"), 3.0f);	// m/s2 for each wheel (14 and 2: from 100 km/h to nothing in 13 m)
+		float FrontBrake = Of(TEXT("Brake"), 6.0f), RearBrake = Of(TEXT("BrakeRear"), 2.0f);	// m/s2 for each wheel (14 and 2: from 100 km/h to nothing in 13 m). 6 and 2: 25 m, one has to think before a bend
 		float Roll = Of(TEXT("Roll"), 0.012f);				// what is left of the hold along the road without gas (0.03, it braked by itself)
 		float AfterBrake = Of(TEXT("AfterBrake"), 0.5f);	// times the hold in the second after the brake goes down
-		float FrontSpace = Of(TEXT("SpaceFront"), 0.35f), RearSpace = Of(TEXT("SpaceRear"), 0.06f), SpaceTime = Of(TEXT("SpaceTime"), 1.6f);	// (0.3 and 0.2: the tail hardly came out)
+		float FrontSpace = Of(TEXT("SpaceFront"), 0.35f), RearSpace = Of(TEXT("SpaceRear"), 0.09f), SpaceTime = Of(TEXT("SpaceTime"), 1.1f);	// (0.3 and 0.2: the tail hardly came out)
+		// Ours: a tap on Space is a small slide, only a key held so many seconds is the whole one. And with gas a slide keeps this much of the speed that its tyres would eat: without it 60 km/h became 29 from one tap.
+		float SpaceFill = Of(TEXT("SpaceFill"), 0.12f), Keep = Of(TEXT("Keep"), 0.7f);
 		float AfterFlight = Of(TEXT("AfterFlight"), 0.02f);
 		float Press = Of(TEXT("Press"), 10.0f);				// m/s2 onto the road at 200 km/h
 		float Upright = 6.0f, Calm = 0.7f;					// in the air
-		float Back = Of(TEXT("Back"), 160.0f);				// degrees a second the wheels go straight again (55, and the robots swung from side to side)
+		float Back = Of(TEXT("Back"), 300.0f);				// degrees a second the wheels go straight again (55, and the robots swung from side to side; 160, and a lane change at 60 went 1.4 m too far, now 0.4)
 		float Key = Of(TEXT("Key"), 6.0f);					// from no key to all of it, so many times a second (3)
 		float Quick = Of(TEXT("Quick"), 2.4f), Most = Of(TEXT("Most"), 1.15f);	// times his speed of the wheels, times his furthest turn (1 and 1: 60 degrees in the first second at 50 km/h, now 93)
 		// Ours: how much of the way up to the middle of the weight a tyre pushes. His body has its weight at the road, ours would lie down.
@@ -92,7 +94,7 @@ namespace
 			bGas = Gas > 0.1f && Speed >= -0.5f; bReverse = Gas < -0.1f && Speed <= 0.5f;
 			bBrake = (Gas > 0.1f && Speed < -0.5f) || (Gas < -0.1f && Speed > 0.5f); Share = FMath::Min(1.0f, FMath::Abs(Gas));
 			if (bBrake && !bBraked) { BrakeLeft = 1.0f; }
-			if (bHand) { SpaceLeft = FMath::Max(0.1f, N.SpaceTime); }
+			if (bHand) { const float All = FMath::Max(0.1f, N.SpaceTime); SpaceLeft = FMath::Min(All, SpaceLeft + Time * (1.0f + All / FMath::Max(0.02f, N.SpaceFill))); }	// a step takes its own time away again below
 			bHandbrake = bHand && !bGas && !bReverse;
 			// A key grows to its full push, as Unity's keys do, and a key let go is let go at once.
 			Pushed = Steer == 0.0f || Steer * Pushed < 0.0f ? 0.0f : Pushed;
@@ -121,6 +123,7 @@ namespace
 			const float Slides = Speed > 3.0f ? FMath::Abs(FMath::RadiansToDegrees(FMath::Atan2(VehicleState.VehicleLocalVelocity.Y, VehicleState.VehicleLocalVelocity.X))) : 0.0f;
 			const float Rear = FMath::Lerp(N.RearSpace, 1.0f, FMath::SmoothStep(N.Catch, N.Catch + 25.0f, Slides));
 			int32 Down = 0;
+			double Eaten = 0.0;
 			for (int32 i = 0; i < PVehicle->Wheels.Num(); i++)
 			{
 				Chaos::FSimpleWheelSim& Wheel = PVehicle->Wheels[i];
@@ -148,6 +151,7 @@ namespace
 				if (bBrake || bHandbrake) { const float Most = (bFront ? N.FrontBrake : N.RearBrake) * 100.0f * Mass * (bBrake ? Share : 1.0f); Along = FMath::Clamp(Along, -Most, Most) * (bHandbrake ? 0.8f : 1.0f); }
 				else if (!bStands) { Along *= bGas || bReverse ? 0.0f : N.Roll; }
 				FVector Force = Ahead * Along + Side * Across;
+				Eaten -= Across * FVector::DotProduct(Goes, Side);
 				// Standing, it does not creep down a hill.
 				if (bStands) { Force += FVector::VectorPlaneProject(FVector(0.0, 0.0, 981.0 * Mass / PVehicle->Wheels.Num()), Normal); }
 				AddForceAtPosition(Force, At + Up * FVector::DotProduct(Middle - At, Up) * N.Lift);
@@ -159,7 +163,12 @@ namespace
 				FlightLeft = FMath::Min(1.0f, FlightLeft + Time * 5.0f);
 				AddTorqueInRadians(FVector::CrossProduct(Up, FVector::UpVector) * N.Upright - FVector(VehicleState.VehicleWorldAngularVelocity.X, VehicleState.VehicleWorldAngularVelocity.Y, 0.0) * N.Calm, true, true);
 			}
-			else { AddForce(-Up * Mass * N.Press * 100.0f * FMath::Clamp(FMath::Abs(Speed) * 3.6f / 200.0f, 0.0f, 1.0f)); }
+			else
+			{
+				const FVector Goes = VehicleState.VehicleWorldVelocity;
+				if (bGas && Loose > 0.0f && Eaten > 0.0 && Goes.Size() > 300.0) { AddForce(Goes.GetSafeNormal() * Eaten / Goes.Size() * N.Keep * Loose * Share); }
+				AddForce(-Up * Mass * N.Press * 100.0f * FMath::Clamp(FMath::Abs(Speed) * 3.6f / 200.0f, 0.0f, 1.0f));
+			}
 			// A car that stands falls asleep and nothing is counted any more: what is left now would wait for the next start.
 			for (float* One : { &FlightLeft, &BrakeLeft, &SpaceLeft }) { *One = bStands && Down ? 0.0f : FMath::Max(0.0f, *One - Time); }
 			LooseNow = Loose; TurnedNow = Angle;

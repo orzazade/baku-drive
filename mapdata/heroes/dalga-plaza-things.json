@@ -1,0 +1,13 @@
+{
+"areas": [
+{"kind": "plaza", "name": "pavement before the house", "paving": "slab", "rgb": [158, 146, 134], "outline": [[40.3581959, 49.8344103], [40.3577524, 49.8343088], [40.3577342, 49.8344445], [40.3581778, 49.834546]]}],
+"trees": [
+{"kind": "oleander", "lat": 40.3581479, "lon": 49.834428},
+{"kind": "cone", "lat": 40.3580973, "lon": 49.8344164},
+{"kind": "oleander", "lat": 40.3580467, "lon": 49.8344048},
+{"kind": "cone", "lat": 40.3579962, "lon": 49.8343933},
+{"kind": "oleander", "lat": 40.3579447, "lon": 49.8343815},
+{"kind": "cone", "lat": 40.3578941, "lon": 49.8343699},
+{"kind": "oleander", "lat": 40.3578436, "lon": 49.8343583},
+{"kind": "cone", "lat": 40.357793, "lon": 49.8343468}],
+"model": "DalgaPlaza"}

@@ -32,6 +32,7 @@ private:
 	FString Name;
 	FString Rises;	// how high the car stood while it settled
 	float Came = 0.0f, Least = 0.0f, Back = 0.0f, Pushed = 0.0f, Highest = 0.0f, Tipped = 0.0f, Up = 0.0f;
+	const UPrimitiveComponent* Aimed = nullptr;	// only compared, never used
 	int32 Then = 0;
 	double Ground = 0.0;
 	TArray<FVector> Feet;

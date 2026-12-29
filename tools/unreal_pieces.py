@@ -46,4 +46,9 @@ paint("M_BitSpark", {P.MP_EMISSIVE_COLOR: (THREE, "return C * K * 60;")}, shadin
 paint("M_BitGlass", {P.MP_BASE_COLOR: (THREE, "return C;"), P.MP_ROUGHNESS: (ONE, "return .06;"), P.MP_METALLIC: (ONE, "return .7;"),
     # A splinter with three corners, another one for each copy.
     P.MP_OPACITY_MASK: (ONE, "float2 p = UV; float a = .15 + .7 * K; return p.y < 1 - abs(p.x - a) / max(p.x < a ? a : 1 - a, .05) ? 1 : 0;")}, blend_mode=ue.BlendMode.BLEND_MASKED, two_sided=True)
+# His father's car on the ways he drove (BakuRuns): there and not there. Every second dot of the picture is left out, another one each time, and the edges shine.
+paint("M_Remembered", {P.MP_BASE_COLOR: (THREE, "return float3(.86, .82, .70);"), P.MP_ROUGHNESS: (ONE, "return .9;"),
+    P.MP_EMISSIVE_COLOR: (THREE, "float f = 1 - saturate(dot(normalize(Parameters.TangentToWorld[2]), Parameters.CameraVector)); return float3(1, .84, .55) * (.04 + .5 * f * f) * ResolvedView.OneOverPreExposure;"),
+    P.MP_OPACITY_MASK: (ONE, "float2 p = Parameters.SvPosition.xy + 5.588238 * ResolvedView.StateFrameIndexMod8; return frac(52.9829189 * frac(dot(p, float2(.06711056, .00583715)))) < .45 ? 1 : 0;")}, blend_mode=ue.BlendMode.BLEND_MASKED)
+e.set_material_usage(ue.load_asset("/Game/Pieces/M_Remembered"), ue.MaterialUsage.MATUSAGE_NANITE); lib.save_asset("/Game/Pieces/M_Remembered")
 ue.log(f"PIECES OK, {len(shapes)} shapes")

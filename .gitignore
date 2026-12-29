@@ -18,6 +18,7 @@ unreal/Content/Driving/
 # Epic's own walking, out of the Game Animation Sample (tools/walking.zsh): the same. Its files must keep the folders they had there.
 unreal/Content/Walking/
 unreal/Content/Bike/
+unreal/Content/Metro/
 unreal/Content/Blueprints/
 unreal/Content/Audio/
 unreal/Content/Levels/

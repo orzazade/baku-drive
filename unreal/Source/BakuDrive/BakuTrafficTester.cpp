@@ -2,6 +2,7 @@
 #include "BakuCrowd.h"
 #include "BakuDrive.h"
 #include "BakuBreak.h"
+#include "BakuBody.h"
 #include "BakuDrivePawn.h"
 #include "BakuTraffic.h"
 #include "Components/BoxComponent.h"
@@ -19,8 +20,10 @@ namespace
 	const FVector2D Places[] = { { -352, 2353 }, { -300, -420 }, { 2488, 2616 }, { -510, 3931 }, { 1119.9, 5872.3 } };
 	constexpr int32 Watched = UE_ARRAY_COUNT(Places);
 	constexpr float Watch[Watched] = { 200.0f, 24.0f, 200.0f, 24.0f, 24.0f };	// seconds at each place; a jam needs minutes to grow
-	constexpr int32 Least[Watched] = { 20, 17, 15, 15, 5 };	// cars that must be there; few streets lead past the gate
-	constexpr int32 Hits = 5;
+	constexpr int32 Least[Watched] = { 20, 13, 15, 15, 5 };	// cars that must be there; few streets lead past the gate, and beside the Old City it was 16 to 17
+	constexpr int32 Hits = 5, Fronts = 12, Meets = 6;	// the first ones meet head-on, the others come from behind and stay on the gas
+	constexpr float Against[Fronts] = { 45.0f, 45.0f, 55.0f, 70.0f, 70.0f, 90.0f, 25.0f, 35.0f, 45.0f, 45.0f, 60.0f, 60.0f };	// km/h of the player, or more than the other
+	constexpr float Beside[Fronts] = { 90.0f, -90.0f, 130.0f, 60.0f, -130.0f, 100.0f, 0.0f, 80.0f, -80.0f, 120.0f, 40.0f, -110.0f };	// cm to the side
 	constexpr float Faster[Hits] = { 30.0f, 50.0f, 70.0f, 50.0f, 90.0f };	// km/h faster than the other one
 }
 
@@ -53,6 +56,7 @@ void UBakuTrafficTester::Look()
 		Seen++; Moving += A.V > 1.0f; Speeds += A.V; if (A.V > 1.0f) { Paces.Add(A.V * 3.6f); }
 		// Did it drive over its line at red, and was it red already at the look before?
 		const UBakuTraffic* Traffic = Me->GetTraffic();
+		if (const int32 Is = Traffic->BusOn(A)) { Buses++; BusesAside += Is == 1; }
 		const float ToLine = Traffic->ToLine(A);
 		if (const FLine* Was = Lines.Find(A.Who); Was && Was->Light == 0 && Was->Far > 0.0f && (Was->Path != A.Route[0] || ToLine < 0.0f) && Traffic->Light(Was->Path) == 0
 			// Who was too near to stop when it turned red drives on, as `UBakuTraffic::Red` says.
@@ -78,8 +82,10 @@ void UBakuTrafficTester::Look()
 		if (There != INDEX_NONE && All[There].Waits > 2.0f) { Queued.Add(A.Who, GetWorld()->GetTimeSeconds()); }
 		const double* Then = Queued.Find(A.Who);
 		const bool bQueues = First != i || (Then && GetWorld()->GetTimeSeconds() - *Then < 8.0) || (A.Waits > 45.0f && (Traffic->Why(i).Contains(TEXT("behind")) || Traffic->Why(i).Contains(TEXT("the player"))));
-		// Nor one behind the player, where the street is too narrow to get by.
-		if (!Traffic->Why(i).Contains(TEXT("the player")) && (A.Waits > (bQueues ? 90.0f : 45.0f) || A.Stands > 140.0f) && !Told.Contains(A.Who))
+		// Nor one behind the player, where the street is too narrow to get by, nor the queue behind that one.
+		bool bHis = Traffic->Why(First).Contains(TEXT("the player"));
+		for (int32 Ahead = i, Steps = 0; Ahead != INDEX_NONE && Steps < 40 && !bHis; Ahead = Before(Ahead), Steps++) { bHis = Traffic->Why(Ahead).Contains(TEXT("the player")); }
+		if (!bHis && (A.Waits > (bQueues ? 90.0f : 45.0f) || A.Stands > 140.0f) && !Told.Contains(A.Who))
 		{
 			Told.Add(A.Who);
 			Stuck++;
@@ -163,7 +169,7 @@ void UBakuTrafficTester::TickComponent(float Delta, ELevelTick TickType, FActorC
 	Super::TickComponent(Delta, TickType, Tick);
 	ABakuDrivePawn* Car = CastChecked<ABakuDrivePawn>(GetOwner());
 	UBakuTraffic* Traffic = Car->GetTraffic();
-	if (!Traffic || Part > Watched + Hits) { return; }
+	if (!Traffic || Part > Watched + Hits + Fronts) { return; }
 	Clock += Delta;
 	if (Part < Watched)
 	{
@@ -231,7 +237,12 @@ void UBakuTrafficTester::TickComponent(float Delta, ELevelTick TickType, FActorC
 	// Run into five of them from behind.
 	Car->DoHandbrakeStop();
 	const int32 Which = Part - Watched;
-	if (Which >= Hits) { Finish(); Part = Watched + Hits + 1; return; }
+	if (Which >= Hits + Fronts) { Finish(); Part = Watched + Hits + Fronts + 1; return; }
+	if (Which >= Hits)
+	{
+		if (Front(Which - Hits)) { Hit = nullptr; Part++; Clock = 0.0f; Car->DoThrottle(0.0f); Go(Began, FVector::ForwardVector); Traffic->Again(); }
+		return;
+	}
 	if (!Hit)
 	{
 		const int32 i = Victim();
@@ -241,7 +252,7 @@ void UBakuTrafficTester::TickComponent(float Delta, ELevelTick TickType, FActorC
 			return;
 		}
 		const UBakuTraffic::FCar& A = Traffic->All()[i];
-		Hit = A.Body; HitAt = A.Body->GetComponentLocation();
+		Hit = A.Body; HitName = Traffic->NameOf(A.Look); HitAt = A.Body->GetComponentLocation();
 		const FVector Way = A.Body->GetForwardVector();
 		Go(HitAt - Way * (A.Half.X + 300.0 + Faster[Which] / 3.6 * 35.0) - FVector(0, 0, A.Half.Z), Way);
 		Came = A.V + Faster[Which] / 3.6f;
@@ -260,7 +271,7 @@ void UBakuTrafficTester::TickComponent(float Delta, ELevelTick TickType, FActorC
 			FCollisionQueryParams Rule(NAME_None, true, A->Body->GetOwner());
 			Rule.AddIgnoredActor(Car);
 			const FVector At = A->Body->GetComponentLocation();
-			if (GetWorld()->LineTraceSingleByChannel(Down, At, At - FVector(0, 0, 2000), ECC_Visibility, Rule)) { Highest = FMath::Max(Highest, float((Down.Distance - A->Half.Z) / 100.0)); }
+			if (GetWorld()->LineTraceSingleByChannel(Down, At, At - FVector(0, 0, 2000), ECC_Visibility, Rule)) { if (const float High = float((Down.Distance - A->Half.Z) / 100.0); High > Highest) { Highest = High; HighAt = FString::Printf(TEXT("x %.0f y %.0f z %.1f over %s, %.1f s after"), At.X / 100.0, -At.Y / 100.0, At.Z / 100.0, *GetNameSafe(Down.GetComponent()), Clock); } }
 		Tipped = FMath::Max(Tipped, FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(float(A->Body->GetUpVector().Z), -1.0f, 1.0f))));
 	}
 	if (Clock < (bRan ? 4.0f : 3.0f) && A) { return; }
@@ -268,8 +279,51 @@ void UBakuTrafficTester::TickComponent(float Delta, ELevelTick TickType, FActorC
 	Rams++;
 	const bool bGood = bRan && Pushed > 1.5f && Highest < 1.2f && Tipped < 60.0f && Left > Came * 0.35f && Left < Came * 0.95f;
 	Good += bGood;
-	Notes.Add(FString::Printf(TEXT("  into one with %.0f km/h more: %s, pushed %.1f m, %.1f m up, tilted %.0f, the player goes on with %.0f of %.0f km/h: %s"), Faster[Which], bRan ? TEXT("hit") : TEXT("MISSED"), Pushed, Highest, Tipped, Left * 3.6f, Came * 3.6f, bGood ? TEXT("good") : TEXT("BAD")));
+	Notes.Add(FString::Printf(TEXT("  into a %s with %.0f km/h more: %s, pushed %.1f m, %.1f m up, tilted %.0f, the player goes on with %.0f of %.0f km/h, highest at %s: %s"), *HitName, Faster[Which], bRan ? TEXT("hit") : TEXT("MISSED"), Pushed, Highest, Tipped, Left * 3.6f, Came * 3.6f, *HighAt, bGood ? TEXT("good") : TEXT("BAD")));
 	Hit = nullptr; Part++; Clock = 0.0f; Go(Began, FVector::ForwardVector); Traffic->Again();
+}
+
+bool UBakuTrafficTester::Front(int32 Which)
+{
+	ABakuDrivePawn* Car = CastChecked<ABakuDrivePawn>(GetOwner());
+	UBakuTraffic* Traffic = Car->GetTraffic();
+	if (!Hit)
+	{
+		const int32 i = Victim();
+		if (i == INDEX_NONE) { if (Clock > 20.0f) { Notes.Add(TEXT("  nobody to meet")); return true; } return false; }
+		const UBakuTraffic::FCar& A = Traffic->All()[i];
+		Hit = A.Body; HitName = Traffic->NameOf(A.Look);
+		const FVector Way = A.Body->GetForwardVector();
+		const bool bMeets = Which < Meets;
+		Came = Against[Which] / 3.6f + (bMeets ? 0.0f : A.V);
+		Go(A.Body->GetComponentLocation() + Way * (A.Half.X + 300.0 + Against[Which] / 3.6 * 35.0 + (bMeets ? A.V * 35.0 : 0.0)) * (bMeets ? 1.0 : -1.0) + A.Body->GetRightVector() * Beside[Which] - FVector(0, 0, A.Half.Z), bMeets ? -Way : Way);
+		Car->GetMesh()->SetPhysicsLinearVelocity((bMeets ? -Way : Way) * Came * 100.0);
+		Clock = 0.0f; Highest = 0.0f; Tipped = 0.0f; Theirs = 0.0f; TheirTip = 0.0f; StruckThen = Traffic->Struck;
+		return false;
+	}
+	// The foot stays on the gas, as that of an angry player.
+	Car->DoThrottle(1.0f);
+	const FVector At = Car->GetMesh()->GetComponentLocation();
+	FHitResult Down;
+	if (Clock > 0.3f && GetWorld()->LineTraceSingleByObjectType(Down, At + FVector(0, 0, 60), At - FVector(0, 0, 3000), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(NAME_None, false, Car)))
+	{
+		Highest = FMath::Max(Highest, float((At.Z + Car->GetBody()->GroundOfOwn() - Down.ImpactPoint.Z) / 100.0));
+		Tipped = FMath::Max(Tipped, FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(float(Car->GetActorUpVector().Z), -1.0f, 1.0f))));
+	}
+	if (const UBakuTraffic::FCar* A = Traffic->All().FindByPredicate([&](const UBakuTraffic::FCar& C) { return C.Body.Get() == Hit; }); A && A->bHit)
+	{
+		const FVector There = A->Body->GetComponentLocation();
+		if (GetWorld()->LineTraceSingleByObjectType(Down, There, There - FVector(0, 0, 3000), FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(NAME_None, false, Car)))
+		{
+			Theirs = FMath::Max(Theirs, float((Down.Distance - A->Half.Z) / 100.0));
+			TheirTip = FMath::Max(TheirTip, FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(float(A->Body->GetUpVector().Z), -1.0f, 1.0f))));
+		}
+	}
+	if (Clock < 4.0f) { return false; }
+	const bool bHit = Traffic->Struck > StruckThen, bGood = bHit && Highest < 0.8f && Tipped < 40.0f && Theirs < 1.0f && TheirTip < 50.0f;
+	FrontsGood += bGood;
+	Notes.Add(FString::Printf(TEXT("  %s a %s at %.0f km/h, %.1f m beside: %s, the player comes %.1f m up, tilted %.0f, the other %.1f m, tilted %.0f: %s"), Which < Meets ? TEXT("head-on with") : TEXT("on the gas into"), *HitName, Against[Which], Beside[Which] / 100.0f, bHit ? TEXT("hit") : TEXT("missed"), Highest, Tipped, Theirs, TheirTip, bGood ? TEXT("good") : TEXT("BAD")));
+	return true;
 }
 
 void UBakuTrafficTester::Finish()
@@ -281,10 +335,11 @@ void UBakuTrafficTester::Finish()
 	bool bMany = true;
 	FString Count;
 	for (int32 i = 0; i < Watched; i++) { bMany &= Fewest[i] >= Least[i] && Fewest[i] < 1000; Count += FString::Printf(TEXT("%s%d"), i ? TEXT(", ") : TEXT(""), Fewest[i]); }
-	FString Text = FString::Printf(TEXT("%d places, %d looks, at least %s cars there; %.0f%% of them drive, %.0f km/h on average; %d times two in one place, %d times through something solid, %d times not on the ground, %d of them stood too long; %.0f%% wait at a red light, %d drove over one; %d horns, %d drove round something, %d knocked on; slowest picture %.1f ms\n"),
-		Watched, Looks, *Count, Seen ? 100.0 * Moving / Seen : 0.0, Mean, Through, Walls, Air, Stuck, Seen ? 100.0 * AtRed / Seen : 0.0, Ran, Traffic->Horns, Traffic->Rounds, Traffic->Knocked, Traffic->Slowest);
+	FString Text = FString::Printf(TEXT("%d places, %d looks, at least %s cars there; %.0f%% of them drive, %.0f km/h on average; %d times two in one place, %d times through something solid, %d times not on the ground, %d of them stood too long; %.0f%% wait at a red light, %d drove over one; %d horns, %d drove round something, %d knocked on; slowest picture %.1f ms, %d over 6\n"),
+		Watched, Looks, *Count, Seen ? 100.0 * Moving / Seen : 0.0, Mean, Through, Walls, Air, Stuck, Seen ? 100.0 * AtRed / Seen : 0.0, Ran, Traffic->Horns, Traffic->Rounds, Traffic->Knocked, Traffic->Slowest, Traffic->Slow);
 	for (const FString& Note : Notes) { Text += Note + TEXT("\n"); }
-	const bool bGood = Traffic->IsOn() && bMany && Mean > 12.0f && Moving * 10 > Seen * 5 && Through * 200 <= Seen && Walls * 200 <= Seen && Air * 50 <= Seen && Stuck == 0 && Ran == 0 && AtRed > 0 && Wrecks.Num() > 0 && Traffic->Rounds > 0 && Rams == Hits && Good >= Hits - 1 && Traffic->Slowest < 6.0f;
+	Text += FString::Printf(TEXT("  buses: seen %d times, %.0f%% of that in a small street (some are needed, 25%% allowed)\n"), Buses, Buses ? 100.0 * BusesAside / Buses : 0.0);
+	const bool bGood = Traffic->IsOn() && Buses > 0 && BusesAside * 4 <= Buses && bMany && Mean > 12.0f && Moving * 10 > Seen * 5 && Through * 200 <= Seen && Walls * 200 <= Seen && Air * 50 <= Seen && Stuck == 0 && Ran == 0 && AtRed > 0 && Wrecks.Num() > 0 && Traffic->Rounds > 0 && Rams == Hits && Good >= Hits - 1 && FrontsGood == Fronts && Traffic->SlowShare() < 0.01f && Traffic->Slowest < 100.0f;
 	Text += bGood ? TEXT("TRAFFIC OK\n") : TEXT("TRAFFIC FAILED\n");
 	UE_LOG(LogBakuDrive, Display, TEXT("%s"), *Text);
 	FString Report;

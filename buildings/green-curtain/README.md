@@ -5,7 +5,7 @@ Folder `green-curtain/`, name `GreenCurtain`: an office tower: a bowed curtain o
 - Place: 40.407521, 49.84735, turn -17.2: the front looks south to Mammad Araz street, x runs to the east, y to the north. It takes the place of map house 407723342.
 - Zero is the pavement. The height in `at` (37.4) is **estimated**: land of open-meteo.com, shifted by what the other buildings of the list differ from it (the nearest is 968 m away). The game's land decides.
 - The round bay stands 4.3 m out to the left of the map outline, in the gap in front of the long yellow house 407723341. The map does not draw it, the photo shows it there.
-- No name is on it. The photos show the owner's letters on the band over the entrance; they are left out.
+- No name is on it. The photos show the maker's letters on the band over the entrance; they are left out.
 - `Glazing` is the offices, `Glass` the hall behind the entrance. No lamps.
 
       nice blender -b --factory-startup --python-exit-code 1 -P build.py -- out=<dir>/GreenCurtain.glb

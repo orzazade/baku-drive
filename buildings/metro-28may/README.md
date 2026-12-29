@@ -49,7 +49,7 @@ Upstairs follows picture 4: columns, striped arches, windows, ceiling, floor ban
 
 ## Numbers
 
-23 own pieces, 84,989 triangles, 9.9 MB, 9 materials, built in 24 s (sha256 56095cf2f3cfe33a…, the same with and without `keep=`). All kinds that stand in the station: 104,411 triangles; as laid 379,256 (limit 900,000). `MarbleGold` is a material of its own.
+23 own pieces, 85,549 triangles, 9.9 MB, 9 materials, built in 24 s (sha256 30afe9c914573121…, the same with and without `keep=`). All kinds that stand in the station: 105,309 triangles; as laid 377,960 (limit 900,000). `MarbleGold` is a material of its own.
 
 ## What still differs from the photos
 

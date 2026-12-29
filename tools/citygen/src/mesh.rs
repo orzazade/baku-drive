@@ -60,12 +60,12 @@ fn known() -> &'static std::collections::HashMap<String, String> {
     KNOWN.get_or_init(|| std::env::var("BAKU_KNOWN").ok().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default())
 }
 
-/// `parts`: name, colour, mesh. Every part is its own object, moved so its zero is at `origin`.
-pub fn write_glb(path: &std::path::Path, origin: [f64; 2], parts: &[(&str, [f32; 3], &Mesh)]) -> std::io::Result<()> {
-    write_new(path, origin, parts, known())
+/// `parts`: name, colour, mesh. Every part is its own object, moved so its zero is at `origin`. `sees` gets the whole file, also when only its head goes to the disk.
+pub fn write_glb(path: &std::path::Path, origin: [f64; 2], parts: &[(&str, [f32; 3], &Mesh)], sees: impl FnOnce(&[u8])) -> std::io::Result<()> {
+    write_new(path, origin, parts, known(), sees)
 }
 
-fn write_new(path: &std::path::Path, origin: [f64; 2], parts: &[(&str, [f32; 3], &Mesh)], known: &std::collections::HashMap<String, String>) -> std::io::Result<()> {
+fn write_new(path: &std::path::Path, origin: [f64; 2], parts: &[(&str, [f32; 3], &Mesh)], known: &std::collections::HashMap<String, String>, sees: impl FnOnce(&[u8])) -> std::io::Result<()> {
     let (mut bin, mut views, mut acc, mut meshes, mut nodes, mut mats) = (vec![], vec![], vec![], vec![], vec![], vec![]);
     for (name, colour, m, seen) in parts.iter().map(|p| (p.0, p.1, p.2, p.2.seen())).filter(|p| !p.3.is_empty()) {
         let k = meshes.len();
@@ -116,6 +116,7 @@ fn write_new(path: &std::path::Path, origin: [f64; 2], parts: &[(&str, [f32; 3],
     let short = head.len();
     head.extend((bin.len() as u32).to_le_bytes());
     head.extend(b"BIN\0");
+    sees(&[&head[..], &bin[..]].concat());
     let note = path.with_extension("glb.mark");
     // All tiles together are 13 GB. One that lies in the game already, to the last byte, gets only its list of names and a note, as `shrink` in tools/unreal_known.py leaves it.
     if let Some(old) = known.get(path.file_stem().unwrap_or_default().to_string_lossy().as_ref()) {
@@ -155,7 +156,7 @@ mod tests {
         let path = std::env::temp_dir().join(format!("citygen-{}-tile_1_2.glb", std::process::id()));
         let (note, name) = (path.with_extension("glb.mark"), path.file_stem().unwrap().to_string_lossy().to_string());
         let square = |z: f64| { let mut m = Mesh::default(); m.tri([0.0, 0.0, z], [1.0, 0.0, z], [0.0, 1.0, z]); m };
-        let write = |m: &Mesh, known: &std::collections::HashMap<String, String>| { write_new(&path, [0.0; 2], &[("ground_1_2", [1.0; 3], m)], known).unwrap(); std::fs::read(&path).unwrap() };
+        let write = |m: &Mesh, known: &std::collections::HashMap<String, String>| { let mut seen = 0; write_new(&path, [0.0; 2], &[("ground_1_2", [1.0; 3], m)], known, |all| { seen = all.len(); assert_eq!(seen, u32::from_le_bytes(all[8..12].try_into().unwrap()) as usize, "the whole file") }).unwrap(); assert!(seen > 0); std::fs::read(&path).unwrap() };
         let whole = write(&square(0.0), &Default::default());
         assert!(!note.exists());
         let known = std::collections::HashMap::from([(name, format!("7:{:x}", md5::compute(&whole)))]);

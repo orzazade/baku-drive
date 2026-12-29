@@ -270,7 +270,15 @@ def lay(n, style=''):
 
 def whole(net, title=None):
     """A net of the list, laid on its ground: (pieces, tidied net). When its ways run into each other it is laid narrower: the widths are guesses. n.out: mouths for which there is no room, and why."""
-    S = terrain.site(net, title)
+    S = terrain.site(net, title); out, n = laid(net, S)
+    # A mouth without a place: once more with the passages only as deep as their ceiling needs, so the stairs are shorter. The deeper one stays unless that brings a mouth back.
+    if n.out and S.ground:
+        S.deep = terrain.UNDER; other, m = laid(net, S)
+        if len(m.out) < len(n.out) and not clashes(other): out, n = other, m; n.notes.append('laid less deep')
+    return out, n
+
+
+def laid(net, S):
     for f in (1., .9, .8, .7):
         n = read(net)
         for l in n.L: l[3] *= f

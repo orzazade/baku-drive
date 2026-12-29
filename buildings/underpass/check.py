@@ -2,7 +2,7 @@
 nice blender -b --factory-startup --python-exit-code 1 -P underpass/check.py -- <dir>/Underpass.glb [table=<pieces.json>] [places=<places.json>] [spoil=hole|shift|many|twin|turn|lay|road|house|height]     ends with 1 if anything is wrong
 spoil= breaks one thing in memory first, to show that the check sees it.
 
-Limits   60,000 triangles for a piece, 900,000 for all, 10 paints, pictures 2048, 60 MB, no compression.
+Limits   60,000 triangles for a piece, 900,000 for all, 11 paints (the eleventh is the light of the sign with the M), pictures 2048, 60 MB, no compression.
 Tables   pieces.json tells the truth about the file; every piece the laying rule can ask for is there, in every style.
 Cuts     the edge of every opening is closed all round by floor, walls and ceiling (open cutting: floor and walls), within 2 mm, and nothing reaches over the cut.
 Sides    triangles look the way their corners look; no two faces in one plane on top of each other.
@@ -20,7 +20,7 @@ import glb, lay, terrain, struct, importlib.util
 sys.path.append(os.path.join(HERE, "..", "kit"))
 import check_glb as reader
 W, H, B = lay.W, lay.H, lay.W/2
-PAINTS = {'Stone', 'Marble', 'Terrazzo', 'Granite', 'White', 'Steel', 'Lamp', 'Glass', 'GreenGlass', 'Print'}
+PAINTS = {'GlowSign', 'Stone', 'Marble', 'Terrazzo', 'Granite', 'White', 'Steel', 'Lamp', 'Glass', 'GreenGlass', 'Print'}
 
 
 def load(name):
@@ -54,7 +54,7 @@ def rim(P, F, name, cut, half):
 
 def ground(nets, laid, places, how, say):
     """The holes and heights of places.json on the real ground. Its own geometry, not that of terrain.py: the outline of the hole as points 5 cm apart."""
-    street = json.load(open(os.path.join(HERE, 'street.json'))); A = {p['id']: p for p in places}; near = {'road': 9e9, 'house': 9e9}; worst = 0.; seen = 0; done = set()
+    street = json.load(open(os.path.join(HERE, 'street.json'))); A = {p['id']: p for p in places}; near = {'road': 9e9, 'house': 9e9}; worst = 0.; seen = free = 0; done = set()
     for (kind, name, net), (plan, n) in zip(nets, laid):
         key = net.get('id') or name; r = A.get(key); there = [i for i in n.kind if i in n.P]
         if len(there) != (len(r['mouths']) if r else 0): say(name, f"{len(there)} mouths laid, {len(r['mouths']) if r else 0} in places.json"); continue
@@ -66,17 +66,25 @@ def ground(nets, laid, places, how, say):
             z = m['z'] + (.3 if how == 'height' and how not in done else 0); done |= {'height'}
             Q = np.concatenate([a + np.linspace(0, 1, int(np.linalg.norm(b - a)/.05) + 2)[:, None]*(b - a) for a, b in zip(H, np.roll(H, -1, 0))]); Q = np.concatenate([Q, H.mean(0)[None]])
             def away(a, b): u = b - a; t = np.clip(((Q[:, None] - a)*u).sum(2)/np.maximum((u*u).sum(1), 1e-9), 0, 1); return np.linalg.norm(Q[:, None] - a - t[..., None]*u, axis=2).min(0)
-            if len(roads):
+            # Where the map program told us what is free, that counts: it also knows car parks, corners and the famous buildings.
+            told = [(x0, y0, c, w, [int(row, 16) for row in rows]) for x0, y0, c, w, rows in S.get('free', []) if x0 <= Q[:, 0].min() and y0 <= Q[:, 1].min() and Q[:, 0].max() <= x0 + (w - 1)*c and Q[:, 1].max() <= y0 + (len(rows) - 1)*c]
+            if told:
+                free += 1; x0, y0, c, w, rows = told[0]; bad = sum(not rows[round((y - y0)/c)] >> (w - 1 - round((x - x0)/c)) & 1 for x, y in Q)
+                if bad: say(name, f'mouth {i} has no room on the map at {bad} of {len(Q)} spots')
+            if len(roads) and not told:
                 d = (away(roads[:, :2], roads[:, 2:4]) - roads[:, 4]/2).min(); near['road'] = min(near['road'], d)
                 if d < .6 - .004: say(name, f'mouth {i} lies {d:.2f} m from the edge of a road')
-            for h in S['houses']:
+            for h in S['houses'] if not told else []:
                 h = np.array(h, float); g = np.roll(h, -1, 0); d = away(h, g).min(); x, y = Q[:, 0:1], Q[:, 1:2]; odd = (((h[:, 1] > y) != (g[:, 1] > y)) & (x < h[:, 0] + (y - h[:, 1])/np.where(g[:, 1] == h[:, 1], 1, g[:, 1] - h[:, 1])*(g[:, 0] - h[:, 0]))).sum(1) % 2; d = 0. if odd.any() else d; near['house'] = min(near['house'], d)
                 if d < .5 - .004: say(name, f'mouth {i} lies {d:.2f} m from a house')
-            h, a, b = S['street'][i]; off = z - (h + a*(at[0] - at0[i][0]) + b*(at[1] - at0[i][1])); worst = max(worst, abs(off))
+            h, a, b = S['street'][i]; street_z = h + a*(at[0] - at0[i][0]) + b*(at[1] - at0[i][1])
+            if S.get('ground'):
+                x0, y0, c, w, G = S['ground']; u, v = (at[0] - x0)/c, (at[1] - y0)/c; k, u, v = int(v)*w + int(u), u % 1, v % 1; street_z = (G[k]*(1 - u) + G[k + 1]*u)*(1 - v) + (G[k + w]*(1 - u) + G[k + w + 1]*u)*v
+            off = z - street_z; worst = max(worst, abs(off))
             if abs(off) > .0755: say(name, f'mouth {i}: its street edge is {off:+.2f} m off the ground')
             if hypot(at[0] - n.P[i][0], at[1] - n.P[i][1]) > .002 or not any(p[0].endswith('Mouth') and abs(p[3] - m['z']) < .001 and hypot(p[1] - at[0], p[2] - at[1]) < .002 for p in r['pieces']): say(name, f'mouth {i} lies elsewhere in places.json')
             if hypot(at[0] - at0[i][0], at[1] - at0[i][1]) > 15.05 and 'one mouth' not in ' '.join(n.notes): say(name, f'mouth {i} is further than 15 m from its place on the map')
-    return f"{seen} mouths on the real ground: nearest road {near['road']:.2f} m, nearest house {near['house']:.2f} m, street edge at most {worst*100:.1f} cm off"
+    return f"{seen} mouths on the real ground: {free} of them where the map says itself that there is room{"" if near["road"] > 1e6 else f", else nearest road {near['road']:.2f} m"}{"" if near["house"] > 1e6 else f", nearest house {near['house']:.2f} m"}, street edge at most {worst*100:.1f} cm off"
 
 
 def main():
@@ -95,7 +103,7 @@ def main():
         if max(w, h) > 2048 or w == 0: say(n, f'picture {w} x {h}')
     if doc.get('extensionsUsed'): say('file', 'extensions')
     if size > 60e6: say('file', 'too large')
-    if len(mats) > 10 or set(mats) - PAINTS: say('file', f'paints {mats}')
+    if len(mats) > 11 or set(mats) - PAINTS: say('file', f'paints {mats}')
     total = sum(len(m[2]) for m in M.values())
     if total > 900000: say('file', f'{total} triangles')
     cutc = 0; styles = [k[:-len('Passage')] for k in M if k.endswith('Passage') and not k.startswith('Name')]

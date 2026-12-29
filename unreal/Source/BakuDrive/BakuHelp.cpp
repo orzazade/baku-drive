@@ -5,6 +5,7 @@
 #include "BakuDrivePawn.h"
 #include "BakuKeys.h"
 #include "BakuDriving.h"
+#include "BakuMetroRide.h"
 #include "BakuTraffic.h"
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
@@ -49,6 +50,9 @@ void UBakuHelp::BeginPlay()
 			const float Aside = OneWay != 0.0 ? 0.0f : FMath::Min(Street->GetNumberField(TEXT("width")) / 4.0, 1.9) * 100.0f;
 			const TArray<TSharedPtr<FJsonValue>>& Points = Street->GetArrayField(TEXT("line"));
 			auto Point = [&](int32 k) { const TArray<TSharedPtr<FJsonValue>>& P = Points[k]->AsArray(); return FVector(P[0]->AsNumber() * 100.0, -P[1]->AsNumber() * 100.0, P[2]->AsNumber() * 100.0); };
+			TArray<FVector> Whole;
+			for (int32 i = 0; i < Points.Num(); i++) { Whole.Add(Point(i)); }
+			Streets.Add(Whole, Street->GetNumberField(TEXT("width")) * 100.0);
 			for (int32 i = 0; i + 1 < Points.Num(); i++)
 			{
 				const FVector Way = (Point(i + 1) - Point(i)).GetSafeNormal2D();
@@ -57,8 +61,10 @@ void UBakuHelp::BeginPlay()
 		}
 	}
 
-	// Words are for people, not for robots and cameras.
-	if ((FApp::IsUnattended() && !UBakuSeat::Taken()) || !GEngine || !GEngine->GameViewport) { return; }
+	Streets.Ready();
+
+	// Words are for people, not for robots and cameras. The robot on the motorcycle looks whether the right ones stand there.
+	if ((FApp::IsUnattended() && !UBakuSeat::Taken() && !FParse::Param(FCommandLine::Get(), TEXT("BakuBikeTest"))) || !GEngine || !GEngine->GameViewport) { return; }
 	GAreScreenMessagesEnabled = false;
 	Box = SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0.0f, 0.0f, 0.0f, 40.0f))
 	[
@@ -79,11 +85,11 @@ void UBakuHelp::BeginPlay()
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.0f, 28.0f, 0.0f, 0.0f))
 		[
 			SNew(STextBlock).Justification(ETextJustify::Center).Font(FCoreStyle::GetDefaultFontStyle("Regular", 11)).ColorAndOpacity(FLinearColor(0.42f, 0.41f, 0.38f))
-			.Text(FText::FromString(TEXT("Map \u00A9 OpenStreetMap contributors, Overture Maps Foundation, Mapillary (ODbL). House heights 3D-GloBFP (CC BY 4.0).\nMade with Unreal\u00AE Engine. Unreal\u00AE is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.")))
+			.Text(FText::FromString(TEXT("Baku Drive by orzazade. Free to play; commercial use needs a paid licence.\nMap \u00A9 OpenStreetMap contributors, Overture Maps Foundation, Mapillary (ODbL). House heights 3D-GloBFP (CC BY 4.0).\nMade with Unreal\u00AE Engine. Unreal\u00AE is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.")))
 		]
 	];
 	GEngine->GameViewport->AddViewportWidgetContent(Curtain.ToSharedRef(), 100);
-	Say(TEXT("W  gas      S  brake      A  D  steer      Space  drift      Mouse  look      R  back to the road      F  get out      V  other driving      T  later in the day"));
+	Say(TEXT("W  gas      S  brake      A  D  steer      Space  drift      Mouse  look      R  three seconds back      F  get out      V  other driving      T  later in the day"));
 }
 
 void UBakuHelp::EndPlay(const EEndPlayReason::Type Reason)
@@ -115,11 +121,12 @@ void UBakuHelp::TickComponent(float Delta, ELevelTick TickType, FActorComponentT
 	if (!Box) { return; }
 	const ABakuDrivePawn* Car = CastChecked<ABakuDrivePawn>(GetOwner());
 	Clock += Delta;
-	if (Car->IsDriven()) { Offered.Reset(); }
+	// Behind the wheel there is one offer: the metro beside the road, unless he races past it.
+	if (Car->IsDriven() || Car->Rides()) { Offered = Car->Here()->GetVelocity().Size() < 1700.0 ? UBakuMetroRide::Hint(Car->Here(), true) : FString(); }
 	const bool bPushing = Car->IsDriven() && Car->GetDriving()->IsPushing();
 	if (!bPushing || FVector::Dist(Was, Car->GetActorLocation()) > 120.0) { Trying = 0.0f; Was = Car->GetActorLocation(); }
 	else { Trying += Delta; }
-	if (Trying > 2.5f) { Say(TEXT("Stuck?   R  back to the road")); Clock = 9.0f; bStuck = true; }
+	if (Trying > 2.5f) { Say(TEXT("Stuck?   R  three seconds back")); Clock = 9.0f; bStuck = true; }
 	else if (bStuck && Trying == 0.0f) { bStuck = false; Say(Offered); Clock = 13.0f; }
 	else if (Clock > 12.0f) { Say(Offered); }	// what was told before stands its five seconds: his own car is always near when he has just got out
 }

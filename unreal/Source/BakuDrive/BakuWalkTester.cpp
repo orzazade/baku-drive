@@ -136,7 +136,24 @@ void UBakuWalkTester::TickComponent(float Delta, ELevelTick TickType, FActorComp
 		{
 			Check(Who->GetCharacterMovement()->IsMovingOnGround(), FString::Printf(TEXT("stands on the ground, %.1f m from the middle of the car"), FVector::Dist2D(Who->GetActorLocation(), Car->GetActorLocation()) / 100.0));
 			if (Who->IsEpics()) { Check(Who->ArmsHang(), TEXT("he moves as Epic's player does, and his arms hang down")); } else { Notes.Add(TEXT("        he walks by our own code, Epic's is not there")); }
-			Picture(TEXT("out")); From = Who->GetActorLocation(); Way = -Car->GetActorForwardVector().GetSafeNormal2D(); Go(EStep::Walk);
+			Picture(TEXT("out")); From = Who->GetActorLocation(); Way = -Car->GetActorForwardVector().GetSafeNormal2D();
+			// Back from the car, or the nearest way to it with nothing parked on the 18 m he needs.
+			FCollisionQueryParams Rule(NAME_None, false, Who);
+			Rule.AddIgnoredActor(Car);	// he stands at its door
+			double Longest = -1.0;
+			const FVector Back = Way, Off = (From - Car->GetActorLocation()).GetSafeNormal2D();
+			const FVector Side = Car->GetActorRightVector().GetSafeNormal2D() * (FVector::DotProduct(Off, Car->GetActorRightVector()) < 0.0 ? -1.0 : 1.0);
+			for (const double Turn : { 0.0, 20.0, -20.0, 40.0, -40.0, 60.0, -60.0, 90.0, -90.0, 120.0, -120.0 })
+			{
+				const FVector Try = Back.RotateAngleAxis(Turn, FVector::UpVector);
+				if (FVector::DotProduct(Try, Side) < -0.05) { continue; }	// through his own car
+				FHitResult Hit;
+				const bool bHits = GetWorld()->SweepSingleByChannel(Hit, From, From + Try * 1800.0, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(45.0f, 60.0f), Rule);
+				const double Free = bHits ? Hit.Distance : 1800.0;
+				if (Free > Longest + 1.0) { Longest = Free; Way = Try; }
+			}
+			Notes.Add(FString::Printf(TEXT("        %.0f m free before him"), Longest / 100.0));
+			Go(EStep::Walk);
 		}
 		break;
 	case EStep::Walk:

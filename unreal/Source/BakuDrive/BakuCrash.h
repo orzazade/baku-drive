@@ -28,6 +28,8 @@ public:
 	FRotator Rattled = FRotator::ZeroRotator;
 	/** Something gave way, a tree or a lamp: the driver is shaken, the car goes on. */
 	void Shake(float Hard) { Knock = Hard; SinceKnock = 0.0f; }
+	/** Seconds since the last bang. */
+	float SinceBang() const { return Since; }
 	/** Hits so far. */
 	int32 Count = 0;
 
@@ -56,5 +58,10 @@ private:
 	float Since = 100.0f;
 	float Hardness = 0.0f;
 	float Knock = 0.0f;
+	/** Seconds since it last touched another car. */
+	float SinceCar = 100.0f;
+	/** Seconds since he was stopped hard by a wall, minus: not. And how often he was told about R. */
+	float Stopped = -1.0f;
+	int32 Told = 0;
 	float SinceKnock = 100.0f;
 };

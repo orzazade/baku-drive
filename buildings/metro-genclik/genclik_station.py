@@ -26,4 +26,4 @@ for k in (0, 1):
     for i in range(5): end(k, 'TurnstileBack', U + 12.5, 3.75 + i*.9, R, 90)
     end(k, 'TurnstileEnd', U + 12.5, 3.75 + 5*.9, R, 90); [end(k, 'GlassFence', U + 12.5, y, R, 90) for y in (-8.4, -6.54, -4.68)]
     [end(k, 'TicketMachine', U + x, -8.49, R, 180) for x in (15.2, 16.3)]; end(k, 'LineMap', U + 18.6, -8.49, R + 1.0, 180); end(k, 'Bin', U + 20.8, 5.2, R); end(k, 'Camera', U + .02, 3.6, R + 2.4, 90); end(k, 'AdCity' if k else 'AdFruit', U + 1.7, -8.49, R + .72, 180); end(k, 'AdTea', U + 13.2, 8.49, R + 1.0, 0)
-s.save(HERE, 'Genclik', R, spare=['GenclikPassage'], spare_note='pieces of the file that do not stand in this list: the passage under the street as it looks here, for underpass/')
+s.save(HERE, 'Genclik', R, map=s.by_middle(), spare=['GenclikPassage'], spare_note='pieces of the file that do not stand in this list: the passage under the street as it looks here, for underpass/')

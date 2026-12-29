@@ -14,7 +14,8 @@ impl Rule {
 
 /// The other direction beside a spot of a road: which road that is, and how wide the strip between the two is.
 #[derive(Clone, Copy)]
-struct Other { road: usize, gap: f64 }
+struct Other { road: usize, gap: f64, /// The gap most of this stretch has: it says what stands there.
+    typical: f64 }
 
 /// A step of a road on the ground, for asking what lies where. `up`: how far it is above the ground, the lower of its two ends.
 struct Bit { a: P, b: P, half: [f64; 2], road: usize, k: usize, up: f64 }
@@ -37,8 +38,12 @@ pub struct Big {
 /// How far the zero line of a shape stands off the edge of its lane. Its front is still 0.1 to 0.2 m clear of the lane.
 const RAIL_OFF: f64 = 0.5;
 const WALL_OFF: f64 = 0.45;
+/// Where two rails stand back to back, each this far from the middle: else they ran through each other.
+const BACKS: f64 = 0.1;
 const LOW: f64 = 0.585;
 const PIECE: f64 = 4.0;
+/// Shorter than this nobody sets up a rail or a wall that stands alone.
+const ROW: f64 = 30.0;
 
 /// How far a shape reaches: along the road, towards its road, and away from it.
 fn foot(part: &str) -> Option<([f64; 2], f64, f64)> {
@@ -117,6 +122,12 @@ impl Big {
             g.sort_by(f64::total_cmp);
             Other { gap: g[g.len() / 2].min(o.gap), ..o }
         })).collect()).collect();
+        // One stretch has one kind of separator, chosen once: by the gap at each point it changed wherever that crossed a limit.
+        for l in &mut b.other { for run in l.chunk_by_mut(|a, b| a.is_some() == b.is_some()).filter(|r| r[0].is_some()) {
+            let mut g: Vec<f64> = run.iter().flatten().map(|x| x.gap).collect();
+            g.sort_by(f64::total_cmp);
+            for x in run.iter_mut().flatten() { x.typical = g[g.len() / 2] }
+        } }
         b
     }
 
@@ -125,9 +136,9 @@ impl Big {
         (-far..=far).flat_map(move |x| (-far..=far).map(move |y| (c.0 + x, c.1 + y))).filter_map(|c| self.near.get(&c)).flatten().map(|i| &self.bits[*i])
     }
     fn rule(&self, r: usize, i: usize) -> Option<&Rule> { self.of[r][i].map(|k| &self.rules[k]) }
-    /// How far a spot is from the nearest lane at ground level, below 0: on it. What passes well above does not count. `not`: a road that is not asked.
+    /// How far a spot is from the nearest lane at ground level, below 0: on it. What passes well above does not count, nor what runs in a tunnel below: at every underpass the rails had a gap for it. `not`: a road that is not asked.
     fn off_lanes(&self, p: P, not: Option<usize>) -> f64 {
-        self.around(p, 1).filter(|x| x.up < 3.0 && Some(x.road) != not).map(|x| {
+        self.around(p, 1).filter(|x| (-3.5..3.0).contains(&x.up) && Some(x.road) != not).map(|x| {
             let d = dist(x.a, x.b).max(1e-6);
             let t = (((p[0] - x.a[0]) * (x.b[0] - x.a[0]) + (p[1] - x.a[1]) * (x.b[1] - x.a[1])) / (d * d)).clamp(0.0, 1.0);
             dist(p, mix(x.a, x.b, t)) - (x.half[0] + (x.half[1] - x.half[0]) * t)
@@ -139,7 +150,8 @@ impl Big {
         if mine.middle == Middle::Keep || !self.flat[r][i] || m.roads[r].kind == "service" { return None }
         let (p, u) = (self.line[r][i], self.way[r][i]);
         let left = [-u[1], u[0]];
-        let (far, x, t) = self.around(p, 2).filter(|x| x.road != r).filter_map(|x| {
+        // A road in a tunnel below or on a bridge above lies between them only on the map.
+        let (far, x, t) = self.around(p, 2).filter(|x| x.road != r && (-3.5..3.0).contains(&x.up)).filter_map(|x| {
             let e = [x.b[0] - x.a[0], x.b[1] - x.a[1]];
             let n = left[0] * e[1] - left[1] * e[0];
             if n.abs() < 1e-9 { return None }
@@ -154,7 +166,7 @@ impl Big {
             && (m.roads[x.road].name.is_empty() == m.roads[r].name.is_empty() || (m.roads[x.road].lanes > 1 && m.roads[r].lanes > 1));
         if !same || u[0] * v[0] + u[1] * v[1] > -0.94 || !self.flat[x.road][x.k] || !self.flat[x.road][x.k + 1] { return None }
         let gap = far - self.wide[r][i] - (x.half[0] + (x.half[1] - x.half[0]) * t);
-        ((0.6..=20.0).contains(&gap)).then_some(Other { road: x.road, gap })
+        ((0.6..=20.0).contains(&gap)).then_some(Other { road: x.road, gap, typical: gap })
     }
 
     /// No pavement beside this road: earth.
@@ -212,10 +224,12 @@ impl Big {
                 let (q, u, w) = (self.line[r][i], self.way[r][i], self.wide[r][i]);
                 let spot = |o: f64| [q[0] - u[1] * o, q[1] + u[0] * o];
                 let kind = self.other[r][i].and_then(|o| Some(match self.rule(r, i)?.middle {
-                    Middle::Rail if o.gap >= 0.8 => ("CrashRail", None, spot(w + RAIL_OFF.min(o.gap / 2.0)), 0.0),
-                    Middle::Filled(top) if (1.4..=9.0).contains(&o.gap) => ("MedianWall", Some(top), spot(w + WALL_OFF), o.gap / 2.0 - WALL_OFF + 0.07),
-                    Middle::Wall | Middle::Filled(_) if o.gap >= 1.4 => ("CrashWall", None, spot(w + WALL_OFF), 0.0),
-                    Middle::Wall | Middle::Filled(_) if o.gap >= 0.7 && r < o.road => ("CrashWall", None, spot(w + o.gap / 2.0), 0.0),
+                    // Too narrow for the rails of both halves: one wall for both.
+                    Middle::Rail if o.typical < 1.3 => return (o.gap >= 0.7 && r < o.road).then(|| ("CrashWall", None, spot(w + o.gap / 2.0), 0.0)),
+                    Middle::Rail if o.typical >= 0.8 && o.gap >= 0.6 => ("CrashRail", None, spot(w + RAIL_OFF.min(o.gap / 2.0 - BACKS)), 0.0),
+                    Middle::Filled(top) if (1.4..=9.0).contains(&o.typical) && o.gap >= 1.2 => ("MedianWall", Some(top), spot(w + WALL_OFF), o.gap / 2.0 - WALL_OFF + 0.07),
+                    Middle::Wall | Middle::Filled(_) if o.typical >= 1.4 && o.gap >= 1.2 => ("CrashWall", None, spot(w + WALL_OFF), 0.0),
+                    Middle::Wall | Middle::Filled(_) if o.typical < 1.4 && o.gap >= 0.7 && r < o.road => ("CrashWall", None, spot(w + o.gap / 2.0), 0.0),
                     _ => return None,
                 }));
                 match kind {
@@ -258,7 +272,10 @@ impl Big {
                 let d = dist(a, b);
                 if d < 0.5 { chains.extend(chain.take()); continue }
                 let u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d];
-                let wall = place(part, a, b, [d / PIECE, 1.0]);
+                // Where the gap is so narrow that a rail touches the lane, it goes nearer to the middle, as little as it must: right in the middle it would run through the rail of the other half.
+                let nearer = |by: f64| { let q = |p: P| [p[0] - u[1] * by, p[1] + u[0] * by]; place(part, q(a), q(b), [d / PIECE, 1.0]) };
+                let steps: &[f64] = if *part == "CrashRail" { &[0.0, 0.03, 0.06, BACKS] } else { &[0.0] };
+                let wall = steps.iter().map(|by| nearer(*by)).find(|x| fits(x)).unwrap_or_else(|| nearer(0.0));
                 // The filling begins inside its wall, so no crack shows. Where the other half of the road is suddenly wider, it gets narrower.
                 let back = |p: P| [p[0] + u[1] * 0.07, p[1] - u[0] * 0.07];
                 let fill = top.and_then(|top| [1.0, 0.8, 0.6, 0.4].into_iter().map(|k| place(top, back(a), back(b), [d / PIECE, (fa + fb) / 4.0 * k])).find(|x| fits(x)));
@@ -275,16 +292,42 @@ impl Big {
         // Streets come in short pieces: a chain goes on where another one of its kind begins.
         let ends: Vec<(&str, P)> = chains.iter().flat_map(|c| [(c.0[0].part, c.2), (c.0[0].part, c.3)]).collect();
         let joined = |k: usize, p: P| ends.iter().enumerate().any(|(j, (part, q))| j / 2 != k && *part == chains[k].0[0].part && dist(*q, p) < 2.5);
-        let keep: Vec<bool> = (0..chains.len()).map(|k| chains[k].4 > 7.0 || joined(k, chains[k].2) || joined(k, chains[k].3)).collect();
+        // All that hangs together counts as one row.
+        let mut row: Vec<usize> = (0..chains.len()).collect();
+        fn head(row: &mut [usize], mut k: usize) -> usize { while row[k] != k { row[k] = row[row[k]]; k = row[k] } k }
+        for k in 0..chains.len() { for p in [chains[k].2, chains[k].3] { for (j, (part, q)) in ends.iter().enumerate() { if j / 2 != k && *part == chains[k].0[0].part && dist(*q, p) < 2.5 { let (a, b) = (head(&mut row, k), head(&mut row, j / 2)); row[a] = b } } } }
+        let mut long: HashMap<usize, f64> = HashMap::new();
+        for k in 0..chains.len() { *long.entry(head(&mut row, k)).or_default() += chains[k].4 }
+        let keep: Vec<bool> = (0..chains.len()).map(|k| long[&head(&mut row, k)] > ROW).collect();
+        let open: Vec<[bool; 2]> = (0..chains.len()).map(|k| [!joined(k, chains[k].2), !joined(k, chains[k].3)]).collect();
         let mut tails = vec![];
-        for (k, c) in chains.iter().enumerate().filter(|(k, _)| keep[*k]) { for (p, last) in [(c.2, false), (c.3, true)] {
-            if joined(k, p) { continue }
-            let by = if last { &c.0[c.0.len() - 1] } else { &c.0[0] };
-            let part = match (by.part, last) { ("CrashRail", true) => "CrashRailEndA", ("CrashRail", false) => "CrashRailEndB", ("CrashWall", _) => "CrashWallEnd", _ => continue };
-            let mut x = Piece::new(part, [p[0], p[1], g.at(p) + paved(p)], by.turn);
-            x.pitch = by.pitch;
-            if part == "CrashWallEnd" && !last { x.turn += 180.0; x.pitch = -x.pitch }
-            if fits(&x) { tails.push(x) }
+        for (k, c) in chains.iter_mut().enumerate().filter(|(k, _)| keep[*k]) { for last in [false, true] {
+            if !open[k][last as usize] { continue }
+            // Where an end piece has no room the row stops a little earlier.
+            for _ in 0..4 {
+                let Some(by) = (if last { c.0.last() } else { c.0.first() }) else { break };
+                let p = if last { c.3 } else { c.2 };
+                let u = { let t = by.turn.to_radians(); [t.cos(), -t.sin()] };
+                let x = if by.part == "MedianWall" {
+                    // A filled strip gets a wall across its end, up to the middle: the other half brings its own.
+                    let far = (if last { c.1.last() } else { c.1.first() }).map_or(0.0, |f| 2.0 * f.size[1]);
+                    let q = [p[0] - u[1] * far, p[1] + u[0] * far];
+                    if far < 0.2 { break }
+                    if last { place("MedianWall", p, q, [far / PIECE, 1.0]) } else { place("MedianWall", q, p, [far / PIECE, 1.0]) }
+                } else {
+                    let part = match (by.part, last) { ("CrashRail", true) => "CrashRailEndA", ("CrashRail", false) => "CrashRailEndB", _ => "CrashWallEnd" };
+                    let mut x = Piece::new(part, [p[0], p[1], g.at(p) + paved(p)], by.turn);
+                    x.pitch = by.pitch;
+                    if part == "CrashWallEnd" && !last { x.turn += 180.0; x.pitch = -x.pitch }
+                    x
+                };
+                if fits(&x) { tails.push(x); break }
+                if c.0.len() < 8 { break }
+                let l = 2.0 * by.size[0] * by.pitch.to_radians().cos();
+                let mid = [by.at[0], by.at[1]];
+                if last { c.3 = [mid[0] - u[0] * l, mid[1] - u[1] * l]; c.0.pop(); c.1.pop(); } else { c.2 = [mid[0] + u[0] * l, mid[1] + u[1] * l]; c.0.remove(0); if !c.1.is_empty() { c.1.remove(0); } }
+                c.4 -= 2.0 * l;
+            }
         } }
         let mut filled: HashMap<(i64, i64), Vec<(P, P, f64, f64)>> = HashMap::new();
         for (c, _) in chains.into_iter().zip(keep).filter(|x| x.1) {
@@ -374,7 +417,8 @@ impl Big {
                 let mut shape = [spot(i, edge(i) - 0.15), spot(i + 1, edge(i + 1) - 0.15), spot(i + 1, edge(i + 1)), spot(i, edge(i))];
                 if crate::osm::area(&shape) < 0.0 { shape.reverse() }
                 let up = net.up[net.roads[r][i]] + net.up[net.roads[r][i + 1]];
-                let lift = |p: P| crate::LINE_UP + if up < 0.0 { lifts[0].at(p, up / 2.0) } else if up > 0.0 { lifts[1].at(p, up / 2.0) } else { 0.0 };
+                let own = ([i, i + 1].map(|k| g.at(net.p[net.roads[r][k]])).iter().sum::<f64>() + up) / 2.0;
+                let lift = |p: P| crate::LINE_UP + if up < 0.0 { lifts[0].of(p, own) } else if up > 0.0 { lifts[1].of(p, own) } else { 0.0 };
                 let to = t.of(a, crate::LINES);
                 drape_by(to, g, &shape, &lift, false);
                 to.paint([0.44, 0.29, 0.055]);
@@ -411,12 +455,12 @@ impl Lanes {
 
 /// Every rail, wall and lamp of ours that stands on a lane, whatever street that lane belongs to: what it is and where. Asked of the finished pieces and
 /// the painted streets, not of the way they were made.
-pub fn on_lanes(pieces: &[Piece], g: &Ground, lanes: &Lanes, road: &dyn Fn(P) -> bool) -> Vec<(&'static str, P)> {
+pub fn on_lanes(pieces: &[Piece], g: &Ground, lanes: &Lanes, road: &dyn Fn(P) -> bool) -> Vec<(&'static str, P, [f64; 3])> {
     let mut bad = vec![];
     for x in pieces {
         let spots = match covers(x) { Some(s) => s, None if post(x.part) => vec![[x.at[0], x.at[1]]], None => continue };
         let hit = spots.into_iter().find(|p| road(*p) || lanes.on(*p, x.at[2], g));
-        if let Some(p) = hit { bad.push((x.part, p)) }
+        if let Some(p) = hit { bad.push((x.part, p, x.at)) }
     }
     bad
 }

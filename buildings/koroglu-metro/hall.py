@@ -6,7 +6,8 @@ import mason as m, bodies as bd, curtain as cw, ring, folded
 from curtain import lay, unit
 
 dice = np.random.default_rng(1972)
-DEEP = -3.2
+DEEP = -1.1
+FLAT = -.9                      # the paving: the passages of the station run below it
 LONG, OPEN = 46.0, 84.                                   # the glass of each wall (its granite foot is 0.4 m longer); the angle between them
 SILL, TOP = 1.30, 20.25                                  # top of the granite foot; the high corner
 T = np.array([-23.2, -20.3]); B = T + [LONG, 0.]; A = T + LONG*np.array([np.cos(np.radians(OPEN)), np.sin(np.radians(OPEN))]); CORNERS = (T, A, B)
@@ -153,11 +154,28 @@ LANE = city([(63, 12), (84, -31)])
 LAMPS = [yard(-33.5, 20.), yard(33.5, 20.), yard(-12., 50.), yard(14., 50.)]
 BENCHES = [(yard(-10.5, 37.), 0.), (yard(10.5, 37.), 0.), (yard(26., 34.), 1.), (yard(26., 40.), 1.), (yard(-26., 37.), 1.)]
 
+# Two stairs to the passages come up in the paving (underpass/places.json): their openings, against the clock.
+WELLS = [[(-71.67, -2.86), (-73.20, 7.88), (-77.34, 7.29), (-75.80, -3.45)], [(-5.75, -32.60), (2.89, -33.45), (3.40, -28.25), (-5.24, -27.40)]]
+
+
+def whole(q):
+    """A convex piece of ground without those openings."""
+    left = [[tuple(map(float, p)) for p in q]]; left = [p if m.area(p) > 0 else p[::-1] for p in left]
+    for w in WELLS: left = m.outside(left, w if m.area(w) > 0 else w[::-1])
+    return [p for p in left if abs(m.area(p)) > .01]
+
+
+def court():
+    """The paving in convex pieces, without the openings."""
+    from mathutils.geometry import tessellate_polygon
+    P = [tuple(map(float, p)) for p in COURT]; left = [[P[i] for i in t] for t in tessellate_polygon([[(*p, 0.) for p in P]])]; return [q for p in left for q in whole(p)]
+
 
 def ground():
-    bd.prism(COURT, DEEP, .0, 'HeroBlocks', BLOCKS); L = np.array([*COURT, COURT[0]]); c = np.column_stack([L, 0*L[:, 0]]); bd.along(c, [(-.02, DEEP), (.14, DEEP), (.14, .02), (-.02, .02)], 'HeroConcrete', CONCRETE*.9)
-    bd.prism([yard(a, d) for a, d in ((-BASE/2 - .4, -1.6), (BASE/2 + .4, -1.6), (BASE/2 + .4, 44.), (-BASE/2 - .4, 44.))], -.5, .02, 'HeroStone', PALE)
-    for w in SIDES: q = [w.flat(S0 - .6, .1), w.flat(S1 + .6, .1), w.flat(S1 + 3., 9.), w.flat(S0 - 3., 9.)]; bd.prism(q, -.4, [DOORSTEP - .004, DOORSTEP - .004, .024, .024], 'HeroStone', PALE*.99)
+    for q in court(): bd.prism(q, FLAT, .0, 'HeroBlocks', BLOCKS)
+    L = np.array([*COURT, COURT[0]]); c = np.column_stack([L, 0*L[:, 0]]); bd.along(c, [(-.02, FLAT), (.14, FLAT), (.14, .02), (-.02, .02)], 'HeroConcrete', CONCRETE*.9)
+    for q in whole([yard(a, d) for a, d in ((-BASE/2 - .4, -1.6), (BASE/2 + .4, -1.6), (BASE/2 + .4, 44.), (-BASE/2 - .4, 44.))]): bd.prism(q, -.5, .02, 'HeroStone', PALE)
+    for w in SIDES: q = [w.flat(S0 - .6, .1), w.flat(S1 + .6, .1), w.flat(S1 + 3., 9.), w.flat(S0 - 3., 9.)]; [bd.prism(c, -.4, [np.interp((np.array(p) - T)@w.n, [.1, 9.], [DOORSTEP - .004, .024]) for p in c], 'HeroStone', PALE*.99) for c in whole(q)]
     for bed in BEDS: green(bed, 5)
     green(FIELD, 11)
     for bed, k in ((BEDS[0], 1.), (BEDS[1], -1.)):             # low lamps at the beds
@@ -230,7 +248,7 @@ def hull():
     box(BLOCK, t, -1.95, 1.95, -1.15, 1.15, DEEP, 2.13)
     for p in LAMPS: box(p, t, -.26, .26, -.26, .26, DEEP, 8.6)
     for p, k in BENCHES: box(p, t + k*np.pi/2, -.98, .98, -.30, .30, DEEP, .86)
-    m.hull_prism([tuple(p) for p in COURT], DEEP, 0.)
+    for q in court(): m.hull_prism([tuple(p) for p in q], FLAT, 0.)
     box(MAST, t, -.26, .26, -.26, .26, DEEP, 9.4)
     a, b = LANE; d = unit(b - a); n = np.array([d[1], -d[0]]); n = n if n@(-a) > 0 else -n
     for s in (14., 32.): box(a + d*s + n*5.9, np.arctan2(d[1], d[0]), -2.4, 2.4, -.65, .65, DEEP, 2.66)

@@ -27,7 +27,7 @@ const TOE: f64 = 0.2;
 /// The top of a ramp wall over the ground beside it.
 const CAP: f64 = 0.12;
 
-struct Part { name: &'static str, low: [f64; 3], /// How far it reaches to its left.
+struct Part { name: &'static str, low: [f64; 3], top: [f64; 3], /// How far it reaches to its left.
     high: f64, long: f64, hits: Vec<([f64; 3], [f64; 3])>, /// What stands on every joint of a row, and lengths with other stones.
     post: Option<String>, others: Vec<String> }
 /// How one tunnel looks. Names of families: `wall` "WallRelief" stands for WallReliefA, WallReliefB.
@@ -61,7 +61,7 @@ impl Kit {
                 let long = v["length"].as_f64().or(v["repeats"].as_f64()).unwrap_or(high[0] - low[0]);
                 let hits = v["hit"].as_array().cloned().unwrap_or_else(|| v["hit"].is_object().then(|| v["hit"].clone()).into_iter().collect()).iter().map(|h| (three(&h["middle"]), three(&h["size"]))).collect();
                 assert!(!kit.parts.contains_key(name), "{file}: there are two pieces called {name}");
-                kit.parts.insert(name.clone(), Part { name: Box::leak(format!("{first}{name}").into_boxed_str()), low, high: high[1], long, hits, post: text(&v["post"]), others: v["variants"].as_array().into_iter().flatten().filter_map(text).collect() });
+                kit.parts.insert(name.clone(), Part { name: Box::leak(format!("{first}{name}").into_boxed_str()), low, top: high, high: high[1], long, hits, post: text(&v["post"]), others: v["variants"].as_array().into_iter().flatten().filter_map(text).collect() });
             }
         }
         for v in read("TunnelPlaces.json").as_ref().and_then(|v| v.as_array()).into_iter().flatten() {
@@ -189,9 +189,77 @@ fn moved(line: &[Spot], by: f64) -> Vec<Spot> {
 }
 
 /// Is there an open cut or a tunnel at `p`?
+/// The same by another distance at each spot.
+fn shifted(line: &[Spot], by: &[f64]) -> Vec<Spot> {
+    (0..line.len()).map(|i| moved(&line[i.saturating_sub(1)..(i + 2).min(line.len())], by[i])[i.min(1)]).collect()
+}
+/// How far to the outside a wall may stand at each spot of the edge, `far` at most: half of what is left to the next tunnel, and never a jump.
+fn set_back(run: &[Spot], far: f64, taken: &dyn Fn(P) -> bool) -> Vec<f64> {
+    let mut room = vec![far; run.len()];
+    let mut by = 0.3;
+    while by < 2.0 * far + 0.3 { for (k, q) in shifted(run, &vec![by; run.len()]).iter().enumerate() { if room[k] == far && taken(q.p) { room[k] = ((by - 0.3) / 2.0).clamp(0.0, far - 0.02) } } by += 0.15 }
+    for way in [false, true] { for n in 1..run.len() { let (i, k) = if way { (run.len() - 1 - n, run.len() - n) } else { (n, n - 1) }; let d = crate::dist(run[i].p, run[k].p); room[i] = room[i].min(room[k] + 0.1 * d) } }
+    room
+}
 fn deep(plan: &Plan, p: P) -> bool { plan.down.near(p, p).iter().any(|s| crate::osm::inside(p, &crate::surface::rings(s)[0])) }
 
-pub struct Dress<'a> { pub kit: &'a Kit, pub t: &'a mut Tiles, pub g: &'a Ground, pub out: &'a mut Vec<Piece>, pub metres: [f64; 4], pub stood: [usize; 3] }
+pub struct Dress<'a> { pub kit: &'a Kit, pub t: &'a mut Tiles, pub g: &'a Ground, pub out: &'a mut Vec<Piece>, pub metres: [f64; 4], pub stood: [usize; 3], pub asphalt: Option<Asphalt> }
+
+/// The asphalt of the roads off the ground as it is laid, in squares of 4 m: what stands under one road may not come through the next. Where ramps meet up on a bridge, stones
+/// and a whole pillar stood in the lanes.
+#[derive(Default)]
+pub struct Asphalt(HashMap<(i32, i32), Vec<[[f32; 3]; 3]>>);
+impl Asphalt {
+    pub fn add(&mut self, t: [[f32; 3]; 3]) {
+        let k = |v: f32| (v / 4.0).floor() as i32;
+        let end = |a: usize| (k(t[0][a].min(t[1][a]).min(t[2][a])), k(t[0][a].max(t[1][a]).max(t[2][a])));
+        for x in end(0).0..=end(0).1 { for y in end(1).0..=end(1).1 { self.0.entry((x, y)).or_default().push(t) } }
+    }
+    /// The parts of an edge that are one. Where asphalt goes on beside it at the same height, two pieces of road only meet: a wall there stood in the middle of a junction.
+    fn edges(&self, line: &[Spot]) -> Vec<Vec<Spot>> {
+        let mut open: Vec<(bool, f64)> = line.windows(2).map(|w| {
+            let (u, m, z) = (way(w[0].p, w[1].p), mix(w[0].p, w[1].p, 0.5), (w[0].road + w[1].road) / 2.0);
+            // `over` counts from 1.3 m below to a hand above: half a metre up is where it is level, give or take.
+            let level = [0.35, 0.8].iter().all(|k| { let h = self.over([m[0] + u[1] * k, m[1] - u[0] * k], z + 0.5); h > 0.1 && h < 1.0 });
+            // Another road less than a railing's height over it: the railing would come out of that one.
+            let buried = [0.0, 0.3].iter().all(|k| { let h = self.over([m[0] + u[1] * k, m[1] - u[0] * k], z + 1.5); h > 0.05 && h < 1.25 });
+            (level || buried, dist(w[0].p, w[1].p))
+        }).collect();
+        // No opening and no piece of railing is shorter than a car.
+        for (what, least) in [(true, 4.0), (false, 4.0)] {
+            let mut i = 0;
+            while i < open.len() {
+                let n = open[i..].iter().take_while(|o| o.0 == open[i].0).count();
+                if open[i].0 == what && n < open.len() && open[i..i + n].iter().map(|o| o.1).sum::<f64>() < least { for o in &mut open[i..i + n] { o.0 = !what } }
+                i += n;
+            }
+        }
+        let mut out: Vec<Vec<Spot>> = vec![vec![]];
+        for (w, (open, _)) in line.windows(2).zip(open) {
+            let last = out.last_mut().expect("a part");
+            if open { if !last.is_empty() { out.push(vec![]) } continue }
+            if last.is_empty() { last.push(w[0]) }
+            last.push(w[1]);
+        }
+        out.retain(|l| l.len() > 1);
+        out
+    }
+    /// How far something that is `z` high at `p` comes out of the lowest asphalt there, if that is no more than 1.3 m below it: a deck further down is another storey.
+    fn over(&self, p: P, z: f64) -> f64 {
+        let k = |v: f64| (v / 4.0).floor() as i32;
+        self.0.get(&(k(p[0]), k(p[1]))).into_iter().flatten().filter_map(|t| {
+            let q = |i: usize| [t[i][0] as f64, t[i][1] as f64];
+            let (a, b, c) = (q(0), q(1), q(2));
+            let d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+            if d.abs() < 1e-9 { return None }
+            let u = ((p[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (p[1] - a[1])) / d;
+            let w = ((b[0] - a[0]) * (p[1] - a[1]) - (p[0] - a[0]) * (b[1] - a[1])) / d;
+            if u < 0.0 || w < 0.0 || u + w > 1.0 { return None }
+            let h = z - (t[0][2] as f64 + u * (t[1][2] - t[0][2]) as f64 + w * (t[2][2] - t[0][2]) as f64);
+            (h > -0.03 && h < 1.3).then_some(h + 0.05)
+        }).fold(0.0, f64::max)
+    }
+}
 impl Dress<'_> {
     /// One piece at a spot, its x along `u`.
     pub fn stand(&mut self, name: &str, at: P, z: f64, u: P, size: [f64; 2]) { let part = self.kit.parts.get(name).unwrap_or_else(|| panic!("no piece is called {name}")); self.set(part, at, z, u, 0.0, [size[0], size[1], 1.0]) }
@@ -213,6 +281,17 @@ impl Dress<'_> {
     fn set(&mut self, part: &Part, at: P, z: f64, u: P, pitch: f64, size: [f64; 3]) { self.set_as(part, &part.hits, at, z, u, pitch, size) }
     /// The same with other solid boxes than its own.
     fn set_as(&mut self, part: &Part, hits: &[([f64; 3], [f64; 3])], at: P, z: f64, u: P, pitch: f64, size: [f64; 3]) {
+        let mut z = z;
+        if let Some(a) = self.asphalt.as_ref().filter(|_| ["SpanAbutment", "SpanBox"].iter().any(|n| part.name.starts_with(n))) {
+            let mut most = 0f64;
+            for i in 0..=8 { for j in 0..=2 {
+                let (x, y) = ((part.low[0] + (part.top[0] - part.low[0]) * i as f64 / 8.0) * size[0], (part.low[1] + (part.top[1] - part.low[1]) * j as f64 / 2.0) * size[1]);
+                most = most.max(a.over([at[0] + u[0] * x - u[1] * y, at[1] + u[1] * x + u[0] * y], z + part.top[2] * size[2] + x * pitch.tan()));
+            } }
+            // A little too high it goes down a little, else it stands in a lane.
+            if most > 0.65 { return }
+            z -= most;
+        }
         let mut x = Piece::new(part.name, [at[0], at[1], z], (-u[1]).atan2(u[0]).to_degrees());
         (x.pitch, x.size) = (pitch.to_degrees(), size);
         self.out.push(x);
@@ -249,12 +328,14 @@ impl Dress<'_> {
         for r in &plan.rims { *long.entry((r.side == Side::Deck || r.side == Side::Foot, r.sheet)).or_default() += length(&r.line) / 2.0 }
         let of = |up: bool, sheet: usize| *long.get(&(up, sheet)).unwrap_or(&0.0);
         let styles = self.styles(&lifts[1], &|sheet| of(true, sheet));
-        for r in &plan.rims { for run in runs(&r.line) {
+        for r in &plan.rims { let parts = match &self.asphalt { Some(a) if r.side == Side::Deck || r.side == Side::Foot => a.edges(&r.line), _ => vec![r.line.clone()] }; for run in parts.iter().flat_map(|l| runs(l)) {
             let l = length(&run);
+            // A scrap of an edge up on a bridge is a joint between two pieces of road, no place for a wall.
+            if l < 0.6 && (r.side == Side::Deck || r.side == Side::Foot) { continue }
             if l < 1.2 { self.plain(r.side, &run); continue }
             self.metres[r.side as usize] += l;
             match r.side {
-                Side::Deck | Side::Foot => { self.bridge_edge(r.side, &run, &styles[&r.sheet]) }
+                Side::Deck | Side::Foot => { self.bridge_edge(r.side, &run, &styles[&r.sheet], &lifts[1], free) }
                 Side::Tunnel => { let look = self.kit.look(run[run.len() / 2].p, of(false, r.sheet)); self.tunnel_wall(&run, &look, plan) }
                 Side::Cut => { let look = self.kit.look(run[run.len() / 2].p, of(false, r.sheet)); self.ramp_wall(&run, &look, plan) }
             }
@@ -306,7 +387,7 @@ impl Dress<'_> {
         }
     }
 
-    fn bridge_edge(&mut self, side: Side, run: &[Spot], s: &Style) {
+    fn bridge_edge(&mut self, side: Side, run: &[Spot], s: &Style, lift: &Lift, free: &dyn Fn(P, f64) -> bool) {
         let spots = steps(run, 5.0);
         let line: Vec<P> = spots.iter().map(|x| x.p).collect();
         // How far a piece reaches to the left and to the right of its own line.
@@ -323,26 +404,45 @@ impl Dress<'_> {
             // The wall under a ramp: its top follows the road, its courses are as high as built, and what is too much stands in the ground.
             let every = self.kit.parts.get(&s.foot).map_or(4.0, |p| p.long);
             for w in steps(run, every).windows(2) {
-                let (a, b) = (w[0], w[1]);
+                let [a, b] = [w[0], w[1]].map(|e| Spot { road: lift.cap(e.p, e.road), ..e });
                 let high = ((a.road - a.ground).max(b.road - b.ground) / 6.0).clamp(0.5, 1.0);
                 // Its cap stays a hand below the asphalt: over it, it was a kerb inside the lane.
                 self.lay(&s.foot, a.p, b.p, [a.road - 6.2 * high - 0.08, b.road - 6.2 * high - 0.08], 1.0, high);
             }
             // Behind it plain concrete, so that no joint is a gap.
-            for w in moved(run, -0.3).windows(2) { plain_wall(self.t, w[0].p, w[1].p, 0.2, [w[0].ground - 0.5, w[1].ground - 0.5], [w[0].road - 0.05, w[1].road - 0.05]) }
+            for w in moved(run, -0.3).iter().map(|e| Spot { road: lift.cap(e.p, e.road), ..*e }).collect::<Vec<_>>().windows(2) {
+                let most = self.asphalt.as_ref().map_or(0.0, |s| (0..=8).flat_map(|k| [0.0, 0.2].map(|y| (k as f64 / 8.0, y))).map(|(t, y)| { let (u, q) = (way(w[0].p, w[1].p), mix(w[0].p, w[1].p, t)); s.over([q[0] + u[1] * y, q[1] - u[0] * y], w[0].road + (w[1].road - w[0].road) * t - 0.05) }).fold(0.0, f64::max));
+                plain_wall(self.t, w[0].p, w[1].p, 0.2, [w[0].ground - 0.5, w[1].ground - 0.5], [w[0].road - 0.05 - most, w[1].road - 0.05 - most])
+            }
             // Where the railing begins stands a post.
             for (e, other) in [(spots[0], spots[1]), (spots[spots.len() - 1], spots[spots.len() - 2])] {
                 if e.road - e.ground > 0.8 { continue }
                 let u = if dist(e.p, spots[0].p) < 0.01 { way(other.p, e.p) } else { way(e.p, other.p) };
                 if let Some(p) = self.kit.parts.get(&s.end) { self.set(p, e.p, e.road, u, 0.0, [1.0; 3]) }
+                self.run_out(e.p, [-u[0], -u[1]], dist(e.p, spots[0].p) < 0.01, free);
             }
         }
+    }
+
+    /// Before the post the barrier sinks into the ground over 3 m, so that no car meets its blunt end. `out`: the way on from the post, `first`: the road lies left of it as one
+    /// goes the other way. Not where another street, a house or a slope is.
+    fn run_out(&mut self, e: P, out: P, first: bool, free: &dyn Fn(P, f64) -> bool) {
+        let Some(part) = self.kit.parts.get("ParapetRamp") else { return };
+        let aside = if first { [-out[1], out[0]] } else { [out[1], -out[0]] };
+        let spot = |x: f64, y: f64| [e[0] + out[0] * x + aside[0] * y, e[1] + out[1] * x + aside[1] * y];
+        let (a, b) = (spot(0.4, 0.26), spot(3.4, 0.26));
+        let (za, zb) = (self.g.at(a), self.g.at(b));
+        if (za - self.g.at(e)).abs() > 0.3 || (zb - za).abs() > 0.45 || ![0.6, 1.3, 2.0, 2.7, 3.3].iter().all(|x| free(spot(*x, 0.3), 0.2)) { return }
+        // Its high end points along x, its body lies to the left of that.
+        let u = [-out[0], -out[1]];
+        let left = -u[1] * aside[0] + u[0] * aside[1];
+        let m = spot(1.9, if left > 0.0 { 0.0 } else { 0.52 });
+        self.set(part, m, (za + zb) / 2.0, u, ((za - zb) / 3.0).atan(), [1.0; 3]);
     }
 
     /// The kerb walk leaves the road as wide as it is.
     fn tunnel_wall(&mut self, run: &[Spot], look: &Look, plan: &Plan) {
         // As one looks at the wall from left to right.
-        let line: Vec<Spot> = run.iter().rev().copied().collect();
         let other = |by: f64| moved(run, by).iter().step_by(3).any(|q| deep(plan, q.p));
         let mut wall = look.wall.clone();
         // The wall on the driver's left stands between the two directions.
@@ -351,10 +451,11 @@ impl Dress<'_> {
         let Some(first) = names.first().and_then(|n| self.kit.parts.get(n)) else { return self.plain(Side::Tunnel, run) };
         // So much to the outside, if no other tunnel is there.
         let far = -first.low[1] - TOE;
-        let tight = other(far + 1.3);
-        let shift = if tight { 0.0 } else { far };
-        let line = moved(&line, -shift);
+        // Each spot by itself: one narrow spot somewhere in the tunnel put the whole wall into the outer lane.
+        let shift = set_back(run, far, &|p| deep(plan, p));
+        let line = shifted(run, &shift).into_iter().rev().collect::<Vec<_>>();
         let spots = steps(&line, 5.0);
+        let tight = shift.iter().any(|s| *s < far - 0.01);
         let kind = wall.trim_start_matches("Wall");
         for (i, w) in spots.windows(2).enumerate() {
             let (a, b) = (w[0], w[1]);
@@ -365,8 +466,19 @@ impl Dress<'_> {
             for (every, at, special) in [(12, 3, "Niche"), (36, 7, "Exit")] { let n = format!("{special}{kind}"); if whole && !tight && i % every == at && self.kit.has(&n) { name = n } }
             self.lay(&name, a.p, b.p, [a.road, b.road], 1.0, ((room + 0.15) / 5.25).clamp(0.5, 1.4));
         }
+        // At the front the kerb walk or the barrier at its foot sinks into the road.
+        let foot = if kind.starts_with("Metal") || kind.starts_with("Warm") { "EndBarrier" } else if kind.starts_with("Columns") { "EndLedge" } else { "EndWalk" };
+        for (e, o, name) in [(spots[0], spots[1], "Left"), (spots[spots.len() - 1], spots[spots.len() - 2], "Right")] {
+            let out = way(o.p, e.p);
+            let q = |x: f64| [e.p[0] + out[0] * x, e.p[1] + out[1] * x];
+            // Round a bend the tunnel goes on.
+            if plan.roofed.near(q(0.7), q(0.7)).iter().any(|s| [-1.5, 1.5].iter().any(|y| crate::osm::inside([q(0.7)[0] - out[1] * y, q(0.7)[1] + out[0] * y], &crate::surface::rings(s)[0]))) { continue }
+            let fall = (e.road - o.road) / dist(o.p, e.p).max(1.0) * 2.0;
+            let (a, b, za, zb) = if name == "Left" { (q(2.0), e.p, e.road + fall, e.road) } else { (e.p, q(2.0), e.road, e.road + fall) };
+            self.lay(&format!("{foot}{name}"), a, b, [za, zb], 1.0, 1.0);
+        }
         // A niche is 60 cm deep.
-        for w in moved(run, if tight { 0.05 } else { shift + 0.65 }).windows(2) { plain_wall(self.t, w[0].p, w[1].p, if tight { 0.1 } else { 0.3 }, [w[0].road - 0.4, w[1].road - 0.4], [w[0].ground - 0.15, w[1].ground - 0.15]) }
+        for w in shifted(run, &shift.iter().map(|s| if *s < far - 0.01 { s + 0.05 } else { s + 0.65 }).collect::<Vec<_>>()).windows(2) { plain_wall(self.t, w[0].p, w[1].p, if tight { 0.1 } else { 0.3 }, [w[0].road - 0.4, w[1].road - 0.4], [w[0].ground - 0.15, w[1].ground - 0.15]) }
     }
 
     fn ramp_wall(&mut self, run: &[Spot], look: &Look, plan: &Plan) {
@@ -377,6 +489,12 @@ impl Dress<'_> {
             let high = ((a.ground - a.road).max(b.ground - b.road) + CAP) / 3.0;
             let high = high.max(1.0);
             self.lay(&look.wing, a.p, b.p, [a.ground + CAP - 3.0 * high, b.ground + CAP - 3.0 * high], 1.0, high);
+        }
+        // Where the row begins and ends at the level of the street stands a post.
+        for e in [spots[0], spots[spots.len() - 1]] {
+            if e.ground - e.road > 1.3 { continue }
+            let u = way(spots[0].p, spots[spots.len() - 1].p);
+            if let Some(p) = self.kit.parts.get(&format!("End{}", look.wing)) { self.set(p, [e.p[0] - u[1] * 0.15, e.p[1] + u[0] * 0.15], e.ground + CAP - 3.0, u, 0.0, [1.0; 3]) }
         }
         // An iron rail between stone posts keeps people from falling in.
         for w in steps(&moved(&line, -0.2), 5.0).windows(2) { if (w[0].ground - w[0].road).max(w[1].ground - w[1].road) > 0.9 { self.lay("RampRail", w[0].p, w[1].p, [w[0].ground + CAP, w[1].ground + CAP], 1.0, 1.0) } }
@@ -520,17 +638,23 @@ impl Dress<'_> {
         let (a, b) = ([e.p[0] - across[0] * half, e.p[1] - across[1] * half], [e.p[0] + across[0] * half, e.p[1] + across[1] * half]);
         let every = self.kit.parts.get(&s.foot).map_or(4.0, |p| p.long);
         let n = (2.0 * half / every).round().max(1.0) as usize;
-        let z = e.road - 0.35 - 3.0;
-        for k in 0..n { self.lay(&s.foot, mix(a, b, k as f64 / n as f64), mix(a, b, (k + 1) as f64 / n as f64), [z, z], 1.0, 0.5) }
+        let z = e.road - 0.55 - 3.0;
+        for k in 0..n {
+            let (p, q) = (mix(a, b, k as f64 / n as f64), mix(a, b, (k + 1) as f64 / n as f64));
+            let z = [p, mix(p, q, 0.5), q].iter().map(|p| lift.cap(*p, e.road)).fold(e.road, f64::min) - e.road + z;
+            self.lay(&s.foot, p, q, [z, z], 1.0, 0.5)
+        }
         // A pier at both corners, where wall and bridge meet, beside the asphalt. Where a ramp joins, the corner of one road lies in the lanes of the other: no pier there.
         if let Some(p) = self.kit.parts.get("AbutmentPier") {
             for (corner, side, look) in [(a, -1.0, [-out[0], -out[1]]), (b, 1.0, out)] {
                 let off = |m: f64| [corner[0] + across[0] * side * m, corner[1] + across[1] * side * m];
-                if ![0.5, 1.2].iter().any(|m| [-0.8, 0.0, 0.8].iter().any(|k| { let q = off(*m); lift.covers([q[0] + out[0] * k, q[1] + out[1] * k], e.road - e.ground) })) { self.set(p, off(0.35), e.road - 6.0, look, 0.0, [1.0; 3]) }
+                if ![0.5, 1.2].iter().any(|m| [-0.8, 0.0, 0.8].iter().any(|k| { let q = off(*m); lift.covers([q[0] + out[0] * k, q[1] + out[1] * k], e.road) })) { self.set(p, off(0.35), e.road - 6.0, look, 0.0, [1.0; 3]) }
             }
         }
         let back = |p: P| [p[0] - out[0] * 0.5, p[1] - out[1] * 0.5];
-        plain_wall(self.t, back(b), back(a), 0.2, [e.ground - 0.5; 2], [e.road - 0.3; 2]);
+        // Where the road falls to one side it would come through there.
+        let most = self.asphalt.as_ref().map_or(0.0, |s| (0..=8).flat_map(|k| [-0.4, 0.4].map(|x| (k, x))).map(|(k, x)| { let p = mix(back(a), back(b), k as f64 / 8.0); s.over([p[0] + out[0] * x, p[1] + out[1] * x], e.road - 0.3) }).fold(0.0, f64::max));
+        plain_wall(self.t, back(b), back(a), 0.2, [e.ground - 0.5; 2], [e.road - 0.3 - most; 2]);
     }
     fn span(&mut self, run: &[Spot], half: f64, s: &Style, lifts: &[Lift; 2], sheet: usize, free: &dyn Fn(P, f64) -> bool) {
         if length(run) < 2.0 { return }
@@ -548,7 +672,7 @@ impl Dress<'_> {
             let u = way(o.p, e.p);
             // Only a piece of the map ends here, the bridge goes on.
             let next = [e.p[0] + u[0] * 2.5, e.p[1] + u[1] * 2.5];
-            if lifts[1].highest(next).is_some_and(|z| z > OPEN + 0.1) && lifts[1].covers(next, e.road - e.ground) { continue }
+            if lifts[1].highest(next).is_some_and(|z| z > OPEN + 0.1) && lifts[1].covers(next, e.road) { continue }
             let n = (2.0 * half).round();
             let at = |y: f64| [e.p[0] - u[1] * y, e.p[1] + u[0] * y];
             for k in 0..n as usize { self.lay("ExpansionJoint", at(half - 2.0 * half * k as f64 / n), at(half - 2.0 * half * (k + 1) as f64 / n), [e.road, e.road], 1.0, 1.0) }
@@ -561,7 +685,7 @@ impl Dress<'_> {
                 let p = [spots[i].p[0] + u[0] * by, spots[i].p[1] + u[1] * by];
                 self.pillar(s, if s.box_girder { 2.0 * half - 3.4 } else { 2.0 * half - 0.6 }).into_iter().find(|(name, wide)| {
                     let part = &self.kit.parts[name.as_str()];
-                    part.hits.iter().all(|(m, z)| { let q = [p[0] - u[1] * m[1] * wide, p[1] + u[0] * m[1] * wide]; free(q, z[0].max(z[1] * wide) / 2.0 + 0.4) && !lifts[1].passes_under(q, spots[i].road - spots[i].ground, 1.2) })
+                    part.hits.iter().all(|(m, z)| { let q = [p[0] - u[1] * m[1] * wide, p[1] + u[0] * m[1] * wide]; free(q, z[0].max(z[1] * wide) / 2.0 + 0.4) && !lifts[1].passes_under(q, spots[i].road, 1.2) })
                 }).map(|x| (p, x))
             });
             let Some((p, (name, wide))) = place else { self.stood[1] += 1; continue };
@@ -628,7 +752,8 @@ impl Dress<'_> {
         let mouths: Vec<(P, P, f64, f64, Look)> = plan.ends.iter().filter_map(|(a, b)| {
             let (m, u) = (mix(*a, *b, 0.5), way(*b, *a));
             let found = lifts[0].lowest(m).filter(|x| x.0 < -3.6);
-            if found.is_none() { plain_wall(self.t, *a, *b, 0.4, [self.g.at(*a) - ROOF, self.g.at(*b) - ROOF], [self.g.at(*a) + 0.9, self.g.at(*b) + 0.9]) }
+            // A low mouth: its beam is no thicker than the roof behind it.
+            if found.is_none() { plain_wall(self.t, *a, *b, 0.4, [self.g.at(*a) - 0.2, self.g.at(*b) - 0.2], [self.g.at(*a) + 0.9, self.g.at(*b) + 0.9]) }
             found.map(|(z, sheet)| (m, [u[1], -u[0]], dist(*a, *b) / 2.0 - 0.3, self.g.at(m) + z, self.kit.look(m, long(false, sheet))))
         }).collect();
         let mut done = vec![false; mouths.len()];
@@ -744,9 +869,32 @@ mod tests {
     }
 
     #[test]
+    fn a_stone_that_comes_through_the_next_road_is_known() {
+        let mut a = Asphalt::default();
+        a.add([[0.0, 0.0, 5.0], [10.0, 0.0, 5.0], [0.0, 10.0, 6.0]]);
+        assert!((a.over([2.0, 5.0], 5.8) - 0.35).abs() < 1e-3);
+        // An edge that has level asphalt on its right for 6 m, then nothing.
+        let mut b = Asphalt::default();
+        for t in [[[0.0, 0.0, 5.0], [6.0, -4.0, 5.0], [6.0, 0.0, 5.0]], [[0.0, 0.0, 5.0], [0.0, -4.0, 5.0], [6.0, -4.0, 5.0]]] { b.add(t) }
+        let line: Vec<Spot> = (0..6).map(|i| Spot { p: [i as f64 * 3.0, 0.0], road: 5.0, ground: 0.0 }).collect();
+        let e = b.edges(&line);
+        let low: Vec<Spot> = line.iter().map(|s| Spot { p: [s.p[0], s.p[1] - 1.0], road: 4.2, ground: 0.0 }).collect();
+        assert_eq!(b.edges(&low)[0][0].p[0], 6.0, "a railing comes out of the road above it");
+        assert_eq!((e.len(), e[0][0].p[0], e[0].len()), (1, 6.0, 4));
+        assert_eq!([a.over([2.0, 5.0], 5.4), a.over([2.0, 5.0], 9.0), a.over([8.0, 8.0], 5.8)], [0.0; 3]);
+    }
+    #[test]
     fn families() {
         assert_eq!(family("WallReliefA"), "WallRelief");
         assert_eq!(family("PortalYearsTwin13"), "PortalYearsTwin");
         assert_eq!(family("WingRelief"), "WingRelief");
+    }
+    /// One narrow spot 200 m on put every wall of a tunnel 65 cm into the outer lane.
+    #[test]
+    fn a_tunnel_wall_stands_back_wherever_it_has_room() {
+        let run: Vec<Spot> = (0..60).map(|k| Spot { p: [k as f64 * 5.0, 0.0], road: 0.0, ground: 6.0 }).collect();
+        let room = set_back(&run, 0.65, &|p| p[0] > 250.0 && p[1] < -0.8);
+        assert!(room[..40].iter().all(|r| *r > 0.64), "{room:?}");
+        assert!(room[55] < 0.4 && room.windows(2).all(|w| (w[0] - w[1]).abs() < 0.51), "{room:?}");
     }
 }

@@ -1,5 +1,6 @@
 #include "BakuSounds.h"
 #include "BakuDrive.h"
+#include "BakuEcho.h"
 #include "HAL/FileManager.h"
 #include "Components/AudioComponent.h"
 #include "Engine/Engine.h"
@@ -51,6 +52,7 @@ namespace BakuSounds
 
 	void Once(const UObject* World, USoundWave* Wave, float Loud, float Deep, float Seconds)
 	{
+		BakuEcho::Give(Wave);
 		UAudioComponent* Player = UGameplayStatics::SpawnSound2D(World, Wave, Loud, Deep);
 		UWorld* Where = GEngine ? GEngine->GetWorldFromContextObject(World, EGetWorldErrorMode::ReturnNull) : nullptr;
 		if (!Player || !Where) { return; }
@@ -95,5 +97,10 @@ namespace BakuSounds
 		Wave->QueueAudio(Raw.GetData(), Raw.Num());
 		Once(World, Wave, FMath::Clamp(Loud, 0.0f, 1.0f), Deep * FMath::FRandRange(0.94f, 1.06f), Wave->Duration);
 		Played++;
+	}
+
+	void Hit(const UObject* World, float Hard, float Loud, float Deep)
+	{
+		Play(World, Hard < 4.0f ? TEXT("bump") : Hard < Breaks ? TEXT("knock") : TEXT("crash"), Loud, Deep);
 	}
 }

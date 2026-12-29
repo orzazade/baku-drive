@@ -8,7 +8,22 @@ import lay
 
 def nets():
     f = lambda n: json.load(open(os.path.join(HERE, '..', 'metro-list', n + '.json')))
-    return [('underpass', u['id'], u) for u in f('underpasses')['underpasses']] + [('station', s['name'], s['ways_in']) for s in f('stations')['stations']]
+    stations = f('stations')['stations']
+    for s in stations:
+        for p in s['ways_in']['points']:
+            if (s['name'], p['id']) in MOVED: e, n = MOVED[s['name'], p['id']]; p['lon'] += e/(111320*cos(radians(p['lat']))); p['lat'] += n/110574
+    rows = f('underpasses')['underpasses']
+    for u in rows:
+        gone = GONE.get(u['id'], ())
+        if gone: u['points'] = [p for p in u['points'] if p['id'] not in gone]; u['links'] = [l for l in u['links'] if l['from'] not in gone and l['to'] not in gone]
+    return [('underpass', u['id'], u) for u in rows] + [('station', s['name'], s['ways_in']) for s in stations]
+
+
+# Mouths that something of our own models stands in, metres to the east and north. Koroğlu: the post of the canopy before the doors of the glass hall.
+# Ends of underpasses that come up inside one of our own buildings: the far end of this one lies in the Bus Terminal.
+GONE = {'u1514065889': ('n13831808106', 'n13831808110', 'n13831802995', 'n13831802994', 'n11813198969', 'n13831808109', 'n13831808108', 'n13831808108-foot')}
+# Memar Əcəmi-2: the doors of its eastern hall (a guessed place) stood in the passage of Memar Əcəmi, 40 m on.
+MOVED = {('Koroğlu', 'n5160776207'): (4.13, -11.8), ('Memar Əcəmi-2', 'hall-B'): (-44., 10.), ('Memar Əcəmi-2', 'cross-B2'): (-7., 3.), ('Memar Əcəmi-2', 'n5024318147-corner'): (-7., 3.)}
 
 
 SAND, GREY = ('Nəriman Nərimanov', 'Gənclik', 'İnşaatçılar', '20 Yanvar', 'Xalqlar Dostluğu'), ('Neftçilər', 'Əhmədli', 'Həzi Aslanov', 'Qara Qarayev', 'Ulduz', 'Nəsimi', 'Koroğlu', 'Dərnəgül', 'Avtovağzal', 'Memar Əcəmi-2')
@@ -34,13 +49,23 @@ def over(kind, name):
     return 'RailIron' if sum(map(ord, name)) % 5 == 0 else None
 
 
+def side(title, i):
+    """On which side of the first step its sign stands: 1 on the left, as always, -1 where a house or a road is closer than 1.2 m there and further off on the right."""
+    q = lay.terrain.STREET.get(title)
+    if not q: return 1
+    def room(s):
+        v = s*(i[6]*2.35 + .95); a = radians(i[4]); x, y = i[1] - .25*cos(a) - v*sin(a), i[2] - .25*sin(a) + v*cos(a)
+        return min([lay.terrain.to_line(x, y, *h[k], *h[(k + 1) % len(h)]) for h in q['houses'] for k in range(len(h))] + [lay.terrain.to_line(x, y, *r[:4]) - r[4]/2 for r in q['roads']] + [9.])
+    return 1 if room(1) > 1.2 or room(-1) <= room(1) else -1
+
+
 def dressed(plan, st, kind, title):
     """The laid pieces with the style in their names, and what stands in and round them. Again (name, x, y, z, turn, sx, sy)."""
     out = [(named(p, st), *v) for p, *v in plan]; put = lambda i, name, u, v, h=0., turn=0., sx=1., sy=1.: out.append((name, i[1] + cos(radians(i[4]))*u - sin(radians(i[4]))*v, i[2] + sin(radians(i[4]))*u + cos(radians(i[4]))*v, i[3] + h, i[4] + turn, sx, sy)); half = lambda i: lay.W/2*i[6]
     first = None; way = 0
     for n, i in enumerate(plan):
         if i[0] == 'DoorToHall': put(i, 'HallBehind', 0, 0, sx=.4 if any(j is not i and j[0] == i[0] and hypot(j[1] - i[1], j[2] - i[2]) < 9 for j in plan) else 1., sy=i[6])
-        if i[0] == 'Mouth': first = i; put(i, 'SignMetro' if kind == 'station' else 'SignWay', -.25, half(i) + .95, turn=-90)          # its face to those who come along the pavement
+        if i[0] == 'Mouth': first = i; put(i, 'SignMetro' if kind == 'station' else 'SignWay', -.25, side(title, i)*(half(i) + .95), turn=-90)          # its face to those who come along the pavement
         if i[0][:5] == 'Front':
             put(i, NAMES[title] if kind == 'station' else 'NamePassage', .25*i[5], 0, -.42 if i[0] == 'Front3' else .1, sy=min(1., i[6])); o = over(kind, title); x = hypot(i[1] - first[1], i[2] - first[2]) + .61*i[5]
             if o: put(first, o, 0, 0, sx=x/OPEN, sy=first[6])

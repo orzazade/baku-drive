@@ -23,7 +23,7 @@ for i in range(9): put(f'NizamiPanel{i + 1:02d}', first + i*BAY); put(f'NizamiPa
 put('NizamiPoet', wall + .069, 0, .17, 270)
 for y in (1.275 + .37 + .46, -(1.275 + .37 + .46)): put('StaffDoor', wall, y, 0, 270)
 for i in range(17): both('PlatformEdge', i*6., EDGE, 0, 6.); both('TrackWallStone', i*6., WALL, 0, 6.)
-for i in range(-2, 13): both('Track', i*10. - 4., TRACK, 0, 10.)
+for x, k, w in [(-21., 'TrackShort', 2.), (-19., 'TrackShort', 2.)] + [(i*10. - 17., 'Track', 10.) for i in range(14)]: both(k, x, TRACK, 0, w)
 for s in (1, -1):
     y = s*TRACK
     put('TunnelMouth', LENGTH, y, 0, 0) if s > 0 else put('TunnelMouth', 0, y, 0, 180)
@@ -43,6 +43,10 @@ doors = [dict(name='street', what='from the street into the hall with the turnst
          dict(name='escalators foot', what='from the slanting tunnel into the low hall', x=R(comb), y=0., z=0., turn=0, width=6.6, height=3.73),
          dict(name='platform', what='from the low hall to the platforms', x=R(a), y=0., z=0., turn=0, width=4.87, height=2.92)]
 steps = [dict(step='EscalatorStep', y=R(y), every=.405, speed=.75, runs=d, pieces=['EscalatorFoot'] + ['EscalatorMiddle']*SLOPES + ['EscalatorHead'], start=[R(comb), 0., 0.], turn=180) for y, d in ((-2.06, 'down'), (0., 'stands'), (2.06, 'up'))]
-with open(os.path.join(HERE, 'station.json'), 'w') as f:
-    f.write('{"name": "Nizami", "line": "green", "length": 102.0, "rise": %s,\n "doors_note": "turn: the way one looks when one walks through the opening from the street towards the trains; 0 is +x. x, y, z: middle of the sill",\n "doors": [\n  %s],\n "escalators_note": "EscalatorStep runs along `path` of the pieces, one every `every` metres; on the slope each step lies 0.351 m farther and 0.2025 m higher",\n "escalators": [\n  %s],\n "pieces": [\n  %s]}\n' % (R(TOPZ), ',\n  '.join(json.dumps(d, ensure_ascii=False) for d in doors), ',\n  '.join(json.dumps(d) for d in steps), ',\n  '.join(json.dumps(d) for d in L)))
+import riding, laying
+at = laying.Station('Nizami', 'green', LENGTH); at.doors = doors; place = at.on_map({'street': (40.379249, 49.829994)}, 250.7)
+rows = [{'y': k*TRACK, 'edge': k*EDGE, 'from': 0., 'to': LENGTH, 'ends': (-21., LENGTH + 21.), 'travel': -k} for k in (1, -1)]
+q = lambda v: '[\n  ' + ',\n  '.join(json.dumps(d, ensure_ascii=False) for d in v) + ']' if isinstance(v, list) and v and isinstance(v[0], dict) else json.dumps(v, ensure_ascii=False)
+out = dict(name='Nizami', line='green', length=102.0, rise=R(TOPZ), map=place, **riding.fields('Nizami', L, doors, rows, ('round', 'round'), (HERE,), place), doors_note='turn: the way one looks when one walks through the opening from the street towards the trains; 0 is +x. x, y, z: middle of the sill', doors=doors, escalators_note='EscalatorStep runs along `path` of the pieces, one every `every` metres; on the slope each step lies 0.351 m farther and 0.2025 m higher', escalators=steps, pieces=L)
+with open(os.path.join(HERE, 'station.json'), 'w') as f: f.write('{' + ',\n '.join(f'{json.dumps(k)}: {q(v)}' for k, v in out.items()) + '}\n')
 print(len(L), 'pieces stand in the station; the upper floor lies', round(TOPZ, 3), 'm over the platform, x =', round(TOPX, 3))

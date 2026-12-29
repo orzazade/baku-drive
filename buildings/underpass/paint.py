@@ -6,7 +6,7 @@ import pictures
 from pictures import band
 
 # paint -> (picture, roughness, metal, own colour (linear), extra)
-LOOK = {'Stone': ('stone', .5, 0, (1., 1., 1.)), 'Marble': ('stone', .13, 0, (1., 1., 1.)), 'Terrazzo': ('terrazzo', .16, 0, (1., 1., 1.)), 'Granite': ('granite', .45, 0, (1., 1., 1.)), 'White': ('plaster', .7, 0, (1., 1., 1.)), 'Steel': (None, .28, .9, (.8, .8, .8)), 'Lamp': (None, .5, 0, (1., 1., 1.)),
+LOOK = {'Stone': ('stone', .5, 0, (1., 1., 1.)), 'Marble': ('stone', .13, 0, (1., 1., 1.)), 'Terrazzo': ('terrazzo', .16, 0, (1., 1., 1.)), 'Granite': ('granite', .45, 0, (1., 1., 1.)), 'White': ('plaster', .7, 0, (1., 1., 1.)), 'Steel': (None, .28, .9, (.8, .8, .8)), 'Lamp': (None, .5, 0, (1., 1., 1.)), 'GlowSign': (None, .4, 0, (1., 1., 1.)),
         'Glass': (None, .04, 0, (.75, .82, .80)), 'GreenGlass': (None, .05, 0, (.10, .36, .22)), 'Print': ('print', .35, 0, (1., 1., 1.))}
 TILES = {'Stone': 2.4, 'Marble': 2.4, 'Terrazzo': 1., 'Granite': 1.3, 'White': 2.5, 'Steel': 1., 'Lamp': 1., 'Glass': 1., 'GreenGlass': 1., 'Print': 1.}
 SEE = .22                      # how much of the pane itself one sees
@@ -65,7 +65,7 @@ def write(path, pieces):
         return dict(index=seen[name, i])
     used = [m for m in LOOK if any(m in S for _, S in pieces)]
     for m in used:
-        tex, rough, metal, colour = LOOK[m]; q = dict(roughnessFactor=rough, metallicFactor=metal, baseColorFactor=[*colour, {'Glass': SEE, 'GreenGlass': .5}.get(m, 1)]); mats.append(dict(name=m, pbrMetallicRoughness=q, **(dict(alphaMode='BLEND') if 'Glass' in m else {}), **(dict(emissiveFactor=[1., .96, .88]) if m == 'Lamp' else {})))
+        tex, rough, metal, colour = LOOK[m]; q = dict(roughnessFactor=rough, metallicFactor=metal, baseColorFactor=[*colour, {'Glass': SEE, 'GreenGlass': .5}.get(m, 1)]); mats.append(dict(name=m, pbrMetallicRoughness=q, **(dict(alphaMode='BLEND') if 'Glass' in m else {}), **(dict(emissiveFactor=[1., .96, .88]) if m == 'Lamp' else dict(emissiveFactor=[1., 1., 1.]) if m == 'GlowSign' else {})))
         if tex:
             if tex not in art: art[tex] = ART[tex]()
             q['baseColorTexture'] = picture(tex, 0)

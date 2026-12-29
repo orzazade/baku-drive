@@ -5,7 +5,10 @@ import mason as m, bodies as bd, curtain as cw, ring, folded
 from curtain import lay, unit
 
 dice = np.random.default_rng(1972)
-DEEP = -3.4
+DEEP = -1.1                                               # how far everything reaches into the ground: the passages of the station begin 1.4 m under it
+FLOOR = -.7                                               # the unseen block one walks on: the map may put the hall 0.3 m lower than its passage
+# The opening of the stairs to the passages (underpass/places.json, laid by its own map), seen from above, against the clock. The stairs with their walls come from there.
+WELLS = {1: [(-2.90, -7.07), (2.31, -7.30), (2.70, 1.37), (-2.52, 1.60)], 3: [(-2.69, .30), (2.53, .07), (2.91, 8.74), (-2.31, 8.97)], 4: [(-2.43, -1.24), (2.79, -1.46), (3.16, 7.21), (-2.06, 7.43)]}
 WIDE, LONG = 6.74, 18.56                                  # granite foot
 SILL, TOP, EDGE, HIGH = .82, 5.63, 5.13, 5.60             # top of the foot; top and lower edge of the roof in front; height of the picture of the glass
 OVER, SIDE = .46, .19                                     # how far the roof stands out in front and at the sides
@@ -92,7 +95,7 @@ def walls():
 
 # --- granite foot and stair -------------------------------------------------------------------------------------------------------------------------------
 
-def foot():
+def foot(kind):
     rows = (0.02, .21, SILL - .025); inner, outer = X1 - WALL, X1
     for w in (-1, 1):
         bd.box(*sorted((w*inner, w*(outer - .03))), Y0 + .03, -Y0 - .01, DEEP, SILL - .02, 'HeroGranite', GRANITE*.5)
@@ -107,21 +110,17 @@ def foot():
     for a, b in zip(x[:-1], x[1:]):
         for z0, z1 in zip(rows[:-1], rows[1:]): bd.box(a + .003, b - .003, -Y0 - .037, -Y0 - (.012 if z0 < .1 else 0.), (z0 if z0 > .1 else -.4) + .003, z1 - .003, 'HeroGranite', GRANITE*dice.normal(1, .07))
         bd.box(a + .002, b - .002, -Y0 - WALL - .03, -Y0 + .017, SILL - .029, SILL - .002, 'HeroGranite', GRANITE*dice.normal(1.15, .05))
-    stair()
+    stair(kind)
 
 
-def stair():
-    i = X1 - WALL - .02; y = Y0 + WELL
+def stair(kind):
+    """The floor of the hall, open where the stairs to the passages go down."""
+    i = X1 - WALL - .02; rows = [-.004, .62, 1.5, *np.arange(2.4, LONG - WALL - .5, 1.24), LONG - WALL]; tones = {c: dice.normal(1.02, .03) for c in rows}
     for a, b in zip(np.linspace(-i, i, 5)[:-1], np.linspace(-i, i, 5)[1:]):
         bd.box(a*1.139 + .003, b*1.139 - .003, Y0 - .34 + .003, Y0 - .004, DEEP, .045, 'HeroStone', PALE*dice.normal(1.02, .03))
-        for c, d in ((-.004, .62), (.62, 1.5), (1.5, WELL)): bd.box(a + .003, b - .003, Y0 + c + .003, Y0 + d - .003, DEEP, .045, 'HeroStone', PALE*dice.normal(1.02, .03))
-    for k in range(STEPS):
-        z = .045 - RISE*(k + 1); bd.box(-i - .02, i + .02, y + k*TREAD, y + (k + 1)*TREAD + .02, DEEP, z, 'HeroStone', PALE*dice.normal(.9, .02)); bd.box(-i + .02, i - .02, y + k*TREAD + .262, y + k*TREAD + .315, z - .02, z + .003, 'HeroGranite', GRANITE*.8)
-    e = y + STEPS*TREAD; bd.box(-i - .02, i + .02, e, -Y0 - WALL + .02, DEEP, .045 - RISE*STEPS - .01, 'HeroStone', PALE*.7); bd.box(-i, i, -Y0 - WALL - .06, -Y0 - WALL + .01, DEEP, SILL - .04, 'HeroStone', PALE*.75); bd.box(-1.9, 1.9, -Y0 - WALL - .09, -Y0 - WALL - .05, DEEP, -.75, 'HeroSteel', DARK*.5)
-    slope = -RISE/TREAD; run = np.array([-.35, 0., STEPS*TREAD, STEPS*TREAD + .5]); up = np.array([0., 0., slope*STEPS*TREAD, slope*STEPS*TREAD])
-    for x, n in ((0., 1), (-.07, 0), (-i + .10, 0), (i - .10, 0)):          # handrails
-        for h in ((.95, .62) if n else (.95,)) if x > -.05 or x < -1 else (): L = np.column_stack([np.full(4, x), y + run, .045 + up + h]); bd.bars(L[:-1], L[1:], .05, .05, 'HeroSteel', CHROME)
-        if n: q = np.linspace(-.3, STEPS*TREAD + .4, 8); g = .045 + np.interp(q, run, up); bd.bars(np.column_stack([0*q + x, y + q, g - .3]), np.column_stack([0*q + x, y + q, g + .95]), .045, .045, 'HeroSteel', CHROME)
+        for c, d in zip(rows[:-1], rows[1:]):
+            for q in m.outside([[(a + .003, Y0 + c + .003), (b - .003, Y0 + c + .003), (b - .003, Y0 + d - .003), (a + .003, Y0 + d - .003)]], WELLS[kind]):
+                if abs(m.area(q)) > .004: bd.prism(q, -.35, .045, 'HeroStone', PALE*tones[c])
 
 
 # --- outside ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -183,18 +182,23 @@ def ground(kind):
 
 
 def hull(kind):
-    """What cars bump into: the side walls with the roof line, the stair behind a flat landing, lamps, benches."""
+    """What cars and people bump into: the side walls, the roof, the floor with the opening of the stairs, lamps, benches."""
     s = np.array([0., 1.8, 4., 7., 10.5, 14., 16.5, 18.56]); up = np.maximum(top(s), SILL); box = lambda x0, x1, y0, y1, z0, z1: m.hull_prism([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z0, z1)
     for w in (-1, 1):
         a, b = sorted((w*(X1 - .5), w*X1))
-        for i in range(len(s) - 1): m.hull_prism([(a, Y0 + s[i]), (b, Y0 + s[i]), (b, Y0 + s[i + 1]), (a, Y0 + s[i + 1])], DEEP, [up[i], up[i], up[i + 1], up[i + 1]])
+        for i in range(len(s) - 1): m.hull_prism([(a, Y0 + s[i]), (b, Y0 + s[i]), (b, Y0 + s[i + 1]), (a, Y0 + s[i + 1])], FLOOR, [up[i], up[i], up[i + 1], up[i + 1]])
     k = X1 - .49
-    for i in range(1, len(s) - 1): m.hull_prism([(-k, Y0 + s[i] + .6*(i == 1)), (k, Y0 + s[i] + .6*(i == 1)), (k, Y0 + s[i + 1]), (-k, Y0 + s[i + 1])], DEEP, [up[i], up[i], up[i + 1], up[i + 1]])
-    m.hull_prism([(-X1 - SIDE, Y0 - OVER), (X1 + SIDE, Y0 - OVER), (X1 + SIDE, Y0 + .3), (-X1 - SIDE, Y0 + .3)], 3.6, TOP); m.hull_prism(YARD, DEEP, 0.); pole = lambda x, y, r, h: m.hull_prism([(x + r*np.cos(t), y + r*np.sin(t)) for t in np.pi/8 + np.arange(8)*np.pi/4], DEEP, h)
+    # The roof; below it one walks in. In short pieces: the underside of each is flat, and a long one hangs over the stairs lower than the glass. What it needs to be thick lies above the glass.
+    f = np.unique(np.concatenate([np.linspace(s[i], s[i + 1], max(2, int(np.ceil((s[i + 1] - s[i])/.8)) + 1)) for i in range(1, len(s) - 1)])); h = np.interp(f, s, up)
+    for i in range(len(f) - 1): m.hull_prism([(-k, Y0 + f[i]), (k, Y0 + f[i]), (k, Y0 + f[i + 1]), (-k, Y0 + f[i + 1])], h[i + 1] - .12, [v + .4 for v in (h[i], h[i], h[i + 1], h[i + 1])])
+    box(-k, k, -Y0 - WALL, -Y0, FLOOR, SILL)
+    for q in m.outside([[(-k, Y0 - .34), (k, Y0 - .34), (k, -Y0 - WALL), (-k, -Y0 - WALL)]], WELLS[kind]):
+        if abs(m.area(q)) > .01: m.hull_prism(q, FLOOR, .045)
+    m.hull_prism([(-X1 - SIDE, Y0 - OVER), (X1 + SIDE, Y0 - OVER), (X1 + SIDE, Y0 + .3), (-X1 - SIDE, Y0 + .3)], 3.6, TOP); [m.hull_prism(q, FLOOR, 0.) for q in m.outside([YARD], WELLS[kind]) if abs(m.area(q)) > .01]; pole = lambda x, y, r, h: m.hull_prism([(x + r*np.cos(t), y + r*np.sin(t)) for t in np.pi/8 + np.arange(8)*np.pi/4], DEEP, h)
     seat = lambda x, y: box(x - .5, x + .5, y - .9, y + .9, DEEP, .9)
     for x, y in {1: [(9.8, -3.3)], 3: [(6.3, 3.4)], 4: [(-7.6, -5.6)]}[kind]: pole(x, y, .30, 7.6)
     for x, y in {1: [(10.3, -13.6), (18.4, -28.4)], 3: [(8.2, -17.)], 4: [(8.2, -17.)]}[kind]: seat(x, y)
     if kind == 4: pole(-16.2, -9.2, 2.25, 6.5)
 
 
-def parts(kind): return dict(roof=roof, walls=walls, foot=foot, ground=lambda: ground(kind)), lambda: hull(kind)
+def parts(kind): return dict(roof=roof, walls=walls, foot=lambda: foot(kind), ground=lambda: ground(kind)), lambda: hull(kind)

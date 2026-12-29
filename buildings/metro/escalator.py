@@ -103,15 +103,17 @@ def ends(p, x, s, z0):
     for k in LANES:
         for sd in (-1, 1):
             y = k*SPACE + sd*.605; R = .34; zc = z0 + .955 - R; t = np.linspace(pi/2, -pi/2, 13); C = [(x + s*R*cos(q)*.95, zc + R*sin(q)) for q in t]
-            q = sorted((y - .05, y + .05)); O = [(x, zc + R - .035)] + [(x + s*(R - .035)*cos(a)*.95, zc + (R - .035)*sin(a)) for a in t[1:-1]] + [(x, zc - R + .035)]; O = O if s < 0 else O[::-1]
+            q = sorted((y - .05, y + .05)); O = [(x, zc + R - .035)] + [(x + s*(R - .019)*cos(a)*.95, zc + (R - .019)*sin(a)) for a in t[1:-1]] + [(x, zc - R + .035)]; O = O if s < 0 else O[::-1]
             p.prism('Metal', O[::-1] if s < 0 else O[::-1], q[0], q[1], 'y', ALU, (True, True), True, closed=False)
+            O = [(k*SPACE + sd*a, z0 + b) for a, b in ((.560, .90), (.548, .925), (.560, .955), (.585, RAILTOP), (.625, RAILTOP), (.650, .955), (.662, .925), (.650, .90))]; p.poly('Paint', [(x, *q) for q in (O if (sd > 0) == (s < 0) else O[::-1])], None, RUBBER)          # the cut of the straight handrail
             for i in range(12):          # the handrail round the nose
                 (x0, w0), (x1, w1) = C[i], C[i + 1]
-                for u, v in zip(((-.057, 0), (-.045, .015), (.045, .015), (.057, 0))[:-1], ((-.045, .015), (.045, .015), (.057, 0))):
-                    n0, n1 = np.array([s*cos(t[i]), sin(t[i])]), np.array([s*cos(t[i + 1]), sin(t[i + 1])]); Q = lambda c, n, h: (c[0] + n[0]*(h[1] - .02), y + h[0], c[1] + n[1]*(h[1] - .02)); P = [Q(C[i], n0, u), Q(C[i], n0, v), Q(C[i + 1], n1, v), Q(C[i + 1], n1, u)]; nn = [np.array([n0[0], (u[0] + v[0])*6, n0[1]])]*2 + [np.array([n1[0], (u[0] + v[0])*6, n1[1]])]*2; p.oriented('Paint', P, [m/np.linalg.norm(m) for m in nn], [(0, 0), (.1, 0), (.1, .1), (0, .1)], [(0, 1, 2), (0, 2, 3)], RUBBER)
+                for u, v, f in (((-.057, 0), (-.045, .015), 1), ((-.045, .015), (.045, .015), 1), ((.045, .015), (.057, 0), 1), ((.057, 0), (-.057, 0), -1)):          # the last one shuts it at the back
+                    n0, n1 = np.array([s*cos(t[i]), sin(t[i])]), np.array([s*cos(t[i + 1]), sin(t[i + 1])]); Q = lambda c, n, h: (c[0] + n[0]*(h[1] - .02), y + h[0], c[1] + n[1]*(h[1] - .02)); P = [Q(C[i], n0, u), Q(C[i], n0, v), Q(C[i + 1], n1, v), Q(C[i + 1], n1, u)]; nn = [np.array([f*n0[0], (u[0] + v[0])*6, f*n0[1]])]*2 + [np.array([f*n1[0], (u[0] + v[0])*6, f*n1[1]])]*2; p.oriented('Paint', P, [m/np.linalg.norm(m) for m in nn], [(0, 0), (.1, 0), (.1, .1), (0, .1)], [(0, 1, 2), (0, 2, 3)][::f], RUBBER)
     # plates that close the ends
     for a, b in fields(.505):
-        p.poly('Paint', [(x, a, z0 - .02), (x, b, z0 - .02), (x, b, z0 + SHELF), (x, a, z0 + SHELF)][::1 if s > 0 else -1], None, 'a9aeb1'); q = sorted((x, x + s*.02)); p.box('Metal', (q[0], a + .17, z0 + .12), (q[1], b - .17, z0 + .78), 'bfc4c6', skip='X' if s < 0 else 'x')
+        q = sorted((x + s*.004, x - s*.02)); p.box('Paint', (q[0], a - .005, z0 - .02), (q[1], b + .005, z0 + SHELF + .002), 'a9aeb1', skip='z'); q = sorted((x + s*.004, x + s*.022))
+        if b - a > .40: p.box('Metal', (q[0], a + .17, z0 + .12), (q[1], b - .17, z0 + .78), 'bfc4c6', skip='X' if s < 0 else 'x')
     q = sorted((x - s*.0, x + s*.75))
     for k in LANES:          # ribbed plate, comb with yellow teeth
         c = k*SPACE; p.box('Metal', (q[0], c - .62, z0), (q[1], c + .62, z0 + .006), '8f9295', skip='z'); [p.box('Metal', (q[0] + .02, c - .60 + .06*i, z0 + .006), (q[1] - .02, c - .582 + .06*i, z0 + .009), 'a9acae', skip='z') for i in range(20)]
@@ -122,9 +124,15 @@ def path(Z, a, b, n):
     x = np.linspace(a, b, n); return [[round(float(q), 4), round(float(Z(q)), 4)] for q in x]
 
 
+def knots(Z, a, b, off=.03):
+    """Places from a to b between which the straight line stays within `off` of the path."""
+    x = np.linspace(a, b, 60); z = np.array([float(Z(q)) for q in x]); d = np.abs(z - z[0] - (z[-1] - z[0])*(x - a)/(b - a)); i = int(d.argmax()); return [float(a), float(b)] if d[i] < off else knots(Z, a, float(x[i]), off)[:-1] + knots(Z, float(x[i]), b, off)
+
+
 def slope(p, X, Z):
     """What one walks on and bumps into, in short boxes that follow the slope."""
-    for k in LANES: p.ramp((X[0], k*SPACE, float(Z(X[0]))), (X[-1], k*SPACE, float(Z(X[-1]))), 1.0)
+    Q = knots(Z, X[0], X[-1])
+    for k in LANES: [p.ramp((a, k*SPACE, float(Z(a))), (b, k*SPACE, float(Z(b))), 1.0) for a, b in zip(Q[:-1], Q[1:])]
     for a, b in zip(X[:-1], X[1:]):
         for y0, y1 in fields(.55): p.hits_box((a, y0, float(Z(a)) - .4), (b, y1, float(Z(b)) + .97))
 

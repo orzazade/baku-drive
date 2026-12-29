@@ -11,4 +11,8 @@ else
   [[ -x $game[1] ]] || { print "FAILED: there is no app yet, run tools/app.zsh first (or EDITOR_GAME=1 for the game out of the editor)"; exit 1 }
   newer=($root/unreal/Content/**/*.(umap|uasset)(.N) $root/unreal/(Source|Config)/**/*(.N))
   for f in $newer; do if [[ $f -nt $game[1] ]]; then print "FAILED: the app is older than ${f#$root/}, run tools/app.zsh first (or EDITOR_GAME=1 for the game out of the editor)"; exit 1; fi; done
+  # Unreal's own memory counter (FLLMTracker::PopTag, not in the game for players) falls in some 1 of 20 starts, while the system opens the program and before one line of ours has run. So one that is dead
+  # within 4 seconds starts once more, and says so in its log. A fault of our own falls the second time too.
+  again() { local since=$EPOCHREALTIME r=0; "$@" || r=$?; if (( r > 128 && EPOCHREALTIME - since < 4 )); then printf 'FELL AT THE START after %.1f s (signal %d), once more\n' $(( EPOCHREALTIME - since )) $(( r - 128 )); r=0; "$@" || r=$?; fi; return $r }
+  zmodload zsh/datetime; game=(again $game)
 fi

@@ -96,6 +96,11 @@ pub struct Map {
     pub greens: Vec<Vec<P>>,
     /// For each of `greens` that comes from the map, the share of 10 m squares with a tree.
     pub leafy: Vec<f64>,
+    /// Orchards, which stand in rows, and the heath with a bush here and there.
+    pub orchards: Vec<Vec<P>>,
+    pub heath: Vec<Vec<P>>,
+    /// Tracks of the railway on the ground.
+    pub rails: Vec<Vec<P>>,
     /// Pools and canals.
     pub water: Vec<Vec<P>>,
     /// Ways for walkers, with their width, and the squares.
@@ -274,7 +279,7 @@ pub fn read(paths: &[&str], f: &Frame, gone: &[crate::floors::Gone]) -> Map {
         }).collect());
         over.push(Over { id: *id, line, plain: tag(w, "highway") != "footway", steps });
     }
-    let mut m = Map { over, bent, pos: HashMap::new(), roads: vec![], buildings: vec![], coast: vec![], asphalt: vec![], tints: vec![], paved: vec![], signals: vec![], gates: vec![], bus_stops: vec![], crossings: vec![], trees: vec![], greens: vec![], leafy: vec![], water: vec![], paths: vec![], stairs: vec![], squares: vec![], lamps: vec![], cuts: vec![], walls: vec![], air: vec![], parks: vec![], lawns: vec![] };
+    let mut m = Map { over, bent, pos: HashMap::new(), roads: vec![], buildings: vec![], coast: vec![], asphalt: vec![], tints: vec![], paved: vec![], signals: vec![], gates: vec![], bus_stops: vec![], crossings: vec![], trees: vec![], greens: vec![], leafy: vec![], orchards: vec![], heath: vec![], rails: vec![], water: vec![], paths: vec![], stairs: vec![], squares: vec![], lamps: vec![], cuts: vec![], walls: vec![], air: vec![], parks: vec![], lawns: vec![] };
     let beside = |ns: &Vec<i64>| ns.iter().any(|n| near(&pos[n])) && !ns.iter().any(|n| f.first(pos[n]));
     let airfields: Vec<Vec<P>> = ids.iter().filter(|i| tag(ways[i], "aeroway") == "aerodrome" && way_nodes[i].len() > 3 && beside(&way_nodes[i])).map(|i| ring(&way_nodes[i])).collect();
     // Where planes roll: 90 m around it nobody planted anything.
@@ -319,6 +324,9 @@ pub fn read(paths: &[&str], f: &Frame, gone: &[crate::floors::Gone]) -> Map {
         if tag(w, "aeroway") != "" && tag(w, "building") == "" && beside(ns) {
             m.air.push(Air { kind: tag(w, "aeroway").to_string(), line: if tag(w, "aeroway") == "apron" && ring_here { ring(ns) } else { ns.iter().map(|n| pos[n]).collect() }, width: num(tag(w, "width")), name: tag(w, "ref").to_string() });
         }
+        if ring_here && tag(w, "landuse") == "orchard" { m.orchards.push(ring(ns)) }
+        if ring_here && tag(w, "natural") == "heath" { m.heath.push(ring(ns)) }
+        if tag(w, "railway") == "rail" && tag(w, "tunnel") == "" && tag(w, "bridge") == "" { for piece in cut(ns) { m.rails.push(piece.iter().map(|n| pos[n]).collect()) } }
         if ring_here && tag(w, "amenity") == "parking" && tag(w, "building") == "" && beside(ns) { m.parks.push(ring(ns)) }
         // A basin of more than 27 m has the water of the map with the jets in its middle, a smaller fountain brings its own.
         if ring_here && (tag(w, "natural") == "water" || tag(w, "amenity") == "fountain" && area(&ring(ns)).abs() > 570.0) { m.water.push(ring(ns)) }
@@ -409,13 +417,44 @@ pub fn add_houses(path: &str, f: &Frame, not: Option<&Frame>, first: i64, m: &mu
     m.buildings.extend(new);
     n
 }
+/// The map calls a short way through a house a tunnel one level down. With both ends on ways at the height of the street, and with no way over it, it has nothing to
+/// dive for: it dived all the same, and one of them became too steep to drive. Such ways stay on the ground. Gives how many there were.
+pub fn passages(m: &mut Map) -> usize {
+    let line = |r: &Road| r.nodes.iter().filter_map(|n| m.pos.get(n).copied()).collect::<Vec<P>>();
+    let side = |a: P, b: P, c: P| (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    let cross = |a: P, b: P, c: P, d: P| side(a, b, c) * side(a, b, d) < 0.0 && side(c, d, a) * side(c, d, b) < 0.0;
+    let flat: Vec<usize> = (0..m.roads.len()).filter(|&i| {
+        let r = &m.roads[i];
+        if r.level >= 0 || r.kind != "service" || r.nodes.len() < 2 { return false }
+        let l = line(r);
+        if l.windows(2).map(|s| (s[0][0] - s[1][0]).hypot(s[0][1] - s[1][1])).sum::<f64>() > 45.0 { return false }
+        [r.nodes[0], r.nodes[r.nodes.len() - 1]].iter().all(|n| m.roads.iter().any(|q| q.level >= 0 && q.nodes.contains(n)))
+            && !m.roads.iter().any(|q| q.level > r.level && line(q).windows(2).any(|t| l.windows(2).any(|s| cross(s[0], s[1], t[0], t[1]))))
+    }).collect();
+    for i in &flat { m.roads[*i].level = 0 }
+    flat.len()
+}
 pub fn ends(r: &[P]) -> (P, P) {
     r.iter().fold(([f64::MAX; 2], [f64::MIN; 2]), |e, p| ([e.0[0].min(p[0]), e.0[1].min(p[1])], [e.1[0].max(p[0]), e.1[1].max(p[1])]))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::pieces;
+    use super::{passages, pieces, Map, Road};
+
+    /// Seven of them in Baku, one 21 % steep beside Məhəmməd Hadi Street.
+    #[test]
+    fn a_short_way_through_a_house_stays_on_the_ground_and_an_underpass_does_not() {
+        let road = |id, nodes: &[i64], kind: &str, level| Road { id, nodes: nodes.to_vec(), kind: kind.into(), name: String::new(), sign: String::new(), width: 3.0, lanes: 1, dir: 0, level, setts: false, ramp: false };
+        let mut m = Map::default();
+        for (n, p) in [(1, [0.0, 0.0]), (2, [26.0, 2.0]), (3, [-40.0, 0.0]), (4, [55.0, 5.0]), (5, [0.0, 100.0]), (6, [26.0, 100.0]), (7, [-40.0, 100.0]), (8, [60.0, 100.0]), (9, [13.0, 60.0]), (10, [13.0, 140.0]), (11, [80.0, 5.0])] { m.pos.insert(n, p); }
+        m.roads = vec![road(1, &[1, 2], "service", -1), road(2, &[3, 1], "service", 0), road(3, &[2, 4], "service", 0),
+            // The same under a street; and one that ends below, in a car park.
+            road(4, &[5, 6], "service", -1), road(5, &[7, 5], "service", 0), road(6, &[6, 8], "service", 0), road(7, &[9, 10], "primary", 0), road(8, &[4, 11], "service", -1)];
+        assert_eq!(passages(&mut m), 1);
+        assert_eq!(m.roads.iter().map(|r| r.level).collect::<Vec<_>>(), [0, 0, 0, -1, 0, 0, 0, -1]);
+    }
+
     #[test]
     fn a_street_over_the_seam_keeps_its_old_piece_and_goes_on_from_its_last_point() {
         // 1 to 9 lie in the first box, 10 to 19 on the strip, 20 and more nowhere.

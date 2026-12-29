@@ -19,15 +19,15 @@ def wallface(p, P, look, tint='f1e9de', mat='Marble'):
 
 def girih(p, x, y0, y1, z0, z1, look):
     """The strip of eight-cornered stars beside the glass, as on the front of the station: rings of eight bars joined by short ones."""
-    w = y1 - y0; n = round((z1 - z0)/(w/2)); a = w/2; hz = (z1 - z0)/n; b, d = .030, .06; Q = lambda y, z: (x, y0 + y, z0 + z)
+    w = y1 - y0; n = round((z1 - z0)/(w/2)); a = w/2; hz = (z1 - z0)/n; b, d = .030, .06; Q = lambda y, z, o=0.: (x + o*.0006, y0 + y, z0 + z)          # o: bars that cross do not share a plane
     for j in range(n):
         for i in range(2):
             c = np.array([(i + .5)*a, (j + .5)*hz]); r = np.array([a, hz])/2; k = .42; o = [c + r*np.array(q) for q in ((-1, -k), (-k, -1), (k, -1), (1, -k), (1, k), (k, 1), (-k, 1), (-1, k))]
             for m in (0, 2, 4, 6): p.bar('Paint', Q(*o[m]), Q(*o[m + 1]), b, d, look, 'd9d6cd')
             s = [c + r*.48*np.array(q) for q in ((-1, -k), (-k, -1), (k, -1), (1, -k), (1, k), (k, 1), (-k, 1), (-1, k))]
-            for m in range(8): p.bar('Paint', Q(*s[m]), Q(*s[(m + 1) % 8]), b, d*.9, look, 'd9d6cd')
-            for u, v in ((-1, 0), (1, 0), (0, -1), (0, 1)): p.bar('Paint', Q(*(c + r*np.array((u, v))*.48)), Q(*(c + r*np.array((u, v)))), b, d*.9, look, 'd9d6cd')
-    for y in (.0, w): p.bar('Paint', Q(y, 0), Q(y, z1 - z0), .05, .09, look, 'd9d6cd')
+            for m in range(8): p.bar('Paint', Q(*s[m], 1 + m % 2), Q(*s[(m + 1) % 8], 1 + m % 2), b, d*.9, look, 'd9d6cd')
+            for u, v in ((-1, 0), (1, 0), (0, -1), (0, 1)): p.bar('Paint', Q(*(c + r*np.array((u, v))*.48), 3 + (u == 0) + 2*(u + v > 0)), Q(*(c + r*np.array((u, v))), 3 + (u == 0) + 2*(u + v > 0)), b, d*.9, look, 'd9d6cd')
+    for y in (.0, w): p.bar('Paint', Q(y, 0, -1), Q(y, z1 - z0, -1), .05, .09, look, 'd9d6cd')
 
 
 def top():

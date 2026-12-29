@@ -1,11 +1,16 @@
 #include "BakuWalker.h"
+#include "BakuBike.h"
 #include "BakuNight.h"
 #include "BakuBody.h"
 #include "BakuDrive.h"
 #include "BakuDrivePawn.h"
 #include "BakuHelp.h"
+#include "BakuMetro.h"
+#include "BakuMetroRide.h"
 #include "BakuSounds.h"
+#include "BakuStory.h"
 #include "BakuTraffic.h"
+#include "BakuVault.h"
 #include "Animation/AnimInstance.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -146,6 +151,7 @@ void ABakuWalker::BeginPlay()
 		Shown->AddTickPrerequisiteComponent(GetMesh());
 		GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 		GetMesh()->SetVisibility(false);
+		NewObject<UBakuVault>(this, TEXT("Vault"))->RegisterComponent();	// Space goes over walls and up on things
 		return;
 	}
 	USkeletalMesh* Body = Find<USkeletalMesh>(TEXT("/Game/People/Player.Player"));
@@ -201,7 +207,8 @@ void ABakuWalker::MouseUp(float Value) { if (Value != 0.0f && FMath::Abs(Value) 
 
 void ABakuWalker::Back()
 {
-	if (!Car.IsValid()) { return; }
+	// Below the street his car is far over him, behind a city that is not there just now.
+	if (UBakuMetroRide::Rescue(this) || !Car.IsValid()) { return; }
 	// To the door of his car. When he stands there already, or both doors are blocked, out onto the next street.
 	const FTransform Last = Car->GetBody()->Stands();
 	const bool bThere = FVector::Dist(Last.GetLocation(), GetActorLocation()) < 450.0;
@@ -218,15 +225,29 @@ void ABakuWalker::Back()
 	if ( Car->GetHelp()->RoadNear(GetActorLocation(), GetActorRotation().Yaw, Spot, bThere ? 900.0f : 0.0f)) { SetActorLocation(Spot.GetLocation() + FVector(0.0, 0.0, 120.0), false, nullptr, ETeleportType::TeleportPhysics); GetCharacterMovement()->StopMovementImmediately(); }
 }
 
+/** The motorcycle is at hand, and nearer than any car; or he stands between them and looks at it. */
+bool ABakuWalker::WantsBike(double ToLast, double ToOther) const
+{
+	const double ToBike = Car->ToBike(GetActorLocation());
+	if (ToBike > Reach * 0.7) { return false; }
+	const auto Looks = [this](const FVector& What) { return GetControlRotation().Vector().GetSafeNormal2D() | (What - GetActorLocation()).GetSafeNormal2D(); };
+	return ToBike <= FMath::Min(ToLast, ToOther) || Looks(Car->GetBike()->Stands().GetLocation()) > FMath::Max(0.5, Looks(Car->GetBody()->Stands().GetLocation()));
+}
+
 bool ABakuWalker::GetIn()
 {
+	// Twice F at a gate: the second one would put him into the car beside it while the first takes him below.
+	if (UBakuMetroRide::Busy(this) || UBakuMetroRide::Use(this)) { return true; }
+	if (const UBakuMetro* Metro = UBakuMetro::Of(this); Metro && Metro->IsUnder()) { return false; }	// the cars in the street over him
 	if (!Car.IsValid()) { return false; }
+	if (Car->GetStory() && Car->GetStory()->Use(GetActorLocation())) { return true; }
 	// His last car stands where he left it, or he has seen another one that is nearer.
 	const FTransform Last = Car->GetBody()->Stands();
 	const FVector In = Last.InverseTransformPositionNoScale(GetActorLocation());
 	const double ToLast = In.Z < -150.0 || In.Z > 300.0 ? 1.0e9 : FVector2D(FMath::Max(FMath::Abs(In.X) - 220.0, 0.0), FMath::Max(FMath::Abs(In.Y) - 90.0, 0.0)).Size();
 	UBakuTraffic::FFound Found;
 	const bool bOther = Car->GetTraffic() && Car->GetTraffic()->Nearest(GetActorLocation(), Reach, Found, GetControlRotation().Vector());
+	if (WantsBike(ToLast, bOther ? Found.Far : 1.0e9)) { Car->OntoTheBike(); return true; }
 	if (ToLast > Reach && !bOther) { return false; }
 	// Nobody is thrown out of his car while the own one is at hand.
 	Car->Enter(bOther && Found.Far < ToLast && !(Found.bDriven && ToLast <= Reach) ? &Found : nullptr);
@@ -282,6 +303,8 @@ void ABakuWalker::Tick(float Delta)
 		const FVector In = Car->GetBody()->Stands().InverseTransformPositionNoScale(Here);
 		const bool bLast = FMath::Abs(In.X) < 220.0 + Reach && FMath::Abs(In.Y) < 90.0 + Reach && FMath::Abs(In.Z) < 300.0;
 		const bool bOther = Car->GetTraffic() && Car->GetTraffic()->Nearest(Here, Reach, Found, GetControlRotation().Vector());
-		Car->GetHelp()->Offer(bOther && Found.bDriven && !bLast ? TEXT("F  take this car") : bLast || bOther ? TEXT("F  get in") : FString());
+		const FString Tells = Car->GetStory() ? Car->GetStory()->Offers(Here) : FString();
+		Car->GetHelp()->Offer(!Tells.IsEmpty() ? Tells : WantsBike(FVector2D(FMath::Max(FMath::Abs(In.X) - 220.0, 0.0), FMath::Max(FMath::Abs(In.Y) - 90.0, 0.0)).Size(), bOther ? Found.Far : 1.0e9) ? TEXT("F  ride the motorcycle") : bOther && Found.bDriven && !bLast ? TEXT("F  take this car") : bLast || bOther ? TEXT("F  get in") : FString());
+		UBakuMetroRide::Offer(this);
 	}
 }

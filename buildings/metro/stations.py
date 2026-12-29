@@ -19,10 +19,11 @@ def build(home, name, modules, group):
             p = maker(); assert p.name == k, k; S = p.done(); V = np.concatenate([s['V'] for s in S.values()]); lo, hi = V.min(0), V.max(0); n = sum(len(s['F']) for s in S.values()); made.append((k, S))
             table.append(dict(name=k, group=group, what=p.what, size=dict(x=R([lo[0], hi[0]]), y=R([lo[1], hi[1]]), z=R([lo[2], hi[2]])), triangles=n, limit=p.limit, materials=[q for q in core.LOOK if q in S], **p.about_())); print(f"{k:22s} {n:6d} of {p.limit:6d} triangles  {hi[0] - lo[0]:.2f} x {hi[1] - lo[1]:.2f} x {hi[2] - lo[2]:.2f} m  {', '.join(S)}", flush=True)
     if 'keep' in o:
-        os.makedirs(o['keep'], exist_ok=True); code = hashlib.sha256(b''.join(open(m.__file__, 'rb').read() for m in modules if getattr(m, 'ARTIST', 0)) + b''.join(open(os.path.join(HERE, f), 'rb').read() for f in ('core.py', 'steel.py', 'posters.py'))).hexdigest()[:12]
+        import signs
+        os.makedirs(o['keep'], exist_ok=True); shared = hashlib.sha256(b''.join(open(os.path.join(d, f), 'rb').read() for d, L in ((HERE, ('core.py', 'steel.py', 'posters.py', 'stones.py', 'shallow.py')), (os.path.join(HERE, '..', 'kit'), ('pictures.py',)), (os.path.join(HERE, '..', 'street-life'), ('draw.py', 'shapes.py'))) for f in L)).hexdigest()
         def kept(k, f):
             def get():
-                p = os.path.join(o['keep'], f'{name}-{k}-{code}.npz')
+                p = os.path.join(o['keep'], f'{name}-{k}-{signs.short(f, shared)}.npz')
                 if not os.path.exists(p): np.savez(p, *[np.zeros(0) if a is None else a.astype('f4') for a in f()])
                 with np.load(p) as z: return tuple(None if z[q].size == 0 else z[q] for q in sorted(z.files, key=lambda n: int(n.split('_')[1])))
             return get
@@ -59,11 +60,11 @@ def stripe(polys, a, b, w, mark):
     return out
 
 
-def shape(polys, O, mark):
-    """The same for everything inside a convex outline (against the clock), such as a disc."""
-    O = np.asarray(O, float); out = []
+def shape(polys, O, mark, tight=False):
+    """The same for everything inside a convex outline (against the clock), such as a disc. tight: slabs the outline does not reach stay whole."""
+    O = np.asarray(O, float); out = []; lo, hi = O.min(0) - 1e-6, O.max(0) + 1e-6
     for P, k, s in polys:
-        if k is not None: out.append((P, k, s)); continue
+        if k is not None or (tight and ((np.max(P, 0) <= lo).any() or (np.min(P, 0) >= hi).any())): out.append((P, k, s)); continue
         for i in range(len(O)):
             e = O[(i + 1) % len(O)] - O[i]; n = np.array([e[1], -e[0]])/np.linalg.norm(e); P, away = halves(P, n, n@O[i])
             if away is not None: out.append((away, None, s))

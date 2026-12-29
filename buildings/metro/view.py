@@ -1,5 +1,5 @@
 """Puts a station together from its list and takes test pictures, lit only by the lamps in pieces.json.
-nice blender -b --factory-startup -P metro/view.py -- <Metro.glb> <picture.jpg> eye=x,y,z to=x,y,z [wide=65] [w=1200] [h=800] [samples=96] [bright=0] [station=metro/station.json] [table=metro/pieces.json] [far=60] [shots=file]
+nice blender -b --factory-startup -P metro/view.py -- <Metro.glb> <picture.jpg> eye=x,y,z to=x,y,z [wide=65] [w=1200] [h=800] [samples=96] [bright=0] [day=1] [station=metro/station.json] [table=metro/pieces.json] [far=60] [shots=file]
 Several pieces files: a.glb,b.glb, and table=a.json,b.json. far: pieces and lamps farther than this from the eye are left out. shots: a file with lines "picture.jpg eye=... to=... wide=... bright=...", all from one loading."""
 import bpy, sys, os, math, json, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', 'kit')]
@@ -43,6 +43,8 @@ def main():
             q = l.split()
             if q and q[0][0] != '#': shots.append([q[0], {**o, **dict(x.split('=', 1) for x in q[1:])}])
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[1].default_value = 0
+    if 'day' in o:          # stations in the open: grey sky and a soft sun
+        b = w.node_tree.nodes['Background']; b.inputs[0].default_value = (.62, .74, .95, 1); b.inputs[1].default_value = float(o['day']); q = bpy.data.lights.new('sun', 'SUN'); q.energy = 3.2*float(o['day']); q.angle = .03; q = bpy.data.objects.new('sun', q); q.rotation_euler = (math.radians(48), 0, math.radians(float(o.get('sun', 215)))); sc.collection.objects.link(q)
     made = []; kinds = {}; doc['pieces'] += steps(doc, table)
     for e in doc['pieces']:
         if e['name'] not in home: print('not in the file:', e['name']); continue
@@ -56,7 +58,7 @@ def main():
     for path, o in shots:
         at, to = [Vector([float(x) for x in o[k].split(',')]) for k in ('eye', 'to')]; far = float(o.get('far', 60)); t0 = time.time()
         for c, mid, r in made: c.hide_render = (mid - at).length - r > far
-        co.location = at; co.rotation_euler = (at - to).to_track_quat('Z', 'Y').to_euler(); C.angle = math.radians(float(o.get('wide', 65))); C.shift_y = float(o.get('shift', 0)); sc.cycles.samples = int(o.get('samples', 96)); sc.render.resolution_x, sc.render.resolution_y = int(o.get('w', 1200)), int(o.get('h', 800)); sc.view_settings.exposure = float(o.get('bright', 0)); sc.render.filepath = os.path.abspath(path); bpy.ops.render.render(write_still=True); print(f'picture {path} {time.time() - t0:.0f} s', flush=True)
+        co.location = at; co.rotation_euler = (at - to).to_track_quat('Z', 'Y').to_euler(); C.angle = math.radians(float(o.get('wide', 65))); C.shift_y = float(o.get('shift', 0)); sc.cycles.samples = int(o.get('samples', 96)); sc.render.resolution_x, sc.render.resolution_y = int(o.get('w', 1200)), int(o.get('h', 800)); sc.view_settings.white_balance_temperature = float(o.get('white', 3650)); sc.view_settings.exposure = float(o.get('bright', 0)); sc.render.filepath = os.path.abspath(path); bpy.ops.render.render(write_still=True); print(f'picture {path} {time.time() - t0:.0f} s', flush=True)
 
 
 main()

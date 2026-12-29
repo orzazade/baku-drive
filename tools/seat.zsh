@@ -3,7 +3,7 @@
 #   tools/seat.zsh start <seat folder>          opens the game as a player finds it. The folder keeps every move and picture
 #   tools/seat.zsh do <seat folder> "<moves>"   at most 10 seconds of play. One to four pictures come back
 #   tools/seat.zsh look <seat folder>           the picture as it is now
-#   tools/seat.zsh quit <seat folder>
+#   tools/seat.zsh quit <seat folder>          after 20 minutes it closes by itself: the next one waits. `start` waits for its turn, so call it in the background
 #   tools/seat.zsh help                         how to write moves
 # It never takes the mouse, the focus or the saves of whoever sits at the computer. No sound.
 root=${0:A:h:h}; what=$1; seat=${2:A}
@@ -36,10 +36,21 @@ start)
   app=${APP:-$root/target/app/BakuDrive.app}/Contents/MacOS/BakuDrive; [[ -x $app ]] || fail "SEAT FAILED: there is no app yet, run tools/app.zsh first"
   (( $(df -g / | tail -1 | awk '{print $4}') >= 20 )) || fail "SEAT FAILED: less than 20 GB free on the disk"
   mkdir -p $seat/pictures || exit 1
-  # Unattended keeps its hands off the saves; the switches after it bring back what a player has: people, cars, the clock, the map.
-  nohup $app -BakuSeat=$seat -unattended -BakuPeople -BakuTraffic -BakuClock=${CLOCK:-15.5} -BakuShots=$seat/pictures -nosplash -nosound -windowed -ResX=1280 -ResY=720 ${=MORE:-} > $seat/log.txt 2>&1 < /dev/null &!
-  print $! > $seat/pid
+  # The turn at the machine is the one of all heavy tools (room.zsh): a game beside a map maker filled the memory and 8 GB of the disk (28 Dec 2026). The one that waits holds
+  # it as long as the game is open, twenty minutes at most, for others wait too.
+  nohup zsh -f ${0:A} hold $seat > $seat/hold.txt 2>&1 < /dev/null &!
+  told=; until [[ -f $seat/pid ]]; do
+    /usr/bin/grep -q '^only' $seat/hold.txt 2> /dev/null && fail "SEAT FAILED: $(tail -1 $seat/hold.txt)"
+    [[ -n $told ]] || { sleep 2; [[ -f $seat/pid ]] || print "another heavy tool runs, this seat waits for its turn"; told=1 }; sleep 1
+  done
   answer 480 ;;
+hold)
+  need=20; source $root/tools/room.zsh; app=${APP:-$root/target/app/BakuDrive.app}/Contents/MacOS/BakuDrive
+  # Unattended keeps its hands off the saves; the switches after it bring back what a player has: people, cars, the clock, the map.
+  $app -BakuSeat=$seat -unattended -BakuPeople -BakuTraffic -BakuClock=${CLOCK:-15.5} -BakuShots=$seat/pictures -nosplash -nosound -windowed -ResX=1280 -ResY=720 ${=MORE:-} > $seat/log.txt 2>&1 &
+  print $! > $seat/pid.new; mv -- $seat/pid.new $seat/pid
+  for i in {1..${MINUTES:-20}}; do for j in {1..30}; do alive || exit 0; sleep 2; done; done
+  print "the twenty minutes are over, the seat goes to the next one"; kill $(<$seat/pid) ;;
 do)
   alive || fail "SEAT FAILED: the game is not open"
   [[ -n $3 ]] || fail "SEAT FAILED: no move"

@@ -1,0 +1,6 @@
+{
+"areas": [
+{"kind": "plaza", "name": "pavement under the columns and along the front", "paving": "slab", "rgb": [172, 168, 158], "outline": [[40.3742966, 49.8452693], [40.3741068, 49.8446954], [40.3740192, 49.8447449], [40.374031, 49.8447806], [40.3740475, 49.8447713], [40.3742255, 49.8453095]]}],
+"trees": [
+],
+"model": "YoungSpectators"}

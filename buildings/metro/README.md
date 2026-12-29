@@ -24,9 +24,18 @@ x runs along the track, y to the left, z up, z = 0 is the floor of the platform.
 | nizami.py, nizami_ends.py, nizami_top.py | the station itself |
 | nizami_station.py, nizami_goods.py | write station.json |
 | stations.py, laying.py | help for the stations in their own folders |
+| stones.py | slabs, bricks and flowing granite drawn by the code, and the printed sheet of a line (screens, boards, plates with the stations) |
+| pylons.py, pylon_check.py | parts of the deep stations with pylons: section of hall and platforms, ways through, tunnel of steel with narrow lanes, round hall with dome and ring of light, way to the street; their check |
+| columns.py | parts of the shallow stations with two rows of columns: columns, slats, lamps, wall behind the track, edge, letters, seats, halls, stairs with escalators beside them |
+| spots_check.py | the check for stations that are neither quite deep nor quite shallow: puts the places where people stand together from the parts the station has |
+| modern.py | what the stations of the purple line share: ceilings with lines of light, roof windows, a middle floor with holes, rails with waved bars, waves in the wall |
+| vault.py | one vault from wall to wall over platform and tracks, and what is laid into it: bands, rings, wedges, stars (Azadlıq prospekti, Dərnəgül) |
+| live.py | shows a station in a live Blender while it is being built: pieces straight from the code, lit by their lamps, seen from where a passenger stands |
+| signs.py | a sign of the code that draws a picture: kept pictures (`keep=`) are drawn anew only when their own code has changed |
 | steel.py | steel tunnel, turnstiles, rails, cell and the speckled granite of the stations renewed since 2008 (Sahil, İçərişəhər) |
 | linemap.py | map of the lines as straps on the wall behind the track, with the name over it |
 | deep_check.py | what the checks of Sahil and İçərişəhər add: the way in against the map, art and light in their places, sharpness of pictures within reach |
+| walk_check.py | can a person walk from every door at the street to all places where people wait? Only `hit` and `ramps` count. check.py asks it for every station; alone it needs numpy and no Blender |
 | shallow.py, shallow_check.py | what the stations close under the street share: stairs, low hall, end walls for a narrow platform; where the check looks from |
 
 ## For the game
@@ -34,7 +43,7 @@ x runs along the track, y to the left, z up, z = 0 is the floor of the platform.
 - **Lamps.** `lights` in pieces.json: middle, size, kelvin, lumen, and `look`, the way the light goes (down if it is missing). In the gold shells one light stands for five bulbs in a row (`lamps: 5`). The lamps themselves have the material `Lamp`.
 - **Escalators.** The steps are not in the pieces. `escalators` in station.json gives start and lanes, `path` in pieces.json the line of the steps (x, z). One EscalatorStep every 40.5 cm along the path.
 - **Doors.** `doors` in station.json: name, middle of the sill, `turn` (the way one looks when one walks from the street to the trains), width, height. `street` is the open middle doorway in the glass front; a passage under the street or stairs can be joined there. Then `escalators top`, `escalators foot`, `platform`.
-- **People.** `hit` are boxes, `ramps` are what one walks up. On the slope the boxes between the lanes are steps of about one metre.
+- **People.** `hit` are boxes, `ramps` are what one walks up. An escalator has several ramps in a row, they follow the bends of its path within 3 cm. On the slope the boxes between the lanes are steps of about one metre.
 - **Both tracks.** Shared parts are made for the track at +y; for the other one they are turned by 180 degrees. Only the mouth of the tunnel needs a mirrored twin.
 - **Another station**: its folder puts `metro/` on the path and uses `core.Part`. stations.py builds its file and helps with floors, walls and stairs, laying.py writes its station.json, check.py takes its numbers (`main(conf)`), view.py takes two files. `metro-28may/` shows how; for a station with stairs and one hall under one ceiling take `metro-genclik/` and shallow.py. Its .glb has only its own pieces.
 - `Glass` is really see-through.
@@ -62,7 +71,7 @@ Guesses: thickness of the pillars (2.3 m), width of the side platforms (3.0 m), 
 
 ## Numbers
 
-64 pieces, 214,887 triangles, one file of 28.0 MB (limit 60), 10 materials, 22 pictures. The 61 kinds that stand in Nizami have 212,333 triangles (limit 900,000). Built in 70 to 74 s on a Linux laptop, 50 of them for the pictures. Two builds gave the same file: sha256 552d9ee7fcc60471… Checked in 34 s: all right.
+77 pieces, 257,933 triangles, one file of 30.2 MB (limit 60), 10 materials, 22 pictures. The 62 kinds that stand in Nizami have 213,095 triangles (limit 900,000). Built in 70 to 74 s on a Linux laptop, 50 of them for the pictures. Two builds gave the same file: sha256 8813ac0f0c71db5e… Checked in 34 s: all right.
 
 | Piece | Triangles | Limit |
 |---|---|---|
@@ -73,9 +82,9 @@ Guesses: thickness of the pillars (2.3 m), width of the side platforms (3.0 m), 
 | NizamiFoot | 5,050 | 30,000 |
 | NizamiTop | 18,310 | 60,000 |
 | NizamiPoet | 13 | 200 |
-| EscalatorFoot | 7,366 | 30,000 |
+| EscalatorFoot | 7,578 | 30,000 |
 | EscalatorMiddle | 784 | 8,000 |
-| EscalatorHead | 7,278 | 30,000 |
+| EscalatorHead | 7,490 | 30,000 |
 | EscalatorStep | 2,710 | 3,000 |
 | Tunnel | 9,202 | 16,000 |
 | Track | 1,604 | 9,000 |
@@ -113,3 +122,22 @@ Mean of the same patch in both, from the seat of the photographer, lit only by t
 - Escalators: no numbers on the steps, no worn steel, no cameras on the vault. The orange wall one sees at the top is not built; we don't know what it is.
 - Upstairs only the glass front with its lattice strips follows photos. Gates, desk and machines are usual ones for this metro, in an order we chose.
 - Posters are inventions. Nothing on them exists.
+
+## Tunnels, track and riding
+
+`tunnels.py` makes what the game lays between the stations and writes **`track.json`** from the same constants: gauge, rail, third rail, free space of a train, closed outlines of every kind of tunnel, what repeats along it. There z = 0 is the top of the rail, 1.10 m under the platform.
+
+| Piece | What |
+|---|---|
+| TunnelBend | round, concrete rings, for the deep lines (as in the stations built first; no photo of it) |
+| TunnelRibBend | round, ribbed grey rings, for the purple line (photo of the tunnel at Xocəsən) |
+| TunnelBoxBend | a box for one track, for the stations close under the street (the usual size; no photo) |
+| TrackBend, TrackNewBend | track in concrete, old and new colours |
+| TrackOpenBend, TrackFenceBend, CuttingWallBend | track in gravel, green fence and retaining wall in the open |
+| PortalPair | front with two round holes 9 m apart, as at Xocəsən |
+| TrackShort, TrackNewShort | two metres of track to fill a gap |
+| TunnelEnd, TunnelRibEnd, TunnelBoxEnd | black walls that stand where no tunnel is joined yet; take them away when you join one |
+
+A `...Bend` is 10 m long, no face in it is longer than half a metre, both ends are equal corner by corner. Bend it by moving every corner along the curve.
+
+`riding.py` adds to every station.json: `map` (place and bearing), `tracks` (open ends, where the nose of a five-car train stops, which doors open), `waiting`, `benches`, `entrances` (the mouths in the street, from OpenStreetMap, with the street door each belongs to). `riding_check.py`, called by every check, proves them; `spoil=end` and `spoil=spot` show that it does. Trains run on the right hand. Where people wait is ours, near where the doors open.

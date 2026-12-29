@@ -19,8 +19,8 @@ namespace
 {
 	constexpr float Speeds[4] = { 30.0f, 50.0f, 80.0f, 120.0f };
 	constexpr float Least[4] = { 80.0f, 80.0f, 62.0f, 45.0f };	// degrees the way of the car comes round in the first second of a held key. 57, 45 and 36 were still hard to turn for a player
-	constexpr int32 Parts = 14;		// from 0 to 100 and back to 0, hold and tap at each speed, backwards with a key, a drift at 50 and at 80, everything at once, then the hill
-	constexpr int32 Back = 9;
+	constexpr int32 Parts = 17;		// from 0 to 100 and back to 0, hold and tap at each speed, backwards with a key, a tap on Space, a lane over and back at 60 and at 100, a drift at 50 and at 80, everything at once, then the hill
+	constexpr int32 Back = 9, Nudge = 10, Lanes = 11;
 	const FVector Square(0.0, 0.0, 60000.0);
 }
 
@@ -53,8 +53,9 @@ void UBakuHandlingTester::Next()
 	ABakuDrivePawn* Car = CastChecked<ABakuDrivePawn>(GetOwner());
 	const bool bHill = Part == Parts - 1, bAll = Part == Parts - 2;
 	const bool bDrift = Part == Parts - 4 || Part == Parts - 3;
-	Speed = Part == 0 || Part == Back || bHill || bAll ? 0.0f : bDrift ? (Part == Parts - 4 ? 50.0f : 80.0f) / 3.6f : Speeds[(Part - 1) / 2] / 3.6f;
+	Speed = Part == 0 || Part == Back || bHill || bAll ? 0.0f : Part == Nudge || Part == Lanes ? 60.0f / 3.6f : Part == Lanes + 1 ? 100.0f / 3.6f : bDrift ? (Part == Parts - 4 ? 50.0f : 80.0f) / 3.6f : Speeds[(Part - 1) / 2] / 3.6f;
 	OutAfter = -1.0f; SpeedAfter = 0.0f; Came = 0.0f;
+	Seen.Reset(); Finger = 0; FingerAt = -1.0f; Presses = 0; Pressed = 0.0f; TooFar = 0.0f; There[0] = There[1] = 0.0f;
 	Car->DoHandbrakeStop(); Car->DoThrottle(0.0f); Car->DoBrakeStop(); Car->DoSteering(0.0f);
 	const FRotator Turn(bHill ? 7.0 : 0.0, 0.0, 0.0);
 	Car->SetActorTransform(FTransform(Turn, Square + FVector(bHill ? 0.0 : -60000.0, 0.0, bHill ? 60085.0 : 75.0)), false, nullptr, ETeleportType::TeleportPhysics);
@@ -148,6 +149,52 @@ void UBakuHandlingTester::TickComponent(float Delta, ELevelTick TickType, FActor
 	const float Round = FMath::Abs(FMath::FindDeltaAngleDegrees(WayThen, float(Body->GetPhysicsLinearVelocity().Rotation().Yaw)));
 	Leans = FMath::Max(Leans, FMath::Abs(float(Body->GetComponentRotation().Roll)));
 	const float Held = Time - First;
+	if (Part == Nudge)
+	{
+		// The gas and a key held through a bend, and Space only touched for 0.2 s: a small slide that costs little speed. On Niyazi Street it took the player from 60 to 29 km/h.
+		const float Slide = FMath::RadiansToDegrees(FMath::Atan2(FMath::Abs(Local.Y), Local.X)), Now = Local.Size2D() * 3.6f;
+		Car->DoThrottle(1.0f); Car->DoSteering(Held < 0.8f ? 1.0f : 0.0f);
+		if (Held < 0.2f) { Car->DoHandbrakeStart(); } else { Car->DoHandbrakeStop(); }
+		WorstSlide = FMath::Max(WorstSlide, Slide);
+		SpeedAfter = SpeedAfter > 0.0f ? FMath::Min(SpeedAfter, Now) : Now;
+		if (Held < 2.5f) { return; }
+		Text += FString::Printf(TEXT("%.0f km/h, the gas, the key for 0.8 s and Space for 0.2 s: slides up to %.0f degrees, never under %.0f km/h, %.0f km/h at the end\n"), Speed * 3.6f, WorstSlide, SpeedAfter, Now);
+		bGood &= WorstSlide > 6.0f && WorstSlide < 35.0f && SpeedAfter > 52.0f && Slide < 5.0f;
+		Next();
+		return;
+	}
+	if (Part == Lanes || Part == Lanes + 1)
+	{
+		// Somebody moves over by one lane and back again after 3.5 s, the way people steer with a key: a short press, a look at what it did (his eyes are
+		// 0.2 s late), another one if it is needed. He knows by then how much his car turns for how long a press. The fewer presses it takes, the steadier the car.
+		constexpr float Lane = 3.5f, Each = 3.5f, EyesLate = 0.2f;
+		if (Held <= 0.0f) { Start = Car->GetActorLocation(); }
+		const FVector Gone = FRotator(0.0, WayThen, 0.0).UnrotateVector(Car->GetActorLocation() - Start) / 100.0;
+		const float Nose = FMath::FindDeltaAngleDegrees(WayThen, float(Body->GetComponentRotation().Yaw)), Off = Gone.Y;
+		Seen.Add(FVector3f(Held, Off, Nose));
+		while (Seen.Num() > 1 && Seen[1].X <= Held - EyesLate) { Seen.RemoveAt(0, 1, EAllowShrinking::No); }
+		const int32 Move = Held < Each ? 0 : 1;
+		const float Goal = Move ? 0.0f : Lane;
+		if (Held <= 0.0f) { PerPress = 13000.0f / (Speed * 3.6f); }
+		if (int32(Held * 10.0f) != int32((Held - Delta) * 10.0f)) { UE_LOG(LogBakuDrive, Log, TEXT("Lane: %.1f s, %.2f m aside, nose %.1f, turns %.0f/s, key %d"), Held, Off, Nose, Turning, Finger); }
+		if (Finger != 0 && Held >= FingerAt) { Finger = 0; }
+		else if (Finger == 0 && Held - FingerAt >= EyesLate + 0.1f)
+		{
+			// The nose turns with the square of the time the key is down: he learns that from every press.
+			if (Pressed > 0.0f) { PerPress = FMath::Clamp(FMath::Lerp(PerPress, FMath::Abs(Seen[0].Z - NoseThen) / (Pressed * Pressed), 0.5f), 20.0f, 400.0f); Pressed = 0.0f; }
+			const float Aside = Seen[0].Y + Speed * FMath::Sin(FMath::DegreesToRadians(Seen[0].Z)) * EyesLate;
+			const float Wants = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Goal - Aside, 1.1f * Speed)), -12.0f, 12.0f) - Seen[0].Z;
+			if (FMath::Abs(Wants) > 1.0f) { Finger = Wants > 0.0f ? 1 : -1; Presses++; NoseThen = Seen[0].Z; Pressed = FMath::Clamp(FMath::Sqrt(FMath::Abs(Wants) / PerPress), 0.05f, 0.5f); FingerAt = Held + Pressed; }
+		}
+		Car->DoThrottle(Ahead < Speed ? 1.0f : 0.0f); Car->DoSteering(Finger);
+		TooFar = FMath::Max(TooFar, Move ? -Off : Off - Lane);
+		if (FMath::Abs(Goal - Off) > 0.5f || FMath::Abs(Nose) > 2.0f) { There[Move] = Held - Move * Each; }
+		if (Held < 2.0f * Each) { return; }
+		Text += FString::Printf(TEXT("%.0f km/h, one lane over and back with a key, eyes 0.2 s late: %d presses, %.1f m too far, in its lane after %.1f and %.1f s, a press of 0.2 s turns it %.0f degrees\n"), Speed * 3.6f, Presses, TooFar, There[0], There[1], PerPress * 0.04f);
+		bGood &= TooFar < 1.0f;
+		Next();
+		return;
+	}
 	if (Part == Parts - 4 || Part == Parts - 3)
 	{
 		// Space, the steering key and the gas together for 1.5 s, then only the gas.

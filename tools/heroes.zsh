@@ -25,7 +25,7 @@ all=("government-house GovernmentHouse" "maiden-tower MaidenTower" "flame-towers
   "bus-terminal BusTerminal" "national-library NationalLibrary" "aquatics-centre AquaticsCentre"
   "parachute-tower ParachuteTower" "mirvari-cafe MirvariCafe" "yacht-club YachtClub" "white-city-hotel WhiteCityHotel" "economic-university EconomicUniversity" "manuscripts Manuscripts"
   "little-venice LittleVenice" "music-academy MusicAcademy" "sports-complex HeydarSportsComplex" "sharg-bazaar ShargBazaar" "hotel-tower HotelTower" "landau-school LandauSchool" "koroglu-metro KorogluMetro"
-  "huner-towers HunerTowers" "raffle-tower RaffleTower" "landmark Landmark" "isr-plaza IsrPlaza" "univermaq Univermaq" "city-center CityCenter" "taghiyev-palace TaghiyevPalace" "constitutional-court ConstitutionalCourt" "metro-pyramid IcherPyramid" "highland-park HighlandPark"
+  "huner-towers HunerTowers" "raffle-tower RaffleTower" "landmark Landmark" "isr-plaza IsrPlaza" "univermaq Univermaq" "city-center CityCenter" "taghiyev-palace TaghiyevPalace" "constitutional-court ConstitutionalCourt" "metro-pyramid IcherPyramid" "metro-halls MayMetro XetaiMetro NizamiMetro MayPorch" "highland-park HighlandPark"
   "funicular FunicularLower FunicularUpper FunicularLine" "bahram-gur BahramGur"
   "orthodox-cathedral MyrrhbearersCathedral" "catholic-church CatholicChurch" "state-university BakuStateUniversity BakuStateUniversity2 BakuStateUniversity3" "science-library ScienceLibrary"
   "qafqaz-hotel QafqazHotel" "museum-centre MuseumCentre" "buta-palace ButaPalace" "chocolate-tower ChocolateTower" "dernegul-metro DernegulMetro1 DernegulMetro2 DernegulMetro3 DernegulMetro4"
@@ -33,19 +33,22 @@ all=("government-house GovernmentHouse" "maiden-tower MaidenTower" "flame-towers
   "oil-university ADNSU" "athletes-village VillageCorner VillageCourt VillageTower"
   "filling-stations FillingStation1 FillingStation2 FillingStation3 FillingStation4 FillingStation5 FillingStation6 FillingStation7 FillingStation8 FillingStation9 FillingStation10"
   "railways-office RailwaysOffice" "green-bazaar GreenBazaar" "ajdarbey-mosque AjdarbeyMosque" "press-house PressHouse" "grand-hayat GrandHayat1 GrandHayat2 GrandHayat3 GrandHayat4 GrandHayat5 GrandHayat6 GrandHayat7 GrandHayat8 GrandHayat9 GrandHayat10" "relief-wall ReliefWall1 ReliefWall2 ReliefWall3 ReliefWall4 ReliefWall5 ReliefWall6 ReliefWall7 ReliefWall8 ReliefWall9" "finance-ministry FinanceMinistry" "justice-ministry JusticeMinistry" "triumf-palace TriumfPalace" "khatai-mall KhataiMall"
-  "dome-house DomeHouse" "may-house MayHouse" "glassbase-tower GlassbaseTower" "golden-tower GoldenTower" "police-hq PoliceHQ" "hotel-flats HotelFlats" "bank-tower BankTower"
+  "sahil-gate SahilHouse" "dome-house DomeHouse" "may-house MayHouse" "glassbase-tower GlassbaseTower" "golden-tower GoldenTower" "police-hq PoliceHQ" "hotel-flats HotelFlats" "bank-tower BankTower"
   "bowed-tower BowedTower" "arcade-tower ArcadeTower" "white-palace WhitePalace" "hollow-corner HollowCorner" "roundend-tower RoundendTower" "teal-tower TealTower"
   "brick-pair BrickPair" "blue-office BlueOffice" "loggia-house LoggiaHouse" "turret-house TurretHouse" "blue-bay BlueBay" "dome-tower DomeTower" "shell-house ShellHouse" "cypress-house CypressHouse"
   "avenue-arcades AvenueArcades" "sister-arcades SisterArcades" "terrace-house TerraceHouse" "loggia-corner LoggiaCorner" "gate-palace GatePalace" "sooty-house SootyHouse" "twin-gates TwinGates" "glass-drum GlassDrum"
   "cream-wings CreamWings" "mirror-shop MirrorShop" "hospital-tower HospitalTower" "shield-institute ShieldInstitute" "wedding-palace WeddingPalace" "granite-palace GranitePalace" "ibrahim-mosque IbrahimMosque" "fan-hall FanHall"
   "sea-palace SeaPalace" "green-curtain GreenCurtain" "blue-drum BlueDrum" "mint-hall MintHall" "ring-corner RingCorner" "square-row SquareRow" "arch-row ArchRow" "round-court RoundCourt"
-  "sail-hospital SailHospital" "white-towers WhiteTowers" "green-fins GreenFins" "arcade-block ArcadeBlock" "salmon-row SalmonRow" "white-ribs WhiteRibs" "honey-row HoneyRow" "blue-bays BlueBays")
+  "sail-hospital SailHospital" "white-towers WhiteTowers" "green-fins GreenFins" "arcade-block ArcadeBlock" "salmon-row SalmonRow" "white-ribs WhiteRibs" "honey-row HoneyRow" "blue-bays BlueBays" "aliyev-foundation AliyevFoundation" "cabinet-of-ministers CabinetMinisters" "young-spectators YoungSpectators" "maritime-academy MaritimeAcademy" "trade-unions TradeUnions" "sapphire Sapphire" "courtyard Courtyard" "mens-gymnasium MensGymnasium" "foreign-ministry ForeignMinistry" "nizami-mall NizamiMall" "sports-hall SportsHall" "dalga-plaza DalgaPlaza" "winter-park-house WinterParkHouse" "world-business-center WorldBusinessCenter" "city-point CityPoint" "architecture-university ArchitectureUniversity" "customs-hospital CustomsHospital" "demirchi-tower DemirchiTower" "intercontinental InterContinental" "slavic-university SlavicUniversity" "radisson-baku RadissonBaku")
 # The Old City has a list of its own (old-city/place.json): its folders that are not named above.
 all+=("${(@f)$(python3 - $from/old-city/place.json $all <<'PY'
 import json, os, sys
 known = {row.split()[0] for row in sys.argv[2:]}; rows = {}
 for m in json.load(open(sys.argv[1]))['models'] if os.path.exists(sys.argv[1]) else []:
     if m['folder'] not in known: rows.setdefault(m['folder'], []).append(m['name'])
+# And the houses of its lanes, which share the pictures of one kit (old-city/plan.json).
+lanes = os.path.join(os.path.dirname(sys.argv[1]), 'plan.json')
+if os.path.exists(lanes): p = json.load(open(lanes)); rows.setdefault(p['folder'], []).extend([p['kit'], *p['models']])
 print('\n'.join(' '.join([k, *v]) for k, v in rows.items()))
 PY
 )}"); all=(${all:#})
@@ -101,11 +104,25 @@ one() {
 # The street trees and the parked cars: one file with all kinds in it, and a list of their sizes that the map reads.
 kinds() {
   local folder=$1 glb=$2 list=$3 to=$root/art/$1 now try=$root/target/heroes/$1
-  now=$(cat $from/$folder/**/*.py(.N) $from/$folder/$list | md5)
+  now=$(cat $from/$folder/**/*.py(.N) $from/$folder/$list $from/$folder/(soviet|sports).json(.N) | md5)
   [[ -s $to/$glb && "$(cat $to/made.md5 2> /dev/null)" == $now ]] && { print "$folder: nothing new"; return 0 }
   rm -rf $try; mkdir -p $try; cp -R $from/$folder/. $try/
+  [[ $folder != cars ]] || python3 - $try/cars.json $try/soviet.json $try/sports.json <<'PY' || return 1
+import json, sys
+# The Soviet and the sports cars come into the same file: 12 and 6 of 100 cars.
+cars, old, fast = (json.load(open(f)) for f in sys.argv[1:4]); shares = [(old, .12), (fast, .06)]
+assert cars["colours"] == old["colours"]
+for c in cars["pieces"].values(): c["parkedPercent"] = round(c["parkedPercent"] * (1 - sum(s for _, s in shares)), 6)
+for more, share in shares:
+    assert not set(cars["pieces"]) & set(more["pieces"])
+    for name, c in more["pieces"].items(): cars["pieces"][name] = {**c, "parkedPercent": round(c["parkedPercent"] * share, 6)}
+# A sports car wears its own paints, the loud ones four times as often as they park in the list.
+loud = [{**p, "weight": p["weight"] * (1 if p in cars["colours"] else 4)} for p in fast["colours"]]
+for name in fast["pieces"]: cars["pieces"][name]["colours"] = loud
+json.dump(cars, open(sys.argv[1], "w"), ensure_ascii=False, indent=1)
+PY
   nice $blender -b -t 5 --factory-startup --python-exit-code 1 -P $try/build.py > $try/build.log 2>&1 || { print "$folder: not built, see $try/build.log"; return 1 }
-  nice $blender -b --factory-startup --python-exit-code 1 -P $try/check.py > $try/check.log 2>&1 || { print "$folder: check failed, see $try/check.log"; return 1 }
+  nice $blender -b --factory-startup --python-exit-code 1 -P $try/check.py -- limit=200 > $try/check.log 2>&1 || { print "$folder: check failed, see $try/check.log"; return 1 }
   [[ $folder != cars ]] || python3 $root/tools/car_shade.py $try/$glb || return 1
   cp $try/$list $to/$list && mv $try/$glb $to/$glb && print $now > $to/made.md5 && print "$folder: $(du -m $to/$glb | cut -f1) MB, new"
 }

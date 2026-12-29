@@ -41,6 +41,7 @@ public:
 
 	/** Gets into the nearest car. False when none is near. */
 	bool GetIn();
+	bool WantsBike(double ToLast, double ToOther) const;
 	/** Back to the door of his car; when he stands there already, out onto the next street. */
 	void Back();
 	/** For robots: walk that way (1 as fast as he can), and run. */

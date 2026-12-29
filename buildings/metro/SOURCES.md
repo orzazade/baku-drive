@@ -43,3 +43,9 @@ Mapillary was not looked at: it needs a sign-in, and has street views only.
 ## Known numbers
 
 Track 1.52 m, platform 1.1 m over the rail, tunnel 5.1 m wide inside, escalators at 30 degrees with steps of 1.0 by 0.4 m: the usual sizes of metros built in the Soviet Union.
+
+## Tunnels and track (tunnels.py)
+
+- https://metro.gov.az/az/about-lines/7/station/24, the metro's own page (no licence stated, only looked at): picture 2 (tunnel of ribbed rings, track in pale concrete, yellow cover, walkway, lamps on both sides), picture 3 (portal with two round holes, tracks in gravel, green fence), pictures 6 and 7 (track in the open).
+- Same site, station 12, pictures 2 and 3: track beside a platform in the open, orange cover.
+- Width, height and bogies of the train: metro-train/. The concrete rings of the deep lines and the box of the shallow ones are on no photo we found; their sizes are the usual ones of lines built in the same years.

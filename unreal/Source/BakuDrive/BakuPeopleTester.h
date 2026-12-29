@@ -36,7 +36,7 @@ private:
 	UPROPERTY() TObjectPtr<class ACameraActor> Eye;
 	TArray<FString> Notes;
 	bool bCross = false;
-	int32 Run = 0, Sprung = 0, Stood = 0, Talked = 0, Most = 0, Shots_ = 0;	// somebody under a car, cars that stood for somebody, people in groups, most on one street
+	int32 Run = 0, Sprung = 0, Stood = 0, Braked = 0, Talked = 0, Most = 0, Shots_ = 0;	// somebody under a car, cars that stood for somebody, that braked for somebody, people in groups, most on one street
 	int32 Number = 0, Through = 0, Late = 0, Had = 0, Before = 0, Empty_ = 0;	// the crossing; somebody inside a car; went on green; how many on the street a picture ago; crossed before this one; crossings nobody used
 	FVector Stripe = FVector::ZeroVector;
 	TSet<uint32> Kind;

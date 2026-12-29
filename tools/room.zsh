@@ -1,8 +1,14 @@
 # Read by the heavy tools (source it, $root is set).
 # One heavy tool at a time: the next one waits here for its turn. A tool that calls another one keeps its turn.
 if [[ -z ${BAKU_TURN:-} ]]; then
-  zmodload zsh/system; mkdir -p $root/target; : >> $root/target/heavy.lock
-  zsystem flock -t 0 $root/target/heavy.lock 2> /dev/null || { print "another heavy tool runs, this one waits for its turn"; zsystem flock $root/target/heavy.lock }
+  zmodload zsh/system zsh/datetime; mkdir -p $root/target; : >> $root/target/heavy.lock
+  # First come, first served. The lock alone gives the turn to anybody: on 28 Dec 2026 a map waited 40 minutes while two play seats took turns. Everyone who waits has a paper in target/heavy.line
+  # of the first checkout (the lock of the others points there), named by the time it came; whoever has the oldest goes. The paper of one that is gone is thrown away. BAKU_SHORT=1, for what is over in five minutes: before the long ones.
+  line=${${:-$root/target/heavy.lock}:A:h}/heavy.line; mkdir -p $line; paper=$line/${${BAKU_SHORT:+0}:-1}-${(l:15::0:)${$(( EPOCHREALTIME * 1000 ))%.*}}-$$; print -r -- ${ZSH_ARGZERO:t} > $paper
+  first() { local t; for t in $line/*(N); do [[ $t == $paper ]] && return 0; kill -0 ${t##*-} 2> /dev/null && return 1; rm -f $t; done; return 0 }
+  told=
+  until first && zsystem flock -t 0 $root/target/heavy.lock 2> /dev/null; do [[ -n $told ]] || print "another heavy tool runs, this one waits for its turn"; told=1; sleep 1; done
+  rm -f $paper
   # The lock is gone when a tool was stopped, but its Unreal, or the app it tested, may still be there and take 20 GB.
   told=
   while pgrep -f "UnrealEditor-Cmd $root/|BakuDrive.app/Contents/MacOS/BakuDrive -Baku" > /dev/null; do [[ -n $told ]] || print "an Unreal of a stopped tool still runs, waiting for it"; told=1; sleep 3; done
@@ -10,9 +16,9 @@ if [[ -z ${BAKU_TURN:-} ]]; then
 fi
 # What the tool itself can put away, now that nobody else is at work.
 (( ! $+functions[make_room] )) || make_room
-# Below 25 GB free on the disk nothing heavy starts: when memory runs out, the system writes it to the same disk, 30 GB in a minute.
+# Below 25 GB free on the disk nothing heavy starts (`need` when a tool takes more itself): when memory runs out, the system writes it to the same disk, 30 GB in a minute.
 free=$(df -g $root | awk 'NR == 2 { print $4 }')
-(( free >= 25 )) || { print "only $free GB free on the disk, 25 are needed: make room first"; exit 1 }
+(( free >= ${need:-25} )) || { print "only $free GB free on the disk, ${need:-25} are needed: make room first"; exit 1 }
 # While a heavy tool runs a guard looks every 3 seconds: below 14 GB free on the disk, or when the map maker holds more than 30 GB of
 # memory or all of the tool more than 38 (the system writes what does not fit to the same disk), it stops the tool and everything the tool started. Nothing else is touched. The least room and the
 # most memory of the last run stay in target/guard.txt. (25 Dec 2026: a run of 190 pictures took 24 GB of the disk in 7 minutes.)

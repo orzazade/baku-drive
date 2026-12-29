@@ -58,3 +58,11 @@ if __name__ == '__main__':
         if d - last >= float(sys.argv[7] if len(sys.argv) > 7 else 100): print('%.0f m: %.0f %.0f %.1f' % (d, *p), end=' | '); last = d
         d += math.dist(p[:2], q[:2])
     print()
+
+
+def route(points, step=6.0):
+    """The lanes from place to place, as the races are laid (tools/runs.py): one way streets are kept, corners are round. `walk` only follows a street."""
+    import os, sys
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import runs
+    return [[round(v, 2) for v in p] for p in runs.even(runs.along(runs.roads, points), step)]

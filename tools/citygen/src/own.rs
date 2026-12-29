@@ -30,6 +30,15 @@ struct Strip { doc: Value, x0: f64, x1: f64, shift: f64, ground: f64, high: f64,
 struct Sheet { house: i64, a: P, b: P, from: f64 }
 /// Where a wall lies back so far that the plain body of the house behind it needs an opening.
 pub struct Cut { pub a: P, pub b: P, pub z0: f64, pub z1: f64 }
+impl Cut {
+    /// From where to where it opens the wall, metres from `a`; nothing when it is a hole in another wall or runs the other way.
+    pub fn on(&self, a: P, b: P) -> Option<[f64; 2]> {
+        let long = dist(a, b);
+        let on = |p: P| { let r = [p[0] - a[0], p[1] - a[1]]; ((r[0] * (b[0] - a[0]) + r[1] * (b[1] - a[1])) / long, (r[0] * (b[1] - a[1]) - r[1] * (b[0] - a[0])).abs() / long) };
+        let ((x0, p), (x1, q)) = (on(self.a), on(self.b));
+        (p < 0.6 && q < 0.6 && x1 > x0 && x1 > 0.1 && x0 < long - 0.1).then_some([x0, x1])
+    }
+}
 /// A piece of wall that does not lie flat with the rest. `line`: seen from above, metres along the wall and metres out from it.
 struct Bay { x0: f64, x1: f64, z0: f64, z1: f64, line: Vec<P>, skin: Option<usize>, colour: Option<[f32; 3]>, corner: bool }
 impl Bay {
@@ -64,6 +73,13 @@ fn face(bays: &[Bay], x: f64, z: f64) -> (f64, P) {
         let (w, l) = (s[1][0] - s[0][0], dist(s[0], s[1]));
         (s[0][1] + (s[1][1] - s[0][1]) * (x - s[0][0]) / w, [w / l, (s[1][1] - s[0][1]) / l])
     })
+}
+/// The first of these parts that does not stand on a lane.
+fn beside_lane<'a>(parts: &[Option<&'a Part>], lane: &dyn Fn(&Part) -> bool) -> Option<&'a Part> { parts.iter().flatten().copied().find(|p| !lane(p)) }
+/// The bay less deep, until it is out of the lane. A flat one is none.
+fn drawn_in(mut b: Bay, lane: &dyn Fn(&Bay) -> bool) -> Option<Bay> {
+    while lane(&b) { for q in &mut b.line { q[1] -= q[1].clamp(0.0, 0.1) } if b.line.iter().all(|q| q[1] < 0.12) { return None } }
+    Some(b)
 }
 /// A bay as a reader wrote it, made to fit the windows: each is all in it or all outside.
 fn bay(o: &Value, x: f64, z: (f64, f64), wall: (f64, f64, f64, f64), low: f64, holes: &[Hole], had: &[Bay]) -> Option<Bay> {
@@ -155,7 +171,9 @@ impl Turn {
 
 pub struct Own { parts: Vec<Part>, sheets: HashMap<String, Sheet>, read: HashMap<i64, Vec<Value>>, font: Vec<u8>, pub gone: Vec<i64>,
     /// Houses a photo of 2018 or later shows standing.
-    pub stands: std::collections::HashSet<i64> }
+    pub stands: std::collections::HashSet<i64>,
+    /// The asphalt: no bay hangs lower than a lorry over it.
+    pub street: Option<crate::clear::Lanes> }
 
 fn num(v: &Value, or: f64) -> f64 { v.as_f64().or_else(|| v.as_str().and_then(|s| s.parse().ok())).unwrap_or(or) }
 fn text(v: &Value) -> &str { v.as_str().unwrap_or("") }
@@ -278,7 +296,7 @@ impl Own {
                     w: num(&p["w"], 1.0), h: num(&p["h"], 1.0), out: num(&p["out"], 0.0) });
             }
         }
-        Own { parts, sheets, read, font: std::fs::read(format!("{art}/letters/FiraSans-Bold.ttf")).unwrap_or_default(), gone, stands }
+        Own { parts, sheets, read, font: std::fs::read(format!("{art}/letters/FiraSans-Bold.ttf")).unwrap_or_default(), gone, stands, street: None }
     }
     pub fn knows(&self, house: i64) -> bool { self.read.contains_key(&house) && !self.parts.is_empty() }
 
@@ -402,7 +420,7 @@ impl Own {
 
     /// Builds all street walls of a house. `top`: where its roof begins. Gives how many metres came from photos of that very wall, and how many were filled.
     #[allow(clippy::too_many_arguments)]
-    pub fn build(&self, out: &mut Vec<Piece>, t: &mut Tiles, g: &Ground, house: i64, seed: P, walls: &[(P, P)], shops: &[bool], top: f64, like: Option<&Donor>, spare: Option<&Donor>, (cuts, tips): (&mut Vec<Cut>, &mut Vec<Vec<P>>)) -> (f64, f64) {
+    pub fn build(&self, out: &mut Vec<Piece>, t: &mut Tiles, g: &Ground, house: i64, seed: P, walls: &[(P, P)], shops: &[bool], top: f64, like: Option<&Donor>, spare: Option<&Donor>, (cuts, tips, below): (&mut Vec<Cut>, &mut Vec<Vec<P>>, &[Cut])) -> (f64, f64) {
         let (mut real, mut filled) = (0.0, 0.0);
         let lent = like.is_some();
         let best = walls.iter().flat_map(|w| self.strips(house, *w, g)).max_by(|a, b| (a.x1 - a.x0).min(24.0).total_cmp(&(b.x1 - b.x0).min(24.0))).or_else(|| like.map(|d| d.strip.clone()));
@@ -480,7 +498,7 @@ impl Own {
             if let (Some(t), Some(s)) = (start, row.first_mut()) { s.x0 += t.w }
             row.retain(|s| s.x1 - s.x0 > 0.5);
             let n = row.len();
-            for (k, s) in row.iter().enumerate() { self.wall(out, t, g, *w, s, seed, (before.filter(|_| start.is_none()), after && end.is_none()), (k == 0 && start.is_some(), end.filter(|_| k + 1 == n)), &mut turned, cuts, tips) }
+            for (k, s) in row.iter().enumerate() { self.wall(out, t, g, *w, s, seed, (before.filter(|_| start.is_none()), after && end.is_none()), (k == 0 && start.is_some(), end.filter(|_| k + 1 == n)), &mut turned, (cuts, tips, below)) }
         }
         (real, filled)
     }
@@ -674,7 +692,7 @@ impl Own {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn wall(&self, out: &mut Vec<Piece>, t: &mut Tiles, g: &Ground, (a, b): (P, P), s: &Strip, seed: P, (before, after): (Option<P>, bool), (cut, end): (bool, Option<Turn>), turned: &mut Vec<(P, String, f64)>, cuts: &mut Vec<Cut>, tips: &mut Vec<Vec<P>>) {
+    fn wall(&self, out: &mut Vec<Piece>, t: &mut Tiles, g: &Ground, (a, b): (P, P), s: &Strip, seed: P, (before, after): (Option<P>, bool), (cut, end): (bool, Option<Turn>), turned: &mut Vec<(P, String, f64)>, (cuts, tips, below): (&mut Vec<Cut>, &mut Vec<Vec<P>>, &[Cut])) {
         let made = std::cell::RefCell::new(vec![]);
         let long = dist(a, b);
         let d = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
@@ -734,7 +752,10 @@ impl Own {
         }
         for o in list(&v["bay"]) { for x in list(&o["x"]).map(|x| num(x, -1.0) + s.shift) {
             let z = up(num(&o["z"], 3.0));
-            if let Some(b) = bay(o, x, (z, z + num(&o["h"], 3.0)), (s.x0, s.x1, foot, s.high), land(x), &holes, &bays) { bays.push(b) }
+            if let Some(b) = bay(o, x, (z, z + num(&o["h"], 3.0)), (s.x0, s.x1, foot, s.high), land(x), &holes, &bays) {
+                let lane = |b: &Bay| self.street.as_ref().is_some_and(|l| b.line.iter().any(|q| q[1] > 0.0 && l.holds({ let p = spot(q[0], q[1], 0.0); [p[0], p[1]] }, [s.foot + b.z0, s.foot + b.z1])));
+                if let Some(b) = drawn_in(b, &lane) { bays.push(b) }
+            }
         } }
         for b in bays.iter().filter(|b| b.back() && b.line.iter().any(|p| p[1] < -0.2)) { let (p, q) = (spot(b.x0, 0.0, 0.0), spot(b.x1, 0.0, 0.0)); cuts.push(Cut { a: [p[0], p[1]], b: [q[0], q[1]], z0: s.foot + b.z0, z1: s.foot + b.z1 }) }
         let paint = |x: f64, z: f64| bays.iter().find(|b| b.holds(x, z)).and_then(|b| b.colour).unwrap_or_else(|| paint(z));
@@ -854,12 +875,16 @@ impl Own {
                 // Columns stand in front of a gallery, pilasters are on its wall. A post goes up straight: its middle says where the wall is.
                 let f = face(&bays, x, (z0 + z1) / 2.0);
                 let f = if of == "column" && f.0 < 0.0 { (0.0, [1.0, 0.0]) } else { f };
+                // Where a round column would stand on a lane, a flat one on the wall takes its place, or none.
+                let lane = |out: f64, z: [f64; 2]| self.street.as_ref().is_some_and(|l| l.holds({ let q = spot(x, OUT + f.0 + out, 0.0); [q[0], q[1]] }, [s.foot + z[0], s.foot + z[1]]));
+                let flat = self.named("pilaster", "metre").first().copied().filter(|_| matches!(of, "column" | "fluted"));
+                let Some(p) = beside_lane(&[Some(p), flat], &|p| lane(p.out, [z0, z1])) else { continue };
                 let stand = |name: &'static str, x: f64, z: f64, size: [f64; 3], colour: [f32; 3]| made.borrow_mut().push(Piece { part: name, at: spot(x, OUT + f.0, z), turn: way(f.1), pitch: 0.0, roll: 0.0, size, colour });
                 let wide = if of == "quoin" && x > (s.x0 + s.x1) / 2.0 { -wide.clamp(0.5, 2.0) } else { wide.clamp(0.5, 2.0) };
                 for k in 0..n as usize { stand(p.name, x, z0 + (z1 - z0) * k as f64 / n, [wide, 1.0, (z1 - z0) / n / p.h], colour) }
                 if matches!(of, "pilaster" | "fluted" | "column") {
-                    if let Some(c) = self.called(match text(&o["cap"]) { "ionic" => "CapIonic", "leaf" => "CapLeaf", _ => "CapPlain" }) { stand(c.name, x, z1 - c.h * wide.abs().min(1.4), [wide, 1.0, wide.abs().min(1.4)], colour) }
-                    if let Some(c) = self.called("PostFoot") { stand(c.name, x, z0, [wide, 1.0, 1.0], colour) }
+                    if let Some(c) = self.called(match text(&o["cap"]) { "ionic" => "CapIonic", "leaf" => "CapLeaf", _ => "CapPlain" }).filter(|c| !lane(c.out, [z1 - c.h, z1])) { stand(c.name, x, z1 - c.h * wide.abs().min(1.4), [wide, 1.0, wide.abs().min(1.4)], colour) }
+                    if let Some(c) = self.called("PostFoot").filter(|c| !lane(c.out, [z0, z0 + c.h])) { stand(c.name, x, z0, [wide, 1.0, 1.0], colour) }
                 }
             }
         }
@@ -990,6 +1015,10 @@ impl Own {
             out.push(Piece { part: name, at, turn, pitch: 0.0, roll: 0.0, size, colour });
         }
 
+        // Where a passage runs through below the ground: on a slope the wall reaches down into it.
+        let dug = |x: f64, z: f64| below.iter().any(|c| c.on(a, b).is_some_and(|q| x > q[0] && x < q[1]) && z > c.z0 - s.foot && z < c.z1 - s.foot);
+        holes.extend(below.iter().filter_map(|c| { let [x0, x1] = c.on(a, b)?; Some(Hole { x0, x1, z0: c.z0 - s.foot, z1: c.z1 - s.foot }) }));
+
         // The wall itself: everything that is not a hole.
         let sorted = |mut v: Vec<f64>| { v.sort_by(f64::total_cmp); v.dedup_by(|a, b| (*a - *b).abs() < 1e-4); v };
         let zs = sorted([foot, s.high].into_iter().chain(holes.iter().flat_map(|h| [h.z0, h.z1])).chain(bays.iter().flat_map(|b| [b.z0, b.z1])).chain(skins.iter().map(|k| k.2)).filter(|z| *z >= foot && *z <= s.high).collect());
@@ -1017,8 +1046,8 @@ impl Own {
             }
             let mesh = t.of([m[0], m[1]], SKINS_AT + kind);
             // Its two ends, back to the house, where no corner goes on.
-            if !cut { quad(mesh, [spot(s.x0, 0.0, r[0]), spot(s.x0, OUT, r[0]), spot(s.x0, OUT, r[1]), spot(s.x0, 0.0, r[1])], [[0.0, r[0]], [OUT, r[0]], [OUT, r[1]], [0.0, r[1]]], SKINS[kind].1) }
-            if !bays.iter().any(|b| b.corner) { quad(mesh, [spot(s.x1, OUT, r[0]), spot(s.x1, 0.0, r[0]), spot(s.x1, 0.0, r[1]), spot(s.x1, OUT, r[1])], [[0.0, r[0]], [OUT, r[0]], [OUT, r[1]], [0.0, r[1]]], SKINS[kind].1) }
+            if !cut && !dug(s.x0 + 0.01, mid) { quad(mesh, [spot(s.x0, 0.0, r[0]), spot(s.x0, OUT, r[0]), spot(s.x0, OUT, r[1]), spot(s.x0, 0.0, r[1])], [[0.0, r[0]], [OUT, r[0]], [OUT, r[1]], [0.0, r[1]]], SKINS[kind].1) }
+            if !bays.iter().any(|b| b.corner) && !dug(s.x1 - 0.01, mid) { quad(mesh, [spot(s.x1, OUT, r[0]), spot(s.x1, 0.0, r[0]), spot(s.x1, 0.0, r[1]), spot(s.x1, OUT, r[1])], [[0.0, r[0]], [OUT, r[0]], [OUT, r[1]], [0.0, r[1]]], SKINS[kind].1) }
             mesh.paint(colour);
         }
         // Below and above a bay, or the floor and the ceiling of a gallery.
@@ -1145,7 +1174,7 @@ mod tests {
     fn a_wall_that_became_shorter_keeps_its_part_of_the_photo() {
         // The nine floors of house 9000000905: read over 54.6 m, of which 30.9 m still stand today.
         let g = crate::ground::Ground { nx: 126, ny: 126, x0: 0.0, y0: 0.0, z: vec![5.0; 126 * 126], sea: vec![false; 126 * 126], sea_level: -29.0, region: crate::ground::Region::new(0.0, 0.0, 1, 1, &[]) };
-        let own = super::Own { parts: vec![], font: vec![], gone: vec![], stands: Default::default(),
+        let own = super::Own { parts: vec![], font: vec![], gone: vec![], stands: Default::default(), street: None,
             sheets: [("c7_2".to_string(), super::Sheet { house: 7, a: [50.0, 50.0], b: [104.6, 50.0], from: 0.0 })].into(),
             read: [(7, vec![serde_json::json!({ "wall": "c7_2", "see": "good", "left": 0, "right": 54.6, "ground": 0, "eave": 27.0, "corner": [{ "side": "right", "of": "round" }] })])].into() };
         let on = |a: f64, b: f64, y: f64| own.strips(7, ([a, y], [b, y]), &g).iter().map(|s| ((s.x0 * 10.0).round() / 10.0, (s.x1 * 10.0).round() / 10.0, (s.shift * 10.0).round() / 10.0)).collect::<Vec<_>>();
@@ -1188,5 +1217,29 @@ mod tests {
             assert!(rise <= 2.2 && (super::text(&o["of"]) == "win2" || rise.abs() <= 0.6), "{o}");
         } }
         for mut s in [strip("good", ""), strip("part", "Blank stone end wall")] { assert_eq!(super::Own::furnish(&mut s, true, [3.0, 4.0], &|_| 0.0), 0) }
+    }
+    #[test]
+    fn a_column_on_a_lane_becomes_a_flat_one_or_goes() {
+        let part = |name: &'static str, out: f64| super::Part { name, of: String::new(), frame: String::new(), top: String::new(), role: String::new(), w: 0.5, h: 1.0, out };
+        let (round, flat) = (part("OwnColumn", 0.43), part("OwnPilaster", 0.13));
+        let pick = |kerb: f64| super::beside_lane(&[Some(&round), Some(&flat)], &|p| p.out > kerb).map(|p| p.name);
+        assert_eq!([pick(0.5), pick(0.2), pick(0.1)], [Some("OwnColumn"), Some("OwnPilaster"), None]);
+    }
+    #[test]
+    fn a_bay_over_a_lane_is_drawn_in() {
+        let make = || super::Bay { x0: 0.0, x1: 3.0, z0: 0.0, z1: 3.0, line: vec![[0.0, 0.0], [0.0, 1.0], [3.0, 1.0], [3.0, 0.0]], skin: None, colour: None, corner: false };
+        let b = super::drawn_in(make(), &|b| b.line.iter().any(|q| q[1] > 0.55)).expect("still a bay");
+        assert!((b.line[1][1] - 0.5).abs() < 1e-6 && b.line[0][1] == 0.0);
+        assert!(super::drawn_in(make(), &|_| true).is_none());
+    }
+
+    #[test]
+    fn a_passage_opens_the_wall_it_runs_through_and_no_other() {
+        let cut = super::Cut { a: [10.0, 0.0], b: [13.0, 0.0], z0: 1.0, z1: 4.0 };
+        // The photographed front stands 0.3 m before the house; its wall across the corner does not run along the cut.
+        assert_eq!(cut.on([0.0, 0.3], [40.0, 0.3]), Some([10.0, 13.0]));
+        assert_eq!(cut.on([40.0, 0.0], [0.0, 0.0]), None, "the other way round is the other cut");
+        assert_eq!(cut.on([10.0, 0.0], [10.0, 20.0]), None);
+        assert_eq!(cut.on([0.0, 5.0], [40.0, 5.0]), None);
     }
 }

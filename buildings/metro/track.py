@@ -98,7 +98,7 @@ def mouth(name='TunnelMouth', what='', y0=-4.75, y1=2.45, z1=4.60, tint='f1e9de'
     for i in range(len(rim[0]) - 1):
         o0, o1, i0, i1 = rim[0][i], rim[0][i + 1], rim[1][i], rim[1][i + 1]; k = lambda x, r: (x, *r); mid = np.array([-.03, *((o0 + o1 + i0 + i1)/4)])
         for quad, n in (([k(-.03, o0), k(-.03, o1), k(-.03, i1), k(-.03, i0)], (-1, 0, 0)), ([k(-.03, o0), k(-.03, o1), k(0, o1), k(0, o0)], (0, *(o0 + o1 - i0 - i1))), ([k(-.03, i0), k(-.03, i1), k(0, i1), k(0, i0)], (0, *(i0 + i1 - o0 - o1)))): n = np.array(n, float); n = n/np.linalg.norm(n); p.oriented('Granite', quad, [n]*4, [(c[1], c[2]) for c in quad], [(0, 1, 2), (0, 2, 3)], '4a4c4e')
-    p.box('Concrete', (0, -a - lap, z0), (1., -1.42, -.002), '6c665e', skip='xz' if lap else 'xyz'); p.box('Granite', (-.022, y0, .0), (0., -a - .16, .17), '3d4144', skip='zX')
+    p.box('Concrete', (0, -a - lap, z0), (.998, -1.42, -.002), '6c665e', skip='xz' if lap else 'xyz'); p.box('Granite', (-.022, y0, .0), (0., -a - .16, .17), '3d4144', skip='zX')
     p.hits_box((0, y0, z0), (1, -a, z1)); p.hits_box((0, a, z0), (1, y1, z1)); p.hits_box((0, -a, z0), (1, -1.42, 0)); return p
 
 

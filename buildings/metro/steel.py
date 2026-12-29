@@ -72,8 +72,9 @@ def panels(p, Z, xs, gaps, lumen=3000, half=.42, warm=5200):
     """Lit panels in the decks between two lanes. gaps: middles of those decks."""
     t = np.array([cos(es.A30), 0, sin(es.A30)])
     for x in xs:
+        cut = lambda h: np.linspace(x - h, x + h, 2 if abs(float(Z(x - h) + Z(x + h) - 2*Z(x))) < 1e-6 else 9)          # finer where the slope bends
         for m in gaps:
-            f = lambda a, b, o=.005: np.stack([a, b, Z(a) + es.SHELF + o], -1); p.sheet('Lamp', f, *np.meshgrid([x - half, x + half], [m - .055, m + .055]), (0, 0, 1, 0)); p.sheet('Metal', lambda a, b: f(a, b, .0025), *np.meshgrid([x - half - .02, x + half + .02], [m - .075, m + .075]), (0, 0, 1, 0), 'd6d8dc')
+            f = lambda a, b, o=.005: np.stack([a, b, Z(a) + es.SHELF + o], -1); p.sheet('Lamp', f, *np.meshgrid(cut(half), [m - .055, m + .055]), (0, 0, 1, 0)); p.sheet('Metal', lambda a, b: f(a, b, .0025), *np.meshgrid(cut(half + .02), [m - .075, m + .075]), (0, 0, 1, 0), 'd6d8dc')
             z0, z1 = float(Z(x - half)), float(Z(x + half)); u = np.array([2*half, 0, z1 - z0]); u = u/np.linalg.norm(u); n = np.array([-u[2], 0, u[0]]); p.light((x, m, float(Z(x)) + es.SHELF + .02), (.9, .12), lumen, warm, look=n.round(4).tolist(), along=u.round(4).tolist())
 
 

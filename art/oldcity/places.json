@@ -1,11 +1,19 @@
 [
-  {
-    "name": "Caravanserai",
-    "lat": 40.36690575,
-    "lon": 49.8373335,
-    "turn": 270,
-    "replaces": [
-      299450010
-    ]
-  }
-]
+{"name": "MaidenTower", "lat": 40.366146, "lon": 49.837214, "turn": 196.7, "replaces": [299418016], "z": -17.7},
+{"name": "Caravanserai", "lat": 40.3669057, "lon": 49.8373335, "turn": 270.0, "replaces": [299450010]},
+{"name": "OldBazaar", "lat": 40.3663257, "lon": 49.8367306, "turn": 180.0, "replaces": [1416581099], "z": -17.7},
+{"name": "CornerHouse", "lat": 40.3661276, "lon": 49.8365187, "turn": 180.0, "replaces": [822846455], "z": -17.7},
+{"name": "GasimbeyInn", "lat": 40.3656413, "lon": 49.8367306, "turn": 180.0, "replaces": [299418022], "z": -17.7},
+{"name": "MadrasaMosque", "lat": 40.3659024, "lon": 49.8364834, "turn": 180.0, "replaces": [299418021], "z": -17.7},
+{"name": "TowerGarages", "lat": 40.3658034, "lon": 49.837284, "turn": 180.0, "replaces": [447360329], "z": -17.7},
+{"name": "CourtRow", "lat": 40.3665328, "lon": 49.8365187, "turn": 180.0, "replaces": [505549056, 1416581100, 624702751, 335253152, 1416581102, 1416581098, 1416581095], "z": -17.7},
+{"name": "HajinskiHouse", "lat": 40.3663077, "lon": 49.8378139, "turn": 180.0, "replaces": [152191374], "z": -17.7},
+{"name": "TowerGarden", "lat": 40.3659475, "lon": 49.8372016, "turn": 180.0, "replaces": [], "z": -17.7},
+{"name": "BukharaInn", "lat": 40.3668309, "lon": 49.8371521, "turn": 180.0, "replaces": [3980140]},
+{"name": "SmallInn", "lat": 40.3651433, "lon": 49.8357063, "turn": 180.0, "replaces": [1411050897]},
+{"name": "MurtuzaMosque", "lat": 40.3646583, "lon": 49.8352777, "turn": 180.0, "replaces": [299418023]},
+{"name": "KhidirMosque", "lat": 40.3648668, "lon": 49.8341897, "turn": 180.0, "replaces": [1325630834]},
+{"name": "KhansPalace", "lat": 40.3679301, "lon": 49.8366695, "turn": 180.0, "replaces": [809349515]},
+{"name": "KhansHouse", "lat": 40.36842, "lon": 49.8365263, "turn": 180.0, "replaces": [809349516]},
+{"name": "GasimbeyBath", "lat": 40.3638321, "lon": 49.8342545, "turn": 180.0, "replaces": [809349518]},
+{"name": "UndergroundBath", "lat": 40.3686131, "lon": 49.8370085, "turn": 180.0, "replaces": [694786373]}]

@@ -1,4 +1,5 @@
 #include "BakuFilm.h"
+#include "BakuBikeBody.h"
 #include "BakuBody.h"
 #include "BakuDents.h"
 #include "BakuDrive.h"
@@ -58,6 +59,8 @@ namespace
 	}
 }
 
+double UBakuFilm::SpeedOf(const TArray<FVector2D>& List, float Time) { return Between(List, Time); }
+
 UBakuFilm::UBakuFilm()
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -82,6 +85,7 @@ void UBakuFilm::BeginPlay()
 	if (!Shot->TryGetObjectField(TEXT("camera"), Part) || !(*Part)->TryGetArrayField(TEXT("keys"), List)) { Finish(TEXT("the shot has no camera")); return; }
 	(*Part)->TryGetStringField(TEXT("mode"), Mode);
 	Read(*Part, TEXT("lag"), Lag); Read(*Part, TEXT("shake"), Shake); Read(*Part, TEXT("stop"), Stop); Read(*Part, TEXT("focus"), Focus); Read(*Part, TEXT("blur"), Blur);
+	{ float Which = -1.0f; FString What; Read(*Part, TEXT("follows"), Which); Follows = int32(Which); if ((*Part)->TryGetStringField(TEXT("follows"), What)) { if (What == TEXT("train")) { Follows = Train_; } else if (What == TEXT("station")) { Follows = Station_; } } }
 	for (const TSharedPtr<FJsonValue>& One : *List)
 	{
 		// [time, eye x y z, looks at x y z, degrees wide, lean]
@@ -137,6 +141,8 @@ void UBakuFilm::BeginPlay()
 	}
 
 	ReadCast(*Shot);
+	ReadMetro(*Shot);
+	if (Follows <= Train_ && !Metro.bOn) { Finish(TEXT("the camera follows the metro, but the shot has none")); return; }
 
 	Camera = GetWorld()->SpawnActor<ACameraActor>();
 	UCameraComponent* Eye = Camera->GetCameraComponent();
@@ -171,6 +177,10 @@ void UBakuFilm::EndPlay(const EEndPlayReason::Type Reason)
 
 void UBakuFilm::Finish(const FString& Problem)
 {
+	for (const FActor& One : Actors)
+	{
+		if (One.Gaps.X < 0.0 || One.Gaps.Y > 0.0) { UE_LOG(LogBakuDrive, Display, TEXT("BakuFilm: the wheels of %s were at most %.0f cm in the street and %.0f cm over it"), *One.Wears, -One.Gaps.X, One.Gaps.Y); }
+	}
 	if (Problem.IsEmpty()) { UE_LOG(LogBakuDrive, Display, TEXT("BakuFilm OK: %d pictures"), Pictures); }
 	else { UE_LOG(LogBakuDrive, Error, TEXT("BakuFilm FAILED: %s"), *Problem); }
 	if (Out) { fclose(Out); Out = nullptr; }
@@ -266,7 +276,7 @@ void UBakuFilm::ReadCast(const FJsonObject& Shot)
 			double N = 0.0; if (From.TryGetNumberField(TEXT("model"), N)) { Actor.Model = int32(N); }
 			if (From.TryGetNumberField(TEXT("lean"), N)) { Actor.Lean = float(N); }
 			if (From.TryGetNumberField(TEXT("smokes"), N)) { Actor.Smokes = float(N); }
-			From.TryGetBoolField(TEXT("parked"), Actor.bParked);
+			From.TryGetBoolField(TEXT("parked"), Actor.bParked); From.TryGetBoolField(TEXT("dark"), Actor.bDark);
 			FString By; Actor.bByCar = From.TryGetStringField(TEXT("by"), By) && By == TEXT("car");
 			TArray<TArray<double>> Line, Goes_;
 			Rows(From, TEXT("way"), Line); Rows(From, TEXT("goes"), Goes_); Rows(From, TEXT("hurts"), Actor.Hurts);
@@ -291,7 +301,13 @@ void UBakuFilm::ReadCast(const FJsonObject& Shot)
 		{
 			const FJsonObject& From = *One->AsObject();
 			const FLists& A = From.GetArrayField(TEXT("at")), & B = From.GetArrayField(TEXT("sees"));
-			Folk.Add({ From.GetStringField(TEXT("name")), FVector(Number(A, 0) * 100.0, -Number(A, 1) * 100.0, Number(A, 2) * 100.0), FVector(Number(B, 0) * 100.0, -Number(B, 1) * 100.0, 0.0), int32(From.GetNumberField(TEXT("does"))) });
+			FFolk& Who = Folk.AddDefaulted_GetRef();
+			Who.Name = From.GetStringField(TEXT("name")); Who.Does = int32(From.GetNumberField(TEXT("does")));
+			// In the metro: metres ahead, right and up from the middle of the wagon or the beginning of the platform.
+			const double Right = From.TryGetStringField(TEXT("on"), Who.On) ? 100.0 : -100.0;
+			Who.At = FVector(Number(A, 0) * 100.0, Number(A, 1) * Right, Number(A, 2) * 100.0);
+			Who.Sees = FVector(Number(B, 0) * 100.0, Number(B, 1) * Right, 0.0);
+			From.TryGetNumberField(TEXT("walks"), Who.Walks);
 		}
 	}
 	if (Shot.TryGetArrayField(TEXT("props"), List))
@@ -333,17 +349,52 @@ void UBakuFilm::Play(float Delta)
 		}
 		for (FActor& One : Actors)
 		{
+			if (One.Wears == TEXT("Voge"))
+			{
+				UBakuBikeBody* It = NewObject<UBakuBikeBody>(Car);
+				It->SetUsingAbsoluteLocation(true); It->SetUsingAbsoluteRotation(true); It->SetUsingAbsoluteScale(true);
+				It->RegisterComponent();
+				if (!It->Make()) { Finish(TEXT("the motorcycle is not in this game")); return; }
+				One.Bike = It; One.Who = MAX_uint32;
+				continue;
+			}
 			TArray<UBakuTraffic::FHurt> Marks;
 			for (const TArray<double>& H : One.Hurts) { Marks.Add({ FVector(H[0], H[1], H[2]), float(H[3]), float(H[4]), int32(H[5]) }); }
-			One.Who = Street ? Street->Cast(One.Wears, One.Model, Marks, !One.bParked) : 0;
+			One.Who = Street ? Street->Cast(One.Wears, One.Model, Marks, !One.bParked, !One.bDark) : 0;
 			if (!One.Who) { Finish(TEXT("no such car: ") + One.Wears); return; }
 		}
 	}
 	// The figures may come a moment later than the city.
 	for (int32 i = Folk.Num() - 1; i >= 0; i--)
 	{
+		if (!Folk[i].On.IsEmpty())
+		{
+			if (Metro.Service == INDEX_NONE || !Car->GetPeople()) { continue; }
+			const FTransform On = Frame(Folk[i].On);
+			const FVector Looks = On.TransformVector(Folk[i].Sees - Folk[i].At);
+			Folk[i].Is = Car->GetPeople()->Cast(Folk[i].Name, On.TransformPosition(Folk[i].At), FMath::RadiansToDegrees(FMath::Atan2(Looks.Y, Looks.X)));
+			if (Folk[i].Is != INDEX_NONE) { Metro.Riders.Add(Folk[i]); Folk.RemoveAt(i); }
+			continue;
+		}
 		const FVector To = Folk[i].Sees - Folk[i].At;
+		if (Folk[i].Walks > 0.0f)
+		{
+			if (!Car->GetPeople()) { continue; }
+			Folk[i].Is = Car->GetPeople()->Cast(Folk[i].Name, Folk[i].At, FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)));
+			if (Folk[i].Is != INDEX_NONE) { Walkers.Add(Folk[i]); Folk.RemoveAt(i); }
+			continue;
+		}
 		if (Car->GetPeople() && Car->GetPeople()->Pose(Folk[i].Name, Folk[i].At, FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)), Folk[i].Does)) { Folk.RemoveAt(i); }
+	}
+	for (FFolk& One : Walkers)
+	{
+		const FVector Along = (One.Sees - One.At).GetSafeNormal2D();
+		FVector Foot = One.At + Along * (One.Walks * 100.0 * Time);
+		FHitResult Ground;
+		FCollisionQueryParams Rule(NAME_None, false, GetOwner());
+		// `At` keeps the height of the last step, so a long way up or down a hill does not lose the ground.
+		if (GetWorld()->LineTraceSingleByChannel(Ground, Foot + FVector(0.0, 0.0, 150.0), Foot - FVector(0.0, 0.0, 600.0), ECC_Visibility, Rule)) { Foot.Z = One.At.Z = Ground.ImpactPoint.Z; }
+		Car->GetPeople()->Direct(One.Is, Foot, FMath::RadiansToDegrees(FMath::Atan2(Along.Y, Along.X)), One.Walks > 1.9f ? UBakuPeople::Hurries : UBakuPeople::WalksOn, Ticks < 0 ? 0.0f : One.Walks * 100.0f);
 	}
 	if (Ticks >= 0 && Folk.Num()) { Finish(TEXT("nobody of this name, or all of them are walking about: ") + Folk[0].Name); return; }
 	for (FActor& One : Actors)
@@ -387,7 +438,9 @@ void UBakuFilm::Play(float Delta)
 			Steers = FMath::Clamp(FMath::Atan(2.8f * FMath::DegreesToRadians(Turns) / FMath::Max(FMath::Abs(V), 3.0f)) - FMath::DegreesToRadians(float(G.Z)) * 0.8f, -0.55f, 0.55f);
 			One.V = V;
 		}
+		if (One.Bike.IsValid()) { Ride(One, At_, Yaw, Delta); One.S = S; One.Yaw = Yaw; One.bStands = true; continue; }
 		One.S = S; One.Yaw = Yaw; One.bStands = true;
+		One.Is = FTransform(FRotator(0.0, Yaw, 0.0), At_);
 		if (One.Fling.Num() && Ticks >= 0 && Time >= One.Fling[0])
 		{
 			const FRotator Nose(0.0, Yaw, 0.0);
@@ -397,7 +450,12 @@ void UBakuFilm::Play(float Delta)
 			continue;
 		}
 		// Hit by the player it belongs to the crash.
-		if (!Street->Act(One.Who, At_, Yaw, One.Roll + One.Lean, One.Pitch, One.V, One.Stops, Steers, Ticks < 0 ? 0.0f : Delta)) { One.Who = 0; UE_LOG(LogTemp, Display, TEXT("BakuFilm: %s was hit at %.2f s, its way ends there"), *One.Wears, Time); }
+		FVector Foot = At_;
+		if (!Street->Act(One.Who, At_, Yaw, One.Roll + One.Lean, One.Pitch, One.V, One.Stops, Steers, Ticks < 0 ? 0.0f : Delta, &Foot)) { One.Who = 0; UE_LOG(LogTemp, Display, TEXT("BakuFilm: %s was hit at %.2f s, its way ends there"), *One.Wears, Time); }
+		if (!One.Who) { continue; }
+		// A camera that follows it goes over the street too, not along the line of the map.
+		One.Is.SetLocation(Foot);
+		if (Ticks >= 0 && FMath::Abs(One.Roll + One.Lean) < 6.0f) { const FVector2D Now = Street->Over(One.Who); One.Gaps = FVector2D(FMath::Min(One.Gaps.X, Now.X), FMath::Max(One.Gaps.Y, Now.Y)); }
 	}
 	if (Ticks >= 0 && (Puff -= Delta) <= 0.0f)
 	{
@@ -411,6 +469,34 @@ void UBakuFilm::Play(float Delta)
 		}
 		if (Much > 0.0) { Car->GetTyres()->Burst(Car->GetMesh()->GetComponentTransform().TransformPosition(FVector(FMath::FRandRange(120.0, 175.0), FMath::FRandRange(-45.0, 45.0), 72.0)), FVector(FMath::FRandRange(-30.0, 30.0), FMath::FRandRange(-30.0, 30.0), 130.0) * Much, 1); }
 	}
+}
+
+void UBakuFilm::Ride(FActor& One, const FVector& Spot, double Yaw, float Delta)
+{
+	// On the street as it is under each wheel. It leans as much as the bend asks at this speed, and the bars turn a little.
+	const FVector Ahead = FRotator(0.0, Yaw, 0.0).Vector();
+	FCollisionQueryParams Rule(NAME_None, false, GetOwner());
+	double Low[2] = { Spot.Z, Spot.Z };
+	for (int32 k = 0; k < 2; k++)
+	{
+		FHitResult Road;
+		const FVector At_ = Spot + Ahead * (k ? 73.0 : -73.0);
+		if (GetWorld()->LineTraceSingleByChannel(Road, At_ + FVector(0.0, 0.0, 150.0), At_ - FVector(0.0, 0.0, 250.0), ECC_WorldStatic, Rule) && Road.ImpactNormal.Z > 0.7) { Low[k] = Road.ImpactPoint.Z; }
+	}
+	const double Turned = One.bStands && Delta > 0.0f ? FMath::DegreesToRadians(FMath::FindDeltaAngleDegrees(One.Yaw, Yaw)) / Delta : 0.0;
+	const float Asks = One.bParked ? FMath::DegreesToRadians(-8.0f) : float(FMath::Clamp(FMath::Atan(One.V * Turned / 9.81), -0.75, 0.75));
+	One.Roll = One.bStands ? FMath::FInterpTo(One.Roll, Asks, Delta, 5.0f) : Asks;
+	const FQuat Looks = FRotator(FMath::RadiansToDegrees(FMath::Atan2(Low[1] - Low[0], 146.0)), Yaw, FMath::RadiansToDegrees(One.Roll)).Quaternion();
+	constexpr double Edge = 6.0;	// cm: it rolls over the round edge of the tyre
+	const FVector Foot = FVector(Spot.X, Spot.Y, (Low[0] + Low[1]) * 0.5) + FRotator(0.0, Yaw, 0.0).RotateVector(FVector(0.0, -Edge * FMath::Sin(One.Roll), Edge * (1.0 - FMath::Cos(One.Roll))));
+	One.Bike->SetWorldLocationAndRotation(Foot, Looks * FRotator(0.0, -90.0, 0.0).Quaternion());
+	One.Is = FTransform(FRotator(FMath::RadiansToDegrees(FMath::Atan2(Low[1] - Low[0], 146.0)), Yaw, 0.0), FVector(Spot.X, Spot.Y, (Low[0] + Low[1]) * 0.5));
+	UBakuBikeBody::FLook Look;
+	Look.Speed = One.V; Look.Rolls = One.V * Delta; Look.Lean = One.Roll; Look.Steer = FMath::Clamp(1.46 * Turned / FMath::Max(double(FMath::Abs(One.V)), 3.0), -0.4, 0.4);
+	Look.Gas = One.bParked ? 0.0 : 0.35; Look.Brake = One.Stops; Look.Gear = FMath::Clamp(1 + int32(One.V / 6.0f), 1, 6);
+	Look.Side = FMath::Clamp(One.Roll * 0.1f, -0.06f, 0.06f); Look.Tuck = FMath::Clamp((One.V - 18.0f) / 20.0f, 0.0f, 0.6f);
+	Look.bRider = !One.bParked; Look.bStand = One.bParked; Look.Dark = UBakuNight::In(GetWorld());
+	One.Bike->Show(Look, Delta);
 }
 
 void UBakuFilm::Drive(float Delta)
@@ -464,10 +550,12 @@ void UBakuFilm::Place(float Delta)
 	// The car as a calm camera car sees it: it follows a moment late, and leans only a little.
 	// The one it follows: the man while he is on foot, else the car.
 	const ABakuWalker* Who = Man.Get();
-	const FTransform Real = Who ? FTransform(Who->GetActorRotation(), Who->GetActorLocation() - FVector(0.0, 0.0, Who->GetSimpleCollisionHalfHeight())) : Car->GetMesh()->GetComponentTransform();
+	const bool bRails = Follows <= Train_;
+	const FTransform Real = bRails ? Frame(Follows == Train_ ? TEXT("train") : TEXT("station")) : Actors.IsValidIndex(Follows) ? Actors[Follows].Is : Who ? FTransform(Who->GetActorRotation(), Who->GetActorLocation() - FVector(0.0, 0.0, Who->GetSimpleCollisionHalfHeight())) : Car->GetMesh()->GetComponentTransform();
 	const FRotator R = Real.Rotator();
-	const FQuat Level = FRotator(FMath::Clamp(R.Pitch, -20.0, 20.0) * 0.7, R.Yaw, 0.0).Quaternion();
-	const float Keep = bPlaced && Lag > 0.0f ? FMath::Exp(-Delta / Lag) : 0.0f;
+	// On rails it is held as fast as the wagon.
+	const FQuat Level = bRails ? Real.GetRotation() : FRotator(FMath::Clamp(R.Pitch, -20.0, 20.0) * 0.7, R.Yaw, 0.0).Quaternion();
+	const float Keep = bPlaced && Lag > 0.0f && !bRails ? FMath::Exp(-Delta / Lag) : 0.0f;
 	Stands = FQuat::Slerp(Level, Stands, Keep);
 	const FVector Rides = Real.GetLocation();
 	// Up and down it follows late, along the road at once: a camera that falls behind and catches up looks like a fault.
@@ -481,7 +569,7 @@ void UBakuFilm::Place(float Delta)
 	if (Shake > 0.0f)
 	{
 		// A hand that holds it, and the road in it when it rides along.
-		const float T = Time + 100.0f, Hurry = Mode == TEXT("car") ? FMath::Clamp(Car->GetVelocity().Size() / 3000.0f, 0.0f, 1.3f) : 0.0f;
+		const float T = Time + 100.0f, Hurry = Mode == TEXT("car") ? FMath::Clamp((Actors.IsValidIndex(Follows) ? FMath::Abs(Actors[Follows].V) / 30.0f : float(Car->GetVelocity().Size()) / 3000.0f), 0.0f, 1.3f) : 0.0f;
 		const auto Hum = [T](float Pitch, float Off) { return FMath::PerlinNoise1D(T * Pitch + Off); };
 		Looks += FRotator(Hum(0.9f, 3.1f) + 0.45f * Hum(2.7f, 9.7f) + 0.5f * Hurry * Hum(9.0f, 1.3f), Hum(0.8f, 17.7f) + 0.4f * Hum(2.3f, 27.1f) + 0.35f * Hurry * Hum(8.0f, 5.9f), 0.7f * Hum(0.6f, 41.3f)) * Shake;
 		Eye += FVector(Hum(1.1f, 51.0f), Hum(1.0f, 61.0f), Hum(1.2f, 71.0f) + 0.6f * Hurry * Hum(10.0f, 81.0f)) * Shake * 3.0f;
@@ -510,6 +598,7 @@ void UBakuFilm::TickComponent(float Delta, ELevelTick TickType, FActorComponentT
 			Wears.Empty();
 		}
 		Lead();
+		RunMetro(-Roll);
 		Play(Delta);
 		Place(Delta);
 		// Streets, walls and shadows come in while nothing moves.
@@ -524,6 +613,7 @@ void UBakuFilm::TickComponent(float Delta, ELevelTick TickType, FActorComponentT
 			UE_LOG(LogBakuDrive, Display, TEXT("BakuFilm: %d sheets of painted lines throw no shadow"), Lines);
 		}
 		if (FPlatformTime::Seconds() - Since < Warm) { return; }
+		if (!IsMetroThere()) { if (FPlatformTime::Seconds() - Since > Warm + 60.0) { Finish(TEXT("the metro of the shot does not come")); } return; }
 		// FApp's own fixed step is left out of a packed game. This one is in it, only not in the players' version.
 		IConsoleVariable* Even = IConsoleManager::Get().FindConsoleVariable(TEXT("t.OverrideFPS"));
 		if (!Even) { Finish(TEXT("this program cannot make time run evenly")); return; }
@@ -542,6 +632,7 @@ void UBakuFilm::TickComponent(float Delta, ELevelTick TickType, FActorComponentT
 	Clock();
 	Lead();
 	Drive(Delta);
+	RunMetro(Ticks / (Rate * Steps) - Roll);
 	Play(Delta);
 	Place(Delta);
 	if (Ticks % (Steps * 5) == 1 && Car->GetVelocity().Size() > 100.0)

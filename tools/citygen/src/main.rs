@@ -1,25 +1,32 @@
 //! Makes the grey city: `citygen <map.json.gz> <heights.tif> <output folder> [extra houses.json.gz]`
+mod clear;
+mod corners;
 mod airport;
 mod bigroads;
 mod spans;
 mod ruler;
+mod sight;
 mod stairs;
 mod under;
 mod strips;
 mod streetlife;
 mod dress;
 mod fill;
+mod fit;
 mod floors;
 mod ground;
 mod kit;
 mod lamps;
+mod lanes;
 mod lights;
 mod level;
 mod looks;
 mod mesh;
 mod monuments;
 mod names;
+mod near;
 mod osm;
+mod quarters;
 mod quay;
 mod rampart;
 mod plan;
@@ -32,9 +39,12 @@ mod surface;
 mod things;
 mod sky;
 mod tree;
+mod twins;
 mod walks;
+mod widths;
+mod land;
 mod wires;
-mod yards;
+mod yards; mod plots;
 use ground::{Ground, CELL};
 use mesh::Mesh;
 use osm::{Building, Frame, Map, P};
@@ -110,15 +120,74 @@ fn build_net(m: &Map, g: &Ground) -> Net {
             z[i] = 0.5 * old[i] + 0.5 * avg;
         }
     }
+    relax(m, &p, &roads, &g.region, &mut z, 3000);
+    let up = vec![0.0; p.len()];
+    let mut net = Net { p, z, roads, up };
+    let mut half = vec![0f64; net.p.len()];
+    for (r, l) in m.roads.iter().zip(&net.roads) { for i in l { half[*i] = half[*i].max(r.width / 2.0) } }
+    net.up = level::heights(&m.roads, &net, &half, &[]);
+    net
+}
+
+/// The roads people drive fast on: they are smooth, level across and without a bend a car feels.
+pub fn fast(kind: &str) -> bool { matches!(kind.trim_end_matches("_link"), "motorway" | "trunk" | "primary") }
+/// How much the climb of a fast road may change for each metre: a crest or a dip of 500 m radius.
+const BEND: f64 = 0.002;
+/// Three points of fast roads in a row, also where one road ends and the next goes on, with the metres between them.
+fn rows(m: &Map, p: &[P], roads: &[Vec<usize>]) -> Vec<(usize, usize, usize, f64, f64)> {
+    let mut next: HashMap<usize, Vec<usize>> = HashMap::new();
+    for (_, l) in m.roads.iter().zip(roads).filter(|(r, _)| fast(&r.kind)) { for s in l.windows(2) { for (a, b) in [(s[0], s[1]), (s[1], s[0])] { let v = next.entry(a).or_default(); if !v.contains(&b) { v.push(b) } } } }
+    let mut at: Vec<_> = next.iter().collect();
+    at.sort_unstable_by_key(|x| x.0);
+    at.into_iter().flat_map(|(&b, v)| v.iter().enumerate().flat_map(move |(i, &a)| v[i + 1..].iter().map(move |&c| (a, b, c)))).filter_map(|(a, b, c)| {
+        let (d, e) = (dist(p[a], p[b]), dist(p[b], p[c]));
+        // Ahead, not round the corner.
+        let on = ((p[b][0] - p[a][0]) * (p[c][0] - p[b][0]) + (p[b][1] - p[a][1]) * (p[c][1] - p[b][1])) / (d * e).max(1e-9);
+        (on > 0.85 && d > 0.3 && e > 0.3).then_some((a, b, c, d, e))
+    }).collect()
+}
+/// How far a fast road may lie above or below the street beside it, `gap` metres between their edges, without a lane that leans more than 5 % (measured with `fit::fit`:
+/// within 2.5 m both share their squares of the ground; from 9 m on each has its own, and what is between is a bank).
+fn abreast(gap: f64) -> f64 {
+    const KNOWN: [(f64, f64); 7] = [(2.5, 0.35), (4.0, 0.6), (5.0, 0.95), (6.0, 1.55), (7.0, 2.4), (8.0, 3.4), (9.0, 5.5)];
+    let i = KNOWN.iter().position(|k| k.0 > gap).unwrap_or(KNOWN.len());
+    if i == 0 { return KNOWN[0].1 }
+    if i == KNOWN.len() { return KNOWN[i - 1].1 + 0.9 * (gap - KNOWN[i - 1].0) }
+    let (a, b) = (KNOWN[i - 1], KNOWN[i]);
+    a.1 + (b.1 - a.1) * (gap - a.0) / (b.0 - a.0)
+}
+/// Takes from the bend at `b` what is more than a fast road may have, off all three heights. Gives how far that moved the middle one.
+fn unbend(z: &mut [f64], (a, b, c, d, e): (usize, usize, usize, f64, f64)) -> f64 {
+    let bend = (z[c] - z[b]) / e - (z[b] - z[a]) / d;
+    let most = BEND * (d + e) / 2.0;
+    let over = bend - bend.clamp(-most, most);
+    if over == 0.0 { return 0.0 }
+    let (x, y) = (1.0 / d, 1.0 / e);
+    let k = over / (x * x + y * y + (x + y) * (x + y));
+    z[a] -= k * x; z[b] += k * (x + y); z[c] -= k * y;
+    (k * (x + y)).abs()
+}
+
+/// Metres between the edges of two streets from which on each can have its own height: the slope between them needs one square of the ground of 4 m for itself and may touch neither edge.
+const APART: f64 = 9.0;
+/// Lets the heights `z` of the points of the net give way until no street is too steep and none leans because of the one beside it.
+fn relax(m: &Map, p: &[P], roads: &[Vec<usize>], region: &region::Region, z: &mut [f64], rounds: usize) {
+    let mut near = vec![vec![]; p.len()];
+    for l in roads { for s in l.windows(2) { near[s[0]].push(s[1]); near[s[1]].push(s[0]) } }
     // No road is steeper than this. Both ends of a too steep step give way, and the hill is dug to fit later.
     let mut steps: Vec<(usize, usize, f64)> = vec![];
-    for (r, l) in m.roads.iter().zip(&roads) {
+    for (r, l) in m.roads.iter().zip(roads) {
         let most = if r.kind == "service" { STEEP_YARD } else { STEEP_STREET };
         for s in l.windows(2) { steps.push((s[0], s[1], most * dist(p[s[0]], p[s[1]]))) }
     }
     // Streets that touch side by side share the same ground, so their heights have to be close too.
     let mut half = vec![0f64; p.len()];
-    for (r, l) in m.roads.iter().zip(&roads) { for i in l { half[*i] = half[*i].max(r.width / 2.0) } }
+    for (r, l) in m.roads.iter().zip(roads) { for i in l { half[*i] = half[*i].max(r.width / 2.0) } }
+    let along = |i: usize| near[i].first().map(|k| { let (a, b) = (p[i], p[near[i].get(1).copied().unwrap_or(i)]); let (a, b) = if near[i].len() > 1 { (p[*k], b) } else { (a, p[*k]) }; let d = dist(a, b).max(1e-6); [(b[0] - a[0]) / d, (b[1] - a[1]) / d] }).unwrap_or([1.0, 0.0]);
+    let mut quick = vec![false; p.len()];
+    for (r, l) in m.roads.iter().zip(roads) { if fast(&r.kind) { for i in l { quick[*i] = true } } }
+    // Two streets of which one is fast, right beside each other: both points, the two the second lies between, how far from the one to the other the first is abreast, what they may differ.
+    let mut pairs: Vec<(usize, usize, usize, usize, f64, f64)> = vec![];
     let key = |q: P| ((q[0] / 20.0).floor() as i64, (q[1] / 20.0).floor() as i64);
     let mut grid: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
     for (i, q) in p.iter().enumerate() { grid.entry(key(*q)).or_default().push(i) }
@@ -126,15 +195,26 @@ fn build_net(m: &Map, g: &Ground) -> Net {
         let k = key(p[i]);
         for x in -1..=1 { for y in -1..=1 { for &j in grid.get(&(k.0 + x, k.1 + y)).into_iter().flatten() {
             let d = dist(p[i], p[j]);
-            if j > i && d < half[i] + half[j] + 5.0 { steps.push((i, j, STEEP_STREET * d.max(0.5))) }
+            if j > i && (quick[i] || quick[j]) && near[i].len() == 2 && near[j].len() == 2 && !near[i].contains(&j) && d < half[i] + half[j] + APART + 2.6 {
+                let (u, v) = (along(i), along(j));
+                if (u[0] * v[0] + u[1] * v[1]).abs() > 0.94 {
+                    let to = [p[i][0] - p[j][0], p[i][1] - p[j][1]];
+                    let ahead = to[0] * v[0] + to[1] * v[1];
+                    let gap = (to[0] * v[1] - to[1] * v[0]).abs() - half[i] - half[j];
+                    // One behind the other on one road is no neighbour.
+                    if gap > -half[i].min(half[j]) { if ahead.abs() <= 2.6 && gap < APART { let (a, b) = (near[j][0], near[j][1]); pairs.push((i, j, a, b, ahead / dist(p[a], p[b]).max(1.0), abreast(gap))) } continue }
+                }
+            }
+            if j > i && d < half[i] + half[j] + APART { steps.push((i, j, beside(d, half[i] + half[j], [along(i), along(j)], [p[j][0] - p[i][0], p[j][1] - p[i][1]]))) }
         } } }
     }
     // The strip to the airport gets its own rounds: the first map has as many as it had without it, so its streets stay as high as they were.
-    let beside: Vec<bool> = p.iter().map(|q| g.region.beside(*q, 400.0)).collect();
+    let beside: Vec<bool> = p.iter().map(|q| region.beside(*q, 400.0)).collect();
     let steps = steps.into_iter().map(|(a, b, most)| (a, b, most, (beside[a] || beside[b]) as usize)).collect::<Vec<_>>();
+    let bends: Vec<_> = rows(m, p, roads).into_iter().map(|t| (t, (beside[t.0] || beside[t.1] || beside[t.2]) as usize)).collect();
     let mut left = (0, 0.0);
     let mut done = [false; 2];
-    for round in 0..3000 {
+    for round in 0..rounds {
         let mut both = [0f64; 2];
         for &(a, b, most, part) in &steps {
             if done[part] { continue }
@@ -148,73 +228,249 @@ fn build_net(m: &Map, g: &Ground) -> Net {
                 z[b] -= move_by;
             }
         }
+        for &(i, j, a, b, share, most) in &pairs {
+            let part = (beside[i] || beside[j]) as usize;
+            if done[part] { continue }
+            let d = z[j] + (z[b] - z[a]) * share - z[i];
+            let over = d - d.clamp(-most, most);
+            both[part] = both[part].max(over.abs());
+            z[i] += over / 2.0; z[j] -= over / 2.0;
+        }
+        for &(t, part) in &bends { if !done[part] { both[part] = both[part].max(unbend(z, t)) } }
         left = (round + 1, both[0].max(both[1]));
         for k in 0..2 { done[k] |= both[k] < 0.002 }
         if done == [true; 2] { break }
     }
     println!("heights of the streets: {} rounds, {:.3} m too steep at most", left.0, left.1);
-    let up = vec![0.0; p.len()];
-    let mut net = Net { p, z, roads, up };
-    net.up = level::heights(&m.roads, &net);
-    net
 }
+
+/// How much the heights of two points of streets may differ that are `d` apart, `halves` of it asphalt. Along the street as much as a street climbs. Side by side
+/// they lie on one level: only in the gap between their edges the ground may step, or both streets lean.
+fn beside(d: f64, halves: f64, along: [P; 2], to: P) -> f64 {
+    // A side street comes in level: the ground is drawn in squares of 4 m, so what it climbs within 5 m of the big one is a bump in the big one's lane.
+    let halves = if (along[0][0] * along[1][0] + along[0][1] * along[1][1]).abs() < 0.7 { halves + 3.0 } else { halves };
+    let climb = along.iter().map(|u| (u[0] * to[0] + u[1] * to[1]).abs()).fold(f64::MAX, f64::min);
+    let across = (d * d - climb * climb).max(0.0).sqrt();
+    // A gap narrower than a square of the ground hides hardly any step, a wider one a bank.
+    let bank = |gap: f64| 0.15 * gap.clamp(0.0, 4.0) + 0.7 * (gap - 4.0).max(0.0);
+    (STEEP_STREET * climb + 0.03 * across.min(halves) + bank(across - halves)).clamp(0.05, STEEP_STREET * d.max(0.5) + bank(d - halves))
+}
+
+/// How it feels in the car, see ride.rs. Both wheel tracks of the first lane, streets longer than 60 m: avenues, streets and yards, the middle and the worst tenth.
+fn rough(m: &Map, net: &Net, g: &Ground) -> ([(f64, f64); 3], Vec<(f64, f64, usize)>) {
+    let mut ride: Vec<(f64, f64, usize)> = vec![];
+    for (r, l) in net.roads.iter().enumerate() {
+        let line: Vec<P> = l.iter().map(|i| net.p[*i]).collect();
+        let lane = (m.roads[r].width / 4.0).min(1.9);
+        for side in [lane - 0.8, lane + 0.8] {
+            // A road off the ground is level across, whatever the ground under it does.
+            let z = ride::track(&line, side, &|p, i, k| { let (a, b) = (net.up[l[i]], net.up[l[i + 1]]); if a.abs().min(b.abs()) > level::FLAT { (g.at(line[i]) + a) * (1.0 - k) + (g.at(line[i + 1]) + b) * k } else { g.at(p) + a * (1.0 - k) + b * k } });
+            if z.len() > 240 { ride.push((ride::iri(&z), z.len() as f64 * 0.25, r)) }
+        }
+    }
+    ride.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let iri = |yes: &dyn Fn(&str) -> bool| { let v: Vec<_> = ride.iter().filter(|x| yes(&m.roads[x.2].kind)).collect(); let d: f64 = v.iter().map(|x| x.1).sum(); (v.iter().map(|x| x.0 * x.1).sum::<f64>() / d, v[v.len() / 10].0) };
+    let small = |k: &str| matches!(k, "residential" | "living_street" | "unclassified");
+    ([iri(&|k| k != "service" && !small(k)), iri(&small), iri(&|k| k == "service")], ride)
+}
+
+/// Pavement that lies in folds, like a saw: a line along it, as far out as it goes, jumps up and back down against the road beside it from one spot to the next, 2 m apart. A slope is no fold. `on`: is
+/// this pavement? Gives the metres of pavement, those with folds, and the worst places.
+fn folded(net: &Net, wide: &[Vec<f64>], g: &Ground, on: &(dyn Fn(P) -> bool + Sync)) -> (f64, f64, Vec<(f64, P)>) {
+    const STEP: f64 = 2.0;
+    const FOLD: f64 = 0.1;
+    let (mut all, mut bad, mut worst) = (0.0, 0.0, vec![]);
+    for (l, w) in net.roads.iter().zip(wide) { for side in [-1.0, 1.0] {
+        // How much higher than the road the outer edge lies, at each spot that has pavement.
+        let mut high: Vec<Option<(f64, P, [f64; 19])>> = vec![];
+        for (s, half) in l.windows(2).zip(w.windows(2)) {
+            let (a, b) = (net.p[s[0]], net.p[s[1]]);
+            let d = dist(a, b);
+            if d < 0.1 { continue }
+            let out = [-(b[1] - a[1]) / d * side, (b[0] - a[0]) / d * side];
+            let n = (d / STEP).round().max(1.0) as usize;
+            for k in 0..n {
+                let t = (k as f64 + 0.5) / n as f64;
+                let (p, half) = (mix(a, b, t), half[0] + (half[1] - half[0]) * t);
+                let at = |x: f64| [p[0] + out[0] * x, p[1] + out[1] * x];
+                let edge = (1..=18).map(|k| 0.5 * k as f64).take_while(|x| on(at(half + *x))).last();
+                high.push(edge.filter(|_| net.up[s[0]].abs() < 0.05 && net.up[s[1]].abs() < 0.05).map(|x| (x, at(half + x), std::array::from_fn(|k| g.at(at(half + 0.5 * k as f64)) - g.at(at(half))))));
+            }
+        }
+        all += STEP * high.iter().flatten().count() as f64;
+        for w in high.windows(3) {
+            let [Some(a), Some((x, p, b)), Some(c)] = w else { continue };
+            let far = (a.0.min(*x).min(c.0) / 0.5) as usize;
+            let fold = (1..=far).map(|k| (b[k] - (a.2[k] + c.2[k]) / 2.0).abs()).fold(0.0, f64::max);
+            if fold > FOLD { bad += STEP; worst.push((fold, *p)) }
+        }
+    } }
+    worst.sort_by(|a, b| b.0.total_cmp(&a.0));
+    (all, bad, worst)
+}
+
 
 /// The steepest stretches of about 15 m, and how far the ground lies off the streets' own heights.
 fn steep(m: &Map, net: &Net, g: &Ground) {
     let mut all: Vec<(f64, usize, usize)> = net.roads.iter().enumerate().flat_map(|(r, l)| l.windows(4).filter_map(move |s| {
         let d: f64 = s.windows(2).map(|w| dist(net.p[w[0]], net.p[w[1]])).sum();
-        (d > 9.0).then(|| ((g.at(net.p[s[3]]) - g.at(net.p[s[0]])).abs() / d * 100.0, r, s[0]))
+        (d > 9.0).then(|| ((g.at(net.p[s[3]]) + net.up[s[3]] - g.at(net.p[s[0]]) - net.up[s[0]]).abs() / d * 100.0, r, s[0]))
     })).collect();
     all.sort_by(|a, b| b.0.total_cmp(&a.0));
     let mut off: Vec<f64> = net.roads.iter().flatten().map(|i| (g.at(net.p[*i]) - net.z[*i]).abs()).collect();
     off.sort_by(f64::total_cmp);
     println!("steepest {:.1}%, over 20%: {}, over 16%: {}, steepest hundredth over {:.1}%; ground off its street: half under {:.2} m, a hundredth over {:.2} m, worst {:.2} m",
         all[0].0, all.iter().filter(|x| x.0 > 20.0).count(), all.iter().filter(|x| x.0 > 16.0).count(), all[all.len() / 100].0, off[off.len() / 2], off[off.len() * 99 / 100], off[off.len() - 1]);
-    for s in all.iter().take(6) { println!("  {:.0}% way {} at {:.0?}", s.0, m.roads[s.1].id, net.p[s.2]) }
+    for s in all.iter().take(12) { let l = &net.roads[s.1]; let k = l.iter().position(|i| *i == s.2).unwrap_or(0); println!("  {:.0}% way {} {} at {:.0?}, ground and height over it: {:.1?}", s.0, m.roads[s.1].id, m.roads[s.1].kind, net.p[s.2], l[k..(k + 4).min(l.len())].iter().map(|i| (g.at(net.p[*i]), net.up[*i])).collect::<Vec<_>>()) }
+    // How much they lean, away from where they meet others.
+    let mut at_node = vec![0; net.p.len()];
+    for l in &net.roads { for (k, i) in l.iter().enumerate() { at_node[*i] += if k == 0 || k == l.len() - 1 { 1 } else { 2 } } }
+    let mut lean: Vec<(f64, usize, usize)> = vec![];
+    for (r, l) in net.roads.iter().enumerate() { for k in 2..l.len().saturating_sub(2) {
+        if net.up[l[k]].abs() > 0.05 || l[k - 2..=k + 2].iter().any(|i| at_node[*i] > 2) { continue }
+        let (a, b, p, w) = (net.p[l[k - 1]], net.p[l[k + 1]], net.p[l[k]], m.roads[r].width / 2.0);
+        let d = dist(a, b).max(1e-6);
+        let n = [-(b[1] - a[1]) / d * w, (b[0] - a[0]) / d * w];
+        lean.push(((g.at([p[0] + n[0], p[1] + n[1]]) - g.at([p[0] - n[0], p[1] - n[1]])).abs() / (2.0 * w) * 100.0, r, l[k]));
+    } }
+    lean.sort_by(|a, b| b.0.total_cmp(&a.0));
+    println!("roughness {:.2?}", rough(m, net, g).0);
+    // Fast roads on the ground: how much their slope changes over 10 m, and how much they lean, on three lines along them.
+    let (mut bends, mut leans): (Vec<(f64, P)>, Vec<(f64, P)>) = (vec![], vec![]);
+    for (r, l) in net.roads.iter().enumerate().filter(|(r, l)| fast(&m.roads[*r].kind) && l.len() > 5) {
+        let half = m.roads[r].width / 2.0;
+        for side in [-0.6, 0.0, 0.6] {
+            let line: Vec<P> = (0..l.len()).map(|k| { let (a, b, p) = (net.p[l[k.max(1) - 1]], net.p[l[(k + 1).min(l.len() - 1)]], net.p[l[k]]); let d = dist(a, b).max(1e-6); [p[0] - (b[1] - a[1]) / d * half * side, p[1] + (b[0] - a[0]) / d * half * side] }).collect();
+            for k in 2..l.len() - 2 {
+                if l[k - 2..=k + 2].iter().any(|i| net.up[*i].abs() > 0.05) { continue }
+                let (a, b) = (dist(line[k - 2], line[k]).max(1.0), dist(line[k], line[k + 2]).max(1.0));
+                bends.push((((g.at(line[k + 2]) - g.at(line[k])) / b - (g.at(line[k]) - g.at(line[k - 2])) / a).abs() * 100.0, line[k]));
+                if side == 0.0 { let (a, b) = (net.p[l[k - 1]], net.p[l[k + 1]]); let d = dist(a, b).max(1e-6); let q = |s: f64| [line[k][0] - (b[1] - a[1]) / d * s, line[k][1] + (b[0] - a[0]) / d * s]; leans.push(((g.at(q(half * 0.8)) - g.at(q(-half * 0.8))).abs() / (1.6 * half) * 100.0, line[k])) }
+            }
+        }
+    }
+    for (what, v, most) in [("slope changes over 10 m", &mut bends, [2.0, 3.0, 5.0]), ("leans", &mut leans, [4.0, 6.0, 10.0])] {
+        v.sort_by(|a, b| b.0.total_cmp(&a.0));
+        // Why: is it at a junction, beside another street, at the end of a way?
+        let (mut why, mut seen): (HashMap<&str, usize>, Vec<P>) = (HashMap::new(), vec![]);
+        for (_, p) in v.iter().filter(|x| x.0 > most[1]) {
+            if seen.iter().any(|q| dist(*q, *p) < 15.0) { continue }
+            seen.push(*p);
+            let mut ends = 0; let mut mids = 0; let mut beside = f64::MAX; let mut raised = false;
+            for (r, l) in net.roads.iter().enumerate() { for (i, w) in l.windows(2).enumerate() {
+                let d = to_wall(*p, net.p[w[0]], net.p[w[1]]) - m.roads[r].width / 2.0;
+                if d > 12.0 { continue }
+                if d > 0.0 { beside = beside.min(d) } else { mids += 1 }
+                if d <= 6.0 && (i < 2 || i + 4 > l.len()) { ends += 1 }
+                if net.up[w[0]].abs() > 0.3 { raised = true }
+            } }
+            *why.entry(if raised { "near a ramp" } else if ends > 2 { "at a junction" } else if beside < 9.0 { "beside a street" } else if ends > 0 { "at an end" } else { "alone" }).or_default() += 1;
+            let _ = mids;
+        }
+        println!("  {} places: {why:?} {:.0?}", seen.len(), seen.iter().take(12).collect::<Vec<_>>());
+        println!("fast roads, {what}: {} spots, over {most:?} %: {:?}, worst {:.1?}", v.len(), most.map(|m| v.iter().filter(|x| x.0 > m).count()), v.iter().take(4).collect::<Vec<_>>());
+    }
+    println!("lean across: {} points, over 8%: {}, over 4%: {}", lean.len(), lean.iter().filter(|x| x.0 > 8.0).count(), lean.iter().filter(|x| x.0 > 4.0).count());
+    for s in lean.iter().take(12) { println!("  leans {:.0}% way {} {} at {:.0?}", s.0, m.roads[s.1].id, m.roads[s.1].kind, net.p[s.2]) }
+}
+
+/// The lines that wheels follow on every street that lies on the ground, and what height each spot of them should have: that of the street's middle, `z`, so it lies level across. Beside the lanes the
+/// pavement asks for the same, softly. `beside`: only the lines beside the lanes, also further out, over banks and yards: there the ground may be as high as it likes, but not lie in folds.
+fn tracks(m: &Map, net: &Net, wide: &[Vec<f64>], z: &[f64], beside: bool) -> Vec<fit::Track> {
+    let rank = |r: &osm::Road| match r.kind.trim_end_matches("_link") { "motorway" | "trunk" | "primary" => 4.0, "secondary" | "tertiary" => 2.0, "service" => 0.5, _ => 1.0 };
+    // The greatest street at each point, and whether one of that rank runs through it.
+    let mut top: Vec<(f64, bool)> = vec![(0.0, false); net.p.len()];
+    for (r, l) in m.roads.iter().zip(&net.roads) { for (k, i) in l.iter().enumerate() {
+        let through = k > 0 && k + 1 < l.len();
+        if rank(r) > top[*i].0 { top[*i] = (rank(r), through) } else if rank(r) == top[*i].0 { top[*i].1 |= through }
+    } }
+    let mut out = vec![];
+    for ((r, l), w) in m.roads.iter().zip(&net.roads).zip(wide) {
+        let mine = rank(r);
+        let far: Vec<f64> = std::iter::once(0.0).chain(l.windows(2).scan(0.0, |s, w| { *s += dist(net.p[w[0]], net.p[w[1]]); Some(*s) })).collect();
+        let long = far.last().copied().unwrap_or(0.0);
+        // Where it ends in a greater street, or in one like it that goes on, that one runs through as if nothing joined it.
+        let gives = |i: usize| top[i].0 > mine || top[i].0 == mine && top[i].1;
+        let ends = [l.first().is_some_and(|i| gives(*i)), l.last().is_some_and(|i| gives(*i))];
+        let quick = mine == 4.0;
+        let every = if quick { 1.0 } else { 2.0 };
+        let half = w.iter().fold(r.width / 2.0, |a, b| a.max(*b));
+        let n = ((half - 0.4) / if quick { 0.6 } else { 0.9 }).ceil().max(1.0) as i32;
+        let out_by = |by: &[f64], counts: f64| by.iter().flat_map(|by| [(1.0, *by, counts), (-1.0, -by, counts)]).collect::<Vec<(f64, f64, f64)>>();
+        let sides = if beside { [out_by(&[1.0, 2.4], 0.05), out_by(&[4.0, 5.5, 7.0, 8.5], 0.2)].concat() } else { (-n..=n).map(|k| (k as f64 / n as f64, 0.0, 1.0)).chain(out_by(&[1.0, 2.4], 0.05)).collect() };
+        for (share, more, counts) in sides {
+            let more: f64 = more;
+            let mut t = fit::Track { at: vec![], z: vec![], weight: vec![], bump: (mine * every * counts) as f32, lean: if quick { 1.0 } else { 6.0 }, lag: if quick { 2 } else { 1 }, beside: share > -1.0 && more == 0.0, lanes: more == 0.0 };
+            let mut left = 0.0;
+            let side = |k: usize| { let (a, b, p) = (net.p[l[k.max(1) - 1]], net.p[l[(k + 1).min(l.len() - 1)]], net.p[l[k]]); let (d, off) = (dist(a, b).max(1e-6), share * (w[k].max(r.width / 2.0) - 0.4) + if more == 0.0 { 0.0 } else { more + 0.4 * more.signum() }); [p[0] - (b[1] - a[1]) / d * off, p[1] + (b[0] - a[0]) / d * off] };
+            for k in 1..l.len() {
+                let (i, j) = (l[k - 1], l[k]);
+                if net.up[i].abs() >= 1.5 || net.up[j].abs() >= 1.5 { if t.at.len() > 1 { let (bump, lean, lag, beside, lanes) = (t.bump, t.lean, t.lag, t.beside, t.lanes); out.push(std::mem::replace(&mut t, fit::Track { at: vec![], z: vec![], weight: vec![], bump, lean, lag, beside, lanes })) } t.at.clear(); t.z.clear(); t.weight.clear(); left = 0.0; continue }
+                let d = dist(net.p[i], net.p[j]).max(1e-6);
+                let (a, b) = (side(k - 1), side(k));
+                while left < d {
+                    let s = left / d;
+                    let here = far[k - 1] + left;
+                    let e = [ends[0].then_some(here), ends[1].then_some(long - here)].into_iter().flatten().fold(1.0, |e: f64, s| e.min(0.02 + (s / 10.0).powi(2)));
+                    t.at.push(mix(a, b, s)); t.z.push(z[i] + (z[j] - z[i]) * s); t.weight.push((mine * every * counts * e * if more.abs() > 3.0 { 1e-4 } else { 1.0 }) as f32);
+                    left += every;
+                }
+                left -= d;
+            }
+            if t.at.len() > 1 { out.push(t) }
+        }
+    }
+    out
+}
+
+/// What one feels on the streets, as the road check (`bin/roads.rs`) counts it on the finished city: steps, kinks, bumps and leans on every lane. For each class of fast road and all others together, with the worst places.
+fn felt(m: &Map, net: &Net, wide: &[Vec<f64>], g: &Ground) {
+    let mut all: std::collections::BTreeMap<(&str, &str), Vec<(f64, P)>> = Default::default();
+    for ((r, l), w) in m.roads.iter().zip(&net.roads).zip(wide).filter(|((_, l), _)| l.len() > 2) {
+        let n = if r.dir != 0 { r.lanes.max(1) } else { (r.lanes / 2).max(1) } as usize;
+        let mut shares: Vec<f64> = if r.dir != 0 { (0..n).map(|k| -1.0 + (2 * k + 1) as f64 / n as f64).collect() } else { (0..n).map(|k| (2 * k + 1) as f64 / (2 * n) as f64).collect() };
+        if r.dir == 0 { let other: Vec<f64> = shares.iter().map(|s| -s).collect(); shares.extend(other) }
+        for share in shares {
+            let line: Vec<P> = (0..l.len()).map(|k| {
+                let (a, b, p) = (net.p[l[k.max(1) - 1]], net.p[l[(k + 1).min(l.len() - 1)]], net.p[l[k]]);
+                let (d, off) = (dist(a, b).max(1e-6), share.abs().min(((w[k] - 1.25) / w[k]).max(0.0)) * share.signum() * w[k]);
+                [p[0] + (b[1] - a[1]) / d * off, p[1] - (b[0] - a[0]) / d * off]
+            }).collect();
+            let mut z: Vec<(P, [f64; 3])> = vec![];
+            let mut left = 0.0;
+            for k in 1..line.len() {
+                let (a, b) = (line[k - 1], line[k]);
+                let d = dist(a, b).max(1e-6);
+                let u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d];
+                while left < d {
+                    let (p, up) = (mix(a, b, left / d), net.up[l[k - 1]] + (net.up[l[k]] - net.up[l[k - 1]]) * left / d);
+                    z.push((p, [0.0, 0.8, -0.8].map(|y| g.at([p[0] - u[1] * y, p[1] + u[0] * y]) + up)));
+                    left += 0.5;
+                }
+                left -= d;
+            }
+            let quick = fast(&r.kind);
+            let class = if quick { r.kind.trim_end_matches("_link") } else { "other" };
+            let mut tell = |what: &'static str, p: P, size: f64| { let v = all.entry((class, what)).or_default(); match v.last_mut() { Some(e) if dist(e.1, p) < 8.0 => e.0 = e.0.max(size), _ => v.push((size, p)) } };
+            for i in 5..z.len().saturating_sub(5) {
+                let over = (0..3).map(|k| { let h = |j: usize| z[j].1[k]; ((h(i) - h(i - 1)) - ((h(i - 1) - h(i - 2)) + (h(i + 1) - h(i))) / 2.0).abs() }).fold(0.0, f64::max);
+                if over > if quick { 0.05 } else { 0.1 } { tell("step", z[i].0, over) }
+                let lean = (z[i].1[1] - z[i].1[2]).abs() / 1.6;
+                if lean > if quick { 0.06 } else { 0.08 } { tell("lean", z[i].0, lean) }
+                let bend = (((z[i + 5].1[0] - z[i].1[0]) / 2.5).atan() - ((z[i].1[0] - z[i - 5].1[0]) / 2.5).atan()).to_degrees().abs();
+                if bend > 6.0 { tell("kink", z[i].0, bend) }
+                if !quick { continue }
+                for (f, most) in [(5, 0.035), (20, 0.03)] { if i >= f && i + f < z.len() { let bend = (z[i + f].1[0] + z[i - f].1[0] - 2.0 * z[i].1[0]).abs() / (f as f64 * 0.5); if bend > most { tell("bump", z[i].0, bend) } } }
+            }
+        }
+    }
+    for ((class, what), v) in &mut all { v.sort_by(|a, b| b.0.total_cmp(&a.0)); println!("felt {class} {what}: {} {:.2?}", v.len(), v.iter().take(4).collect::<Vec<_>>()) }
 }
 
 pub fn to_wall(p: P, a: P, b: P) -> f64 {
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
     let t = (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy).max(1e-9)).clamp(0.0, 1.0);
     dist(p, [a[0] + dx * t, a[1] + dy * t])
-}
-
-/// The map rarely says how wide a street is, so widths are guesses. In real life a street fits between its houses: where the guess
-/// is too wide, the street gets narrower, down to a width a car still fits. Gives how many streets changed.
-fn fit_widths(m: &mut Map) -> usize {
-    let key = |p: P| ((p[0] / 25.0).floor() as i64, (p[1] / 25.0).floor() as i64);
-    let mut walls: HashMap<(i64, i64), Vec<(P, P)>> = HashMap::new();
-    for b in &m.buildings { for i in 0..b.outer.len() {
-        let (a, c) = (b.outer[i], b.outer[(i + 1) % b.outer.len()]);
-        let (lo, hi) = osm::ends(&[a, c]);
-        let (lo, hi) = (key(lo), key(hi));
-        for x in lo.0..=hi.0 { for y in lo.1..=hi.1 { walls.entry((x, y)).or_default().push((a, c)) } }
-    } }
-    let mut changed = 0;
-    for r in &mut m.roads {
-        let mut free: Vec<f64> = vec![];
-        for s in r.nodes.windows(2) {
-            let (a, b) = (m.pos[&s[0]], m.pos[&s[1]]);
-            let n = (dist(a, b) / 3.0).ceil().max(1.0) as usize;
-            for i in 0..n {
-                let p = mix(a, b, i as f64 / n as f64);
-                let k = key(p);
-                let near = (-1..=1).flat_map(|x| (-1..=1).map(move |y| (k.0 + x, k.1 + y))).filter_map(|c| walls.get(&c)).flatten();
-                free.push(near.map(|w| to_wall(p, w.0, w.1)).fold(25.0, f64::min));
-            }
-        }
-        free.sort_by(f64::total_cmp);
-        // The tightest twentieth is left out: one odd corner should not make a whole street narrow.
-        let room = 2.0 * free[free.len() / 20] - 0.8;
-        let least = match r.kind.as_str() { "service" => 3.0, "motorway" | "trunk" | "primary" | "secondary" => r.lanes as f64 * 2.9, _ => 3.6 };
-        let new = room.max(least).min(r.width);
-        if new < r.width - 0.1 {
-            changed += 1;
-            r.width = new;
-            r.lanes = r.lanes.min((new / 2.6) as u32).max(1);
-        }
-    }
-    changed
 }
 
 /// The two halves of an avenue are two streets in the map. Where they would lie on top of each other, both get narrower,
@@ -249,10 +505,10 @@ fn part_halves(m: &mut Map) -> usize {
         gaps.sort_by(|a, b| a.0.total_cmp(&b.0));
         // Where the halves come together at an end they are close for a moment. The typical distance counts.
         let (gap, theirs) = gaps[gaps.len() * 2 / 5];
-        let fits = ((gap - 0.8) * 2.0 * r.width / (r.width + theirs)).max(3.4);
+        let fits = ((gap - 0.8) * 2.0 * r.width / (r.width + theirs)).max(widths::ONE);
         if gap > 2.5 && fits < r.width - 0.1 { new.push((k, fits)) }
     }
-    for (k, w) in &new { let r = &mut m.roads[*k]; r.width = *w; r.lanes = r.lanes.min((*w / 2.6) as u32).max(1) }
+    for (k, w) in &new { let r = &mut m.roads[*k]; r.width = *w; r.lanes = widths::lanes(r, *w) }
     new.len()
 }
 
@@ -363,24 +619,6 @@ fn pavement(r: &osm::Road) -> f64 {
 }
 fn circle(c: P, r: f64) -> Vec<P> { (0..16).map(|k| { let a = k as f64 / 16.0 * std::f64::consts::TAU; [c[0] + a.cos() * r, c[1] + a.sin() * r] }).collect() }
 
-/// Half the width of every street at each of its points. Where two pieces of one street meet, the wider one narrows over 20 m,
-/// or its kerb would jump sideways.
-fn halves(m: &Map, net: &Net) -> Vec<Vec<f64>> {
-    let mut meet: HashMap<usize, Vec<f64>> = HashMap::new();
-    for (r, idx) in m.roads.iter().zip(&net.roads) { if idx.len() > 1 { for i in [idx[0], idx[idx.len() - 1]] { meet.entry(i).or_default().push(r.width / 2.0) } } }
-    let end = |i: usize, own: f64| match meet[&i][..] { [a, b] => a.min(b), _ => own };
-    m.roads.iter().zip(&net.roads).map(|(r, idx)| {
-        let own = r.width / 2.0;
-        if idx.len() < 2 { return vec![own; idx.len()] }
-        let (a, b) = (end(idx[0], own), end(idx[idx.len() - 1], own));
-        let mut far = vec![0.0; idx.len()];
-        for i in 1..idx.len() { far[i] = far[i - 1] + dist(net.p[idx[i - 1]], net.p[idx[i]]) }
-        let all = far[idx.len() - 1];
-        let grow = |from: f64, d: f64| from + (own - from) * (d / 20.0).min(1.0);
-        far.iter().map(|d| grow(a, *d).min(grow(b, all - d))).collect()
-    }).collect()
-}
-
 /// Lines on the asphalt of squares, read from photos by hand. `line`: from, to; `dash`: metres painted, metres left; `lean`: short stripes across, so many metres along for each metre.
 fn paint_squares(t: &mut Tiles, g: &Ground, lines: &[&serde_json::Value], place: &dyn Fn(&serde_json::Value) -> Vec<P>) {
     for x in lines {
@@ -416,7 +654,12 @@ fn dress_spans(t: &mut Tiles, pieces: &mut Vec<kit::Piece>, g: &Ground, plan: &l
     let sunk = |p: P, r: f64| plan.down.near([p[0] - r, p[1] - r], [p[0] + r, p[1] + r]).iter().any(|s| { let l = &rings(s)[0]; osm::inside(p, l) || (0..l.len()).any(|k| to_wall(p, l[k], l[(k + 1) % l.len()]) < r) });
     let free = |p: P, r: f64| g.holds(p, 0.0) && !sunk(p, r) && !skin.road.near([p[0] - r, p[1] - r], [p[0] + r, p[1] + r]).iter().any(|s| { let l = &rings(s)[0]; osm::inside(p, l) || (0..l.len()).any(|k| to_wall(p, l[k], l[(k + 1) % l.len()]) < r) });
     let before = pieces.len();
-    let mut d = spans::Dress { kit, t, g, out: pieces, metres: [0.0; 4], stood: [0; 3] };
+    let mut asphalt = spans::Asphalt::default();
+    for m in t.t.iter().map(|k| &k[ROADS]) { for c in m.i.chunks_exact(3) {
+        let c = [c[0], c[1], c[2]].map(|i| m.v[i as usize]);
+        if lifts[1].highest([c[0][0] as f64, c[0][1] as f64]).is_some() { asphalt.add([c[0], c[1], c[2]]) }
+    } }
+    let mut d = spans::Dress { kit, t, g, out: pieces, metres: [0.0; 4], stood: [0; 3], asphalt: Some(asphalt) };
     d.all(plan, lifts, &free);
     let (m, n) = (d.metres.map(|m| m / 1000.0), d.stood);
     println!("bridges and tunnels: {} pieces; edges {:.1} km open, {:.1} km on walls, {:.1} km of ramps down, {:.1} km in tunnels; {} pillars, {} spans with no room for one, {} fronts", pieces.len() - before, m[0], m[1], m[2], m[3], n[0], n[1], n[2]);
@@ -440,7 +683,7 @@ fn look_dump(file: &str, t: &Tiles, pieces: &[kit::Piece]) {
 }
 
 fn spans_only(file: &str, t: &mut Tiles, g: &Ground, net: &Net, plan: &mut level::Plan, kit: &spans::Kit, skin: &Skin) {
-    let (_, lifts) = level::build(t, g, plan);
+    let (_, lifts) = level::build(t, g, plan, &skin.road);
     level::check(net, &lifts);
     let mut pieces = vec![];
     dress_spans(t, &mut pieces, g, plan, &lifts, kit, skin);
@@ -471,7 +714,23 @@ fn spans_only(file: &str, t: &mut Tiles, g: &Ground, net: &Net, plan: &mut level
 }
 
 /// Puts roads and pavements into the skin, and what has to stay free of houses into `clear`.
-fn plan_roads(m: &Map, net: &Net, wide: &[Vec<f64>], looks: &looks::Looks, real: &real::Real, skin: &mut Skin, clear: &mut Layer, plan: &mut level::Plan, old: P, walls: &[P], big: &bigroads::Big, first: &dyn Fn(P) -> bool) {
+/// How wide the pavement beside a street may be at each of its points, up to `most`: it ends at the foot of a bank and at the top of one, where the ground leaves the height of the street. The old centre
+/// has pavement up to the houses, and where there was a bank and no house it lay on the bank, in folds as high as a man. `edge`: the spot so many metres beside the asphalt at a point.
+fn room_beside(n: usize, edge: &dyn Fn(usize, f64) -> P, apart: &dyn Fn(usize) -> f64, most: f64, ground: &dyn Fn(P) -> f64) -> Vec<f64> {
+    // Narrower than this it is none: between two halves of a big road on a hill the bank begins at the asphalt.
+    const LEAST: f64 = 1.0;
+    let mut w: Vec<f64> = (0..n).map(|i| {
+        let at = ground(edge(i, 0.0));
+        let mut d = 0.0;
+        while d < most && (ground(edge(i, d + 0.5)) - at).abs() < 0.12 + 0.05 * d { d += 0.5 }
+        if d < LEAST { 0.0 } else { d.min(most) }
+    }).collect();
+    // Its edge runs in a soft line, a metre in for four along.
+    for i in 1..n { w[i] = w[i].min(w[i - 1] + apart(i) * 0.25) }
+    for i in (1..n).rev() { w[i - 1] = w[i - 1].min(w[i] + apart(i) * 0.25) }
+    w
+}
+fn plan_roads(m: &Map, net: &Net, g: &Ground, wide: &[Vec<f64>], looks: &looks::Looks, real: &real::Real, skin: &mut Skin, clear: &mut Layer, plan: &mut level::Plan, old: P, walls: &[P], big: &bigroads::Big, first: &dyn Fn(P) -> bool) {
     // How many ends of streets of the first box meet at a point.
     let mut own: HashMap<usize, usize> = HashMap::new();
     let mut joint: HashMap<usize, (f64, f64, usize, usize)> = HashMap::new();
@@ -485,6 +744,7 @@ fn plan_roads(m: &Map, net: &Net, wide: &[Vec<f64>], looks: &looks::Looks, real:
         let s = sides(&l);
         // In the old centre the pavement goes up to the houses. Houses are cut out of it later.
         let walk = if big.bare(me) { 0.0 } else { pavement(r) } + if big.bare(me) || pavement(r) == 0.0 { 0.0 } else if dist(l[0], old) < OLD_TOWN.2 { 5.0 } else { 1.7 };
+        let room = [-1.0, 1.0].map(|side| room_beside(l.len(), &|i, d| { let d = side * (wide[i] + d); [l[i][0] + s[i][0] * d, l[i][1] + s[i][1] * d] }, &|i| dist(l[i - 1], l[i]), 9.0, &|p| g.at(p)));
         for i in 0..l.len() - 1 {
             // `side` is -1 or 1: left or right.
             let corner = |i: usize, side: f64, more: f64| { let d = side * (wide[i] + more); [l[i][0] + s[i][0] * d, l[i][1] + s[i][1] * d] };
@@ -494,7 +754,7 @@ fn plan_roads(m: &Map, net: &Net, wide: &[Vec<f64>], looks: &looks::Looks, real:
             let put = |more: f64, kind: usize, to: &mut Layer| for tri in step(more) { if osm::area(&tri).abs() > 1e-3 { to.add_kind(poly(&tri, &[]), kind) } };
             let (za, zb) = (net.up[idx[i]], net.up[idx[i + 1]]);
             let most = if za.abs() > zb.abs() { za } else { zb };
-            if most != 0.0 { plan.add(&step(0.0), level::Step { a: l[i], b: l[i + 1], za, zb, half: wide[i].max(1.0), road: me, ends: [idx[i], idx[i + 1]] }, r.level) }
+            if most != 0.0 { plan.add(&step(0.0), level::Step { a: l[i], b: l[i + 1], za, zb, half: wide[i].max(1.0), road: me, ends: [idx[i], idx[i + 1]], high: 0.0 }, r.level) }
             // The foot of a bridge has a road below it, so no pavement pokes through.
             // Inside the old walls every street is laid with stones, whatever its name has elsewhere.
             if most >= 0.0 && most < 1.0 { put(0.0, (look.cobbles || r.setts || osm::inside(l[i], walls)) as usize, &mut skin.road) }
@@ -505,7 +765,8 @@ fn plan_roads(m: &Map, net: &Net, wide: &[Vec<f64>], looks: &looks::Looks, real:
                 // What the photos say about this side, else what the whole street is like.
                 let (kind, walk) = match real.walk(me, mid, side) { Some((k, w)) => (k, w.unwrap_or(walk.max(1.2))), None => (look.pave, walk) };
                 if walk <= 0.0 { continue }
-                for tri in [[l[i], l[i + 1], corner(i + 1, side, walk)], [l[i], corner(i + 1, side, walk), corner(i, side, walk)]] { if osm::area(&tri).abs() > 1e-3 { skin.pave.add_kind(poly(&tri, &[]), kind) } }
+                let (from, to) = { let r = &room[(side > 0.0) as usize]; (walk.min(r[i]), walk.min(r[i + 1])) };
+                for tri in [[l[i], l[i + 1], corner(i + 1, side, to)], [l[i], corner(i + 1, side, to), corner(i, side, from)]] { if osm::area(&tri).abs() > 1e-3 { skin.pave.add_kind(poly(&tri, &[]), kind) } }
             } }
         }
         if r.level < 0 {
@@ -517,7 +778,7 @@ fn plan_roads(m: &Map, net: &Net, wide: &[Vec<f64>], looks: &looks::Looks, real:
             }
         }
         for k in [0, idx.len() - 1] {
-            let (half, out) = (wide[k], if walk > 0.0 { wide[k] + walk } else { 0.0 });
+            let (half, out) = (wide[k], if walk > 0.0 { wide[k] + walk.min(room[0][k]).min(room[1][k]) } else { 0.0 });
             if !plan.beside { *own.entry(idx[k]).or_default() += 1 }
             if looks.of(r, l[k]).cobbles || r.setts || osm::inside(l[k], walls) { *stony.entry(idx[k]).or_default() += 1 }
             let e = joint.entry(idx[k]).or_insert((0.0, 0.0, 0, 0));
@@ -647,7 +908,8 @@ fn add_lines(t: &mut Tiles, g: &Ground, m: &Map, net: &Net, wide: &[Vec<f64>], s
             let mut shape = [q(l[i], s[i], from), q(e, se, from), q(e, se, to), q(l[i], s[i], to)];
             if osm::area(&shape) < 0.0 { shape.reverse() }
             let up = net.up[idx[i]] + net.up[idx[i + 1]];
-            let lift = |p: P| LINE_UP + if up < 0.0 { lifts[0].at(p, up / 2.0) } else if up > 0.0 { lifts[1].at(p, up / 2.0) } else { 0.0 };
+            let own = (g.at(l[i]) + g.at(l[i + 1]) + up) / 2.0;
+            let lift = |p: P| LINE_UP + if up < 0.0 { lifts[0].of(p, own) } else if up > 0.0 { lifts[1].of(p, own) } else { 0.0 };
             let to = t.of(l[i], LINES);
             drape_by(to, g, &shape, &lift, false);
             to.paint(if yellow { [0.44, 0.29, 0.055] } else { [0.72, 0.72, 0.68] });
@@ -815,15 +1077,32 @@ fn slab(m: &mut Mesh, g: &Ground, a: P, b: P, thick: f64, lo: f64, hi: f64) {
     }
 }
 
-/// Free-standing walls and fences. They stop where a street goes through. Gives the metres of old city wall, other walls and fences.
-fn add_walls(t: &mut Tiles, pieces: &mut Vec<kit::Piece>, g: &Ground, m: &Map, clear: &Layer) -> [f64; 3] {
-    let mut sum = [0.0; 3];
+/// How far a spot lies from the edge of the nearest lane, below 0 in it, 9 where there is none near.
+fn from_lanes(net: &Net, wide: &[Vec<f64>]) -> impl Fn(P) -> f64 {
+    const CELL: f64 = 20.0;
+    let c = |v: f64| (v / CELL).floor() as i64;
+    let mut at: HashMap<(i64, i64), Vec<(P, P, f64)>> = HashMap::new();
+    for (l, w) in net.roads.iter().zip(wide) { for k in 1..l.len() {
+        let (a, b, half) = (net.p[l[k - 1]], net.p[l[k]], w[k - 1].max(w[k]));
+        let r = half + 9.0;
+        for x in c(a[0].min(b[0]) - r)..=c(a[0].max(b[0]) + r) { for y in c(a[1].min(b[1]) - r)..=c(a[1].max(b[1]) + r) { at.entry((x, y)).or_default().push((a, b, half)) } }
+    } }
+    move |p| at.get(&(c(p[0]), c(p[1]))).into_iter().flatten().map(|(a, b, half)| to_wall(p, *a, *b) - half).fold(9.0, f64::min)
+}
+
+/// Free-standing walls and fences. They stop where a street goes through. The piece before such a gap goes too when
+/// it ends within a metre of a lane, else it stands there like a post. Gives the metres of old city wall, other walls and fences, and how many such ends there were.
+fn add_walls(t: &mut Tiles, pieces: &mut Vec<kit::Piece>, g: &Ground, m: &Map, clear: &Layer, lane: &dyn Fn(P) -> f64, way_down: &things::Taken) -> ([f64; 3], usize) {
+    let (mut sum, mut ends) = ([0.0; 3], 0);
     for (l, kind, _) in &m.walls { for w in l.windows(2) {
         let n = (dist(w[0], w[1]) / 2.0).ceil();
         for i in 0..n as usize {
             let (a, b) = (mix(w[0], w[1], i as f64 / n), mix(w[0], w[1], (i + 1) as f64 / n));
             let mid = mix(a, b, 0.5);
-            if dist(a, b) < 0.05 || g.is_sea(mid) || clear.near(mid, mid).iter().any(|s| osm::inside(mid, &rings(s)[0])) { continue }
+            let cut = |p: P| clear.near(p, p).iter().any(|s| osm::inside(p, &rings(s)[0]));
+            if dist(a, b) < 0.05 || g.is_sea(mid) || !way_down.free(mid, 0.5) || cut(mid) { continue }
+            let on = |t: f64| mix(w[0], w[1], (i as f64 + t) / n);
+            if kind != "city_wall" && !kind.starts_with("road:") && [(a, -0.5), (b, 1.5)].iter().any(|(end, next)| lane(*end) < 1.0 && (cut(on(*next)) || lane(on(*next)) < 0.0)) { ends += 1; continue }
             let d = dist(a, b);
             match kind.as_str() {
                 "city_wall" => {
@@ -853,7 +1132,7 @@ fn add_walls(t: &mut Tiles, pieces: &mut Vec<kit::Piece>, g: &Ground, m: &Map, c
             }
         }
     } }
-    sum
+    (sum, ends)
 }
 
 /// Lamps where no photo shows one: in turns on both sides of big streets, on one side of small ones. Our guess. Gives the spot, the way to the road, and if the street is big.
@@ -959,7 +1238,7 @@ fn add_trees(g: &Ground, m: &Map, skin: &Skin, clear: &Layer, down: &Layer, stan
             own.min((room + 1.0) / (wide * 0.45)).max(0.45)
         };
         // On slabs it grows out of a square hole with a low stone edge, on a lawn or bare ground it has none.
-        let kerb = !cone && [&skin.pave, &skin.corner].iter().any(|l| on(l, *p)) && !on(&skin.bed, *p);
+        let kerb = !cone && on(&skin.pave, *p) && !on(&skin.bed, *p);
         let slabs = kerb || !cone && on(&skin.path, *p);
         let z = g.at(*p) + if kerb { surface::KERB } else { 0.0 };
         trees.push([p[0], p[1], z, size, chance(*p, 16) * 360.0, kind as f64]);
@@ -1032,6 +1311,29 @@ fn add_old_wall(t: &mut Tiles, g: &Ground, shape: &geo::Polygon<f64>) {
     }
 }
 
+/// The triangles of what one bumps into at a famous building (`<Model>Hit.glb`), x to its right, y up, z to its front. None: it has no such file.
+fn hull_of(file: &std::path::Path, model: &str) -> Option<Vec<[[f64; 3]; 3]>> {
+    let home = file.parent()?;
+    let b = [home.join(format!("../heroes/{model}Hit.glb")), home.join(format!("{model}Hit.glb"))].iter().find_map(|p| std::fs::read(p).ok())?;
+    let long = u32::from_le_bytes(b[12..16].try_into().unwrap()) as usize;
+    let g: serde_json::Value = serde_json::from_slice(&b[20..20 + long]).expect("a GLB");
+    let data = &b[28 + long..];
+    let view = |i: &serde_json::Value| { let a = &g["accessors"][i.as_u64().unwrap() as usize]; let v = &g["bufferViews"][a["bufferView"].as_u64().unwrap() as usize];
+        (v["byteOffset"].as_u64().unwrap_or(0) as usize + a["byteOffset"].as_u64().unwrap_or(0) as usize, a["count"].as_u64().unwrap() as usize, a["componentType"].as_u64().unwrap(), v["byteStride"].as_u64().map(|s| s as usize)) };
+    let mut out = vec![];
+    for n in g["nodes"].as_array()? {
+        let Some(mesh) = n["mesh"].as_u64() else { continue };
+        let at = [0, 1, 2].map(|k| n["translation"][k].as_f64().unwrap_or(0.0));
+        for p in g["meshes"][mesh as usize]["primitives"].as_array().into_iter().flatten() {
+            let (from, _, _, step) = view(&p["attributes"]["POSITION"]);
+            let spot = |i: usize| [0, 1, 2].map(|k| { let o = from + i * step.unwrap_or(12) + 4 * k; f64::from(f32::from_le_bytes(data[o..o + 4].try_into().unwrap())) + at[k] });
+            let (first, many, kind, _) = view(&p["indices"]);
+            let index = |i: usize| match kind { 5121 => data[first + i] as usize, 5123 => u16::from_le_bytes(data[first + 2 * i..][..2].try_into().unwrap()) as usize, _ => u32::from_le_bytes(data[first + 4 * i..][..4].try_into().unwrap()) as usize };
+            out.extend((0..many / 3).map(|i| [0, 1, 2].map(|k| spot(index(3 * i + k)))));
+        }
+    }
+    Some(out)
+}
 /// How far a model reaches from its middle: left, right, back, front and up, in metres. A GLB begins with a list that says so.
 fn size_of(file: &std::path::Path) -> [f64; 5] {
     // Only the head of the file: the big ones have 60 MB of stones behind it.
@@ -1098,6 +1400,27 @@ const LISTS: [&str; 5] = ["landmarks.json", "skyline.json", "places.json", "seaf
 /// Those that stand on level ground in every photo, whatever the height file says.
 const FLAT: [&str; 6] = ["ParkBulvar", "CarpetMuseum", "SabunchuStation", "StationHall", "Carousel", "AbsheronHotel"];
 
+/// The part of a house that a model takes counts as a house of its own, under this number and that of the house.
+const PART: i64 = 9_200_000_000;
+/// The houses whose place a model of the lists takes.
+fn replaced(x: &serde_json::Value) -> Vec<i64> {
+    let part = if x["takes"].is_array() { PART } else { 0 };
+    x["replaces"].as_array().into_iter().flatten().filter_map(|i| i.as_i64()).map(|i| i + part).collect()
+}
+fn floor(b: &osm::Building) -> f64 { osm::area(&b.outer).abs() - b.holes.iter().map(|h| osm::area(h).abs()).sum::<f64>() }
+/// Splits a house along the edge of `line`: what lies inside, and what stays outside and keeps the number, so the photos of its walls still belong to it.
+fn share(b: &osm::Building, line: &[P]) -> [Vec<osm::Building>; 2] {
+    let (all, cut) = (poly(&b.outer, &b.holes), poly(line, &[]));
+    let to = |shapes: geo::MultiPolygon<f64>, id: i64| shapes.into_iter().map(|s| { let mut r = rings(&s); let outer = r.remove(0); osm::Building { id, outer, holes: r, height: b.height, sat: b.sat, flats: b.flats } }).filter(|b| floor(b) > 20.0).collect();
+    [to(geo::BooleanOps::intersection(&all, &cut), b.id + PART), to(geo::BooleanOps::difference(&all, &cut), b.id)]
+}
+/// The part of `spots` inside the box `body` of a building that stands at `at` and looks towards `out`; then the same with the sign of its turn changed.
+fn turned_right(at: P, out: P, body: [f64; 5], spots: &[P]) -> [f64; 2] {
+    [out, [-out[0], out[1]]].map(|o| {
+        let r = [-o[1], o[0]];
+        spots.iter().filter(|p| { let d = [p[0] - at[0], p[1] - at[1]]; let (x, y) = (d[0] * r[0] + d[1] * r[1], d[0] * o[0] + d[1] * o[1]); x > body[0] && x < body[1] && y > body[2] && y < body[3] }).count() as f64 / spots.len().max(1) as f64
+    })
+}
 /// A famous building, modelled by hand. It takes the place of one or more houses of the map, or of a piece of one.
 struct Landmark { name: String, model: String, file: String, clear: f64, at: P, out: P, z: f64, replaces: Vec<i64>, part_of: i64, width: f64, size: [f64; 5], body: [f64; 5], /// Its height is known from photos.
     measured: bool }
@@ -1124,7 +1447,7 @@ impl Landmark {
             // `z`: how high it stands, where that was measured from photos.
             let z = if let Some(z) = x["z"].as_f64() { z } else if part_of != 0 { g.at(at) } else { (-4..=4).map(|i| { let w = (size[1] - size[0]).min(24.0); g.at(turned((size[0] + size[1]) / 2.0 + w * i as f64 / 10.0, size[3] + 0.5)).max(g.sea_level) }).fold(f64::MIN, f64::max) };
             Landmark { size, body, measured: x["z"].as_f64().is_some(), model, file: file.to_string_lossy().into_owned(), name: x["name"].as_str().unwrap().to_string(), clear: x["clear_m"].as_f64().unwrap_or(0.0), at, out: [turn.sin(), turn.cos()], z, part_of, width: x["cut_width_m"].as_f64().unwrap_or(0.0),
-                replaces: x["replaces"].as_array().map_or(vec![], |l| l.iter().filter_map(|i| i.as_i64()).collect()) }
+                replaces: replaced(x) }
         }).collect()
     }
     fn right(&self) -> P { [-self.out[1], self.out[0]] }
@@ -1171,8 +1494,7 @@ fn add_house(t: &mut Tiles, shape: &geo::Polygon<f64>, foot: f64, top: f64, firs
             let v = |z: f64| ((z - first) / kit.floor() / 4.0) as f32;
             let (u0, u1) = (u0 as f32, u1 as f32);
             // Open where the photographed wall before it lies back.
-            let on = |p: P| { let r = [p[0] - a[0], p[1] - a[1]]; ((r[0] * (b[0] - a[0]) + r[1] * (b[1] - a[1])) / long, (r[0] * (b[1] - a[1]) - r[1] * (b[0] - a[0])).abs() / long) };
-            let open: Vec<[f64; 4]> = cuts.iter().filter_map(|c| { let ((x0, p), (x1, q)) = (on(c.a), on(c.b)); (p < 0.6 && q < 0.6 && x1 > x0 && x1 > 0.1 && x0 < long - 0.1).then(|| [x0.max(0.0), x1.min(long), c.z0.max(foot), c.z1.min(top)]) }).filter(|c| c[2] < c[3]).collect();
+            let open: Vec<[f64; 4]> = cuts.iter().filter_map(|c| { let [x0, x1] = c.on(a, b)?; Some([x0.max(0.0), x1.min(long), c.z0.max(foot), c.z1.min(top)]) }).filter(|c| c[2] < c[3]).collect();
             let grid = |ends: [f64; 2], at: [usize; 2]| { let mut all: Vec<f64> = ends.into_iter().chain(open.iter().flat_map(|c| at.map(|k| c[k]))).collect(); all.sort_by(f64::total_cmp); all.dedup_by(|p, q| (*p - *q).abs() < 1e-3); all };
             let (xs, zs) = (grid([0.0, long], [0, 1]), grid([foot, top], [2, 3]));
             for (x, z) in xs.windows(2).flat_map(|x| zs.windows(2).map(move |z| (x, z))) {
@@ -1233,7 +1555,7 @@ fn flat_area(m: &Mesh) -> f64 {
 /// The first box with the strip to the airport beside it, or only the small first map.
 fn whole_map(core: bool) -> (Frame, region::Region) {
     let mut f = Frame::new(if core { osm::CORE } else { BOX });
-    let region = Ground::tiles(&f, if core { &[] } else { &region::AIRPORT });
+    let region = Ground::tiles(&f, &if core { vec![] } else { [&region::AIRPORT[..], &region::XOCASAN[..]].concat() });
     if !region.plain() { f.more = Some(region.clone()) }
     (f, region)
 }
@@ -1263,6 +1585,18 @@ fn main() {
             !twice
         });
         m.buildings.push(osm::Building { id: x["replaces"][0].as_i64().expect("an outline needs a number in `replaces`"), outer, holes: vec![], height: Some(10.0), sat: None, flats: false });
+    }
+    // A model that takes only a part of a house: `takes` is the ground it needs, the rest of that house stays as it is.
+    for x in a.iter().skip(5).filter(|p| LISTS.iter().any(|n| p.ends_with(n))).flat_map(|p| serde_json::from_slice::<Vec<serde_json::Value>>(&std::fs::read(p).expect("read places")).unwrap_or_default()) {
+        let Some(line) = x["takes"].as_array() else { continue };
+        let line: Vec<P> = line.iter().map(|q| f.to_m(q[0].as_f64().unwrap(), q[1].as_f64().unwrap())).collect();
+        let (whole, name) = (x["replaces"][0].as_i64().expect("`takes` needs a number in `replaces`"), x["name"].as_str().unwrap_or(""));
+        let Some(i) = m.buildings.iter().position(|b| b.id == whole) else { println!("FAIL {name} takes a part of house {whole}, which the map does not have"); continue };
+        let [part, rest] = share(&m.buildings[i], &line);
+        println!("{name} takes {:.0} m2 of house {whole}, {:.0} m2 stay", part.iter().map(floor).sum::<f64>(), rest.iter().map(floor).sum::<f64>());
+        m.buildings.remove(i);
+        m.buildings.extend(part);
+        m.buildings.extend(rest);
     }
     // And the ones that are read from photos like all others: mapdata/fronts/missing.json.
     for x in a.iter().skip(5).filter(|p| p.ends_with("mapdata/fronts")).flat_map(|p| std::fs::read(format!("{p}/missing.json")).map(|b| serde_json::from_slice::<Vec<serde_json::Value>>(&b).expect("missing.json")).unwrap_or_default()) {
@@ -1302,6 +1636,7 @@ fn main() {
     let new = a.get(4).map_or(0, |p| osm::add_houses(p, &Frame::new(osm::CORE), None, -90_000, &mut m));
     // Every later list has its own hundred thousand numbers, in the order of the files.
     let new = later("/houses-more-").zip(1..).fold(new, |n, (p, k)| n + osm::add_houses(p, &f, Some(&Frame::new(osm::CORE)), -100_000 * k, &mut m));
+    let known_houses: Vec<(Vec<P>, f64)> = m.buildings.iter().map(|b| (b.outer.clone(), b.height.or(b.sat).unwrap_or(0.0))).collect();
     // Houses that photos do not show: race stands and tents on the map, a parked lorry the computer took for a house. After all lists, so any number can be named.
     let not_there: Vec<i64> = every("gone").filter_map(|x| x.as_i64()).collect();
     m.buildings.retain(|b| !not_there.contains(&b.id));
@@ -1340,10 +1675,25 @@ fn main() {
     if !bare.is_empty() { println!("{} trees of the map go, photographs show none there", before - m.trees.len()) }
     let no_street: Vec<i64> = every("gone_streets").filter_map(|x| x.as_i64()).collect();
     m.roads.retain(|r| !no_street.contains(&r.id));
+    println!("{} short ways through houses stay on the ground", osm::passages(&mut m));
     m.asphalt = every("areas").filter(|x| x["kind"] == "asphalt").map(|x| line(&x["outline"])).collect();
     m.paved = every("areas").filter(|x| x["kind"] == "plaza").filter_map(|x| Some((line(&x["outline"]), looks::PAVES.iter().position(|q| Some(*q) == x["paving"].as_str())?))).collect();
     m.tints = every("areas").filter(|x| x["rgb"].is_array()).map(|x| (line(&x["outline"]), [0, 1, 2].map(|k| x["rgb"][k].as_f64().expect("rgb: three numbers")))).collect();
-    let narrower = fit_widths(&mut m);
+    // The Old City is what lies inside its walls.
+    let old_town: Vec<P> = { use geo::ConvexHull; let all: Vec<geo::Point<f64>> = m.buildings.iter().filter(|b| OLD_WALL.contains(&b.id)).flat_map(|b| b.outer.iter().copied()).chain(SEA_SIDE.iter().map(|q| f.to_m(q.0, q.1))).map(|p| geo::Point::new(p[0], p[1])).collect();
+        geo::MultiPoint(all).convex_hull().exterior().points().map(|p| [p.x(), p.y()]).collect() };
+    // A famous building stays as it is, all others give way to a street that needs the room.
+    let fame: std::collections::HashSet<i64> = a.iter().skip(5).filter(|p| LISTS.iter().any(|n| p.ends_with(n))).flat_map(|p| serde_json::from_slice::<Vec<serde_json::Value>>(&std::fs::read(p).expect("read landmarks")).expect("landmarks as JSON"))
+        .flat_map(|x| replaced(&x)).chain(OLD_WALL).collect();
+    let house_walls = widths::Walls::new(&m, &|id| fame.contains(&id));
+    let in_lanes = |p: P| osm::inside(p, &old_town);
+    let narrower = widths::fit(&mut m, &house_walls, &in_lanes);
+    // The stairs down under a street have their places: there the street stays where it is.
+    let ways = std::env::args().skip(5).find(|p| p.contains("art/spans")).map_or(under::Ways::default(), |p| under::read(&p, &|lat, lon| f.to_m(lat, lon)));
+    let mouths: Vec<P> = ways.nets.iter().flat_map(|n| n.mouths.iter().map(|m| m.at)).collect();
+    let held = |p: P| mouths.iter().any(|q| dist(*q, p) < 28.0);
+    let soft = twins::straighten(&mut m, &held);
+    println!("big roads laid out anew: {:.0} km with soft bends, {} stretches of two halves with one line between them, {:.0} km; 95 of 100 points went less than {:.2} m, the furthest {:.2} m", soft.roads / 1000.0, soft.pairs, soft.pair_metres / 1000.0, soft.nearly, soft.most);
     let halves_apart = part_halves(&mut m);
     // Wide in both directions: as wide as a square of 44 m, or 100 x 28 m.
     let wide_roofs: Vec<(i64, &[P])> = m.buildings.iter().filter(|b| {
@@ -1367,10 +1717,37 @@ fn main() {
     m.signals.extend(&from_photos);
     // The files after the houses say by their name what they are.
     let extra = |end: &str| a.iter().skip(5).find(|p| p.contains(end));
-    let mut wide = halves(&m, &net);
+    let mut wide: Vec<Vec<f64>> = m.roads.iter().zip(&net.roads).map(|(r, l)| vec![r.width / 2.0; l.len()]).collect();
+    widths::ease(&m, &net, &mut wide, &house_walls, &in_lanes);
     // Where photos show the street from above, its kerbs go to their true places.
     let photo = extra("mapdata/roads").map_or_else(|| real::Real::read("", &m, &net), |p| real::Real::read(p, &m, &net));
     let (kerbs, moved) = photo.fit(&m, &mut net, &mut wide);
+    let asides = widths::aside(&m, &mut net, &wide, &house_walls, &in_lanes);
+    let (went, stay): (Vec<_>, Vec<_>) = asides.iter().partition(|x| x.why.is_none());
+    println!("streets that went aside for the flyover or the way down beside them: {} stretches, {:.0} m; {} had to stay", went.len(), went.iter().map(|x| x.long).sum::<f64>(), stay.len());
+    let name = |r: usize| format!("'{}' ({})", m.roads[r].name, m.roads[r].kind);
+    for x in &went { println!("  aside {:.1} m over {:.0} m at {:.0},{:.0}: {} from {}", x.by, x.long, x.at[0], x.at[1], name(x.road), name(x.from)) }
+    for x in &stay { println!("  not aside, {} in the way, {:.1} m short at {:.0},{:.0}: {} from {}", x.why.unwrap_or(""), x.by, x.at[0], x.at[1], name(x.road), name(x.from)) }
+    let parted = widths::apart(&m, &net, &mut wide, &in_lanes);
+    println!("streets side by side: narrower at {parted} points, so that each is asphalt of its own");
+    widths::ease(&m, &net, &mut wide, &house_walls, &in_lanes);
+    twins::soft_widths(&m, &net, &mut wide);
+    // A big road may have got narrower than the street that goes on from it: once more as wide as each other where they meet.
+    widths::ease(&m, &net, &mut wide, &house_walls, &in_lanes);
+    let done = twins::settle(&m, &mut net, &wide, &held);
+    println!("halves of big roads: {} stretches lie along one line again after that, {:.0} km; 95 of 100 points went less than {:.2} m, the furthest {:.2} m", done.pairs, done.pair_metres / 1000.0, done.nearly, done.most);
+    // No more lanes than fit where the street is narrow for a while.
+    for (r, w) in m.roads.iter_mut().zip(&wide) {
+        let mut all = w.clone();
+        all.sort_by(f64::total_cmp);
+        if let Some(w) = all.get(all.len() / 5) { r.lanes = widths::lanes(r, 2.0 * w + 0.01) }
+    }
+    // STREETS=<file>: only how the streets lie, for the road check (`roads streets <file>`), in half a minute.
+    if let Ok(file) = std::env::var("STREETS") {
+        let all: Vec<serde_json::Value> = m.roads.iter().zip(&net.roads).zip(&wide).map(|((r, l), w)| json!({"half": w, "name": r.name, "kind": r.kind, "lanes": r.lanes, "one_way": r.dir, "line": l.iter().map(|i| [net.p[*i][0], net.p[*i][1], 0.0]).collect::<Vec<_>>()})).collect();
+        std::fs::write(file, serde_json::to_vec(&json!({ "streets": all })).unwrap()).expect("write the streets");
+        return
+    }
     let (net, wide) = (net, wide);
     let mut big_roads = bigroads::Big::read(extra("bigroads.json").expect("bigroads.json"), &m, &net, &wide);
     let mut segs = vec![];
@@ -1381,12 +1758,50 @@ fn main() {
     let own: Vec<(P, f64, f64)> = m.roads.iter().zip(&net.roads).flat_map(|(r, l)| l.iter().map(|i| (net.p[*i], net.z[*i], r.width / 2.0)).collect::<Vec<_>>()).collect();
     if std::env::var("STEEP").is_ok() { steep(&m, &net, &g) }
     g.hold(&own);
+    if std::env::var("STEEP").is_ok() { steep(&m, &net, &g) }
+    // Streets that leave the ground count only near their foot: what they pass over or under is not theirs.
+    // Twice: laying them flat moves the heights a little where streets meet.
+    for round in 0..2 {
+        let mut z: Vec<f64> = net.p.iter().map(|p| g.at(*p)).collect();
+        relax(&m, &net.p, &net.roads, &g.region, &mut z, 600);
+        let mut low: Vec<Vec<(P, f64, f64)>> = vec![vec![]];
+        for ((r, l), w) in m.roads.iter().zip(&net.roads).zip(&wide) {
+            for (i, w) in l.iter().zip(w) { if net.up[*i].abs() < 1.5 { low.last_mut().expect("a street").push((net.p[*i], z[*i], w.max(r.width / 2.0))) } else { low.push(vec![]) } }
+            low.push(vec![]);
+        }
+        low.retain(|l| l.len() > 1);
+        g.level(&low);
+        // A square of the ground is 4 m wide: a last pass takes the edges between them out of the lanes, and is too short to bring the hill back in.
+        g.polish(&near, 5);
+        // But not too short to bring in the other half of a motorway, some metres higher or lower on the hill: so at the end all lanes are weighed against each other.
+        if round == 1 {
+            let t = tracks(&m, &net, &wide, &z, false);
+            fit::fit(&mut g, &t, &[]);
+            // The lanes are done. What lies beside them gets a second turn that no longer moves them.
+            let lanes: Vec<fit::Track> = t.into_iter().filter(|t| t.lanes).collect();
+            fit::fit(&mut g, &tracks(&m, &net, &wide, &z, true), &lanes);
+            println!("the ground under {} lines of wheels was worked out at once", lanes.len());
+        }
+    }
+    let (fit_now, most) = ways.level_out(&mut g, &|_| surface::KERB, &|_| false);
+    println!("stairs under the street: the ground went up or down round {} nets of them, {most:.2} m at most; {} more do not fit all the same", fit_now[0], fit_now[1]);
     let mut net = net;
-    let bent = level::straighten(&m.roads, &mut net, &g);
+    // The ramps were worked out for the streets' own heights. Now the ground is what it stays, so they start from it: else hill and ramp together got steeper than either may.
+    net.z = net.p.iter().map(|p| g.at(*p)).collect();
+    let mut half = vec![0f64; net.p.len()];
+    for (l, w) in net.roads.iter().zip(&wide) { for (i, w) in l.iter().zip(w) { half[*i] = half[*i].max(*w) } }
+    let one = widths::one_height(&m, &net, &in_lanes);
+    let many = one.len();
+    let (one, clash) = widths::choose(&m, &net, &wide, &half, one);
+    println!("two streets with no room for a wall between them get one height where it helps: {} of {many} pairs of points; one stood in the lanes of the other at {} points, now at {} (at {} with all pairs)", one.len(), clash[0], clash[2], clash[1]);
+    net.up = level::heights(&m.roads, &net, &half, &one);
+    let bent = level::straighten(&m.roads, &mut net, &g, &half, &one);
     println!("bridges: a point lies off the line between its neighbours by {:.1} cm (middle of all) and {:.1} cm (worst hundredth), before {:.1} and {:.1}", bent[2] * 100.0, bent[3] * 100.0, bent[0] * 100.0, bent[1] * 100.0);
+    let (many, most) = level::join(&m.roads, &mut net, &wide);
+    println!("slip roads on bridges and in cuts: {many} ends lie on the asphalt of their big road, a point moved {most:.2} m at most");
     let net = net;
     // STEEP=1: only says how well the ground follows the streets, in seconds instead of minutes.
-    if std::env::var("STEEP").is_ok() { steep(&m, &net, &g); return }
+    if let Ok(v) = std::env::var("STEEP") { steep(&m, &net, &g); if v != "2" { felt(&m, &net, &wide, &g); return } }
 
     let (cols, rows) = (((g.nx - 1) as f64 * CELL / TILE) as usize, ((g.ny - 1) as f64 * CELL / TILE) as usize);
     let mut t = Tiles { cols, rows, x0: g.x0, y0: g.y0, t: (0..cols * rows).map(|_| (0..SHAPES).map(|_| Mesh::default()).collect()).collect(), region: (!region.plain()).then(|| region.clone()) };
@@ -1394,10 +1809,9 @@ fn main() {
     let mut plan = level::Plan::default();
     plan.dress = !spans.is_empty();
     let looks = looks::Looks::read(extra("streets.json").expect("streets.json"), &f);
-    // The Old City is what lies inside its walls.
-    let old_town: Vec<P> = { use geo::ConvexHull; let all: Vec<geo::Point<f64>> = m.buildings.iter().filter(|b| OLD_WALL.contains(&b.id)).flat_map(|b| b.outer.iter().copied()).chain(SEA_SIDE.iter().map(|q| f.to_m(q.0, q.1))).map(|p| geo::Point::new(p[0], p[1])).collect();
-        geo::MultiPoint(all).convex_hull().exterior().points().map(|p| [p.x(), p.y()]).collect() };
-    plan_roads(&m, &net, &wide, &looks, &photo, &mut skin, &mut clear, &mut plan, f.to_m(OLD_TOWN.0, OLD_TOWN.1), &old_town, &big_roads, &|p| f.first(p));
+    plan_roads(&m, &net, &g, &wide, &looks, &photo, &mut skin, &mut clear, &mut plan, f.to_m(OLD_TOWN.0, OLD_TOWN.1), &old_town, &big_roads, &|p| f.first(p));
+    let (corners, area) = corners::lay(&m, &net, &wide, &mut skin, &|p| osm::inside(p, &old_town), &|r, p| (pavement(&m.roads[r]) > 0.0 && !big_roads.bare(r)).then(|| looks.of(&m.roads[r], p).pave));
+    println!("{corners} corners where streets meet run in a curve, {:.1} hectares of asphalt", area / 1e4);
     let ramps = m.roads.iter().filter(|r| r.ramp).count();
     println!("{ramps} ramps of motorways, nobody walks beside them");
     if !region.plain() { assert!(ramps > 50, "the ramps are not known as ramps, and get pavements") }
@@ -1548,7 +1962,9 @@ fn main() {
         let near = |p: &P| p[0] > lo[0] - 60.0 && p[0] < hi[0] + 60.0 && p[1] > lo[1] - 60.0 && p[1] < hi[1] + 60.0;
         let stand: Vec<&[P]> = m.buildings.iter().map(|b| b.outer.as_slice()).chain(m.greens.iter().map(|q| q.as_slice())).filter(|r| r.iter().any(near)).collect();
         let lanes: Vec<fill::Lane> = segs.iter().map(|s| (s.0, s.1, s.4 + 0.4)).chain(m.paths.iter().flat_map(|(l, w)| l.windows(2).map(move |s| (s[0], s[1], w / 2.0 + 0.3)))).filter(|l| near(&l.0) || near(&l.1)).collect();
-        let more = fill::block(&area, &stand, &lanes);
+        let mut more = fill::block(&area, &stand, &lanes);
+        // Where a list says what stands there, nothing is guessed.
+        more.retain(|(outer, _)| !known_ground.iter().any(|q| osm::inside(osm::middle(outer), q)));
         println!("{}: {} houses guessed beside {} known shapes", x["name"].as_str().unwrap_or("a block").split(':').next().unwrap(), more.len(), stand.len());
         let first = -600_000 - guessed.len() as i64;
         guessed.extend(more.into_iter().enumerate().map(|(k, (outer, high))| osm::Building { id: first - k as i64, outer, holes: vec![], height: Some(high), sat: None, flats: false }));
@@ -1594,6 +2010,19 @@ fn main() {
     }
     println!("{aprons} famous buildings stand on slabs and not on earth");
     let calm = g.z.clone();
+    // A famous building stands on the outline of the house whose place it takes. Nine of them had the sign of their turn wrong on 28 Dec 2026: each looked fine by itself, up to 40 degrees off its street.
+    {
+        let crooked: Vec<String> = marks.iter().filter(|k| k.part_of == 0 && !k.replaces.is_empty()).filter_map(|k| {
+            let spots: Vec<P> = m.buildings.iter().filter(|b| k.replaces.contains(&b.id)).flat_map(|b| {
+                let (lo, hi) = osm::ends(&b.outer);
+                (0..40).flat_map(move |i| (0..40).map(move |j| [lo[0] + (hi[0] - lo[0]) * (i as f64 + 0.5) / 40.0, lo[1] + (hi[1] - lo[1]) * (j as f64 + 0.5) / 40.0])).filter(|p| osm::inside(*p, &b.outer)).collect::<Vec<_>>()
+            }).collect();
+            let [now, mirrored] = turned_right(k.at, k.out, k.body, &spots);
+            (mirrored > now + 0.12).then(|| format!("{}: covers {:.0}% of the house it replaces, turned the other way {:.0}%", k.name, now * 100.0, mirrored * 100.0))
+        }).collect();
+        for c in &crooked { println!("FAIL crooked: {c}") }
+        if !crooked.is_empty() { std::process::exit(1) }
+    }
     for k in marks.iter().filter(|k| k.part_of == 0) { for b in m.buildings.iter().filter(|b| k.replaces.contains(&b.id)) {
         let dug = g.dig(&b.outer, k.z - 0.3, &net.p);
         if dug > 1.0 { println!("the hill inside {} is dug {dug:.1} m down to its floor", k.name) }
@@ -1659,35 +2088,78 @@ fn main() {
     let (cells, most) = g.mend(calm, &net.p, &m.roads.iter().zip(&net.roads).map(|(r, l)| (l.as_slice(), r.width / 2.0)).collect::<Vec<_>>(), &fixed,
         &|p| level.iter().any(|(f, _)| around(p, f, 0.0) && osm::inside(p, f)) || houses.iter().any(|h| around(p, h, 6.0) && off(p, h) < 6.0) || courts.iter().any(|c| around(p, c, 0.0) && osm::inside(p, c)));
     let (again, up) = steps.keep(&mut g);
+    if std::env::var("STEEP").is_ok_and(|v| v == "2") {
+        steep(&m, &net, &g);
+        felt(&m, &net, &wide, &g);
+        let on = |p: P| skin.pave.near(p, p).iter().any(|s| { let r = rings(s); osm::inside(p, &r[0]) && !r[1..].iter().any(|h| osm::inside(p, h)) }) && !skin.road.near(p, p).iter().any(|s| osm::inside(p, &rings(s)[0]));
+        let (all, bad, worst) = folded(&net, &wide, &g, &on);
+        let land = |p: P| ![&skin.road, &skin.house, &skin.water].iter().any(|l| l.near(p, p).iter().any(|s| osm::inside(p, &rings(s)[0])));
+        let (a2, b2, w2) = folded(&net, &wide, &g, &land);
+        println!("ground beside the streets: {:.0} km, folded: {b2:.0} m, worst {:.2?}", a2 / 1000.0, w2.iter().take(6).collect::<Vec<_>>());
+        println!("pavement: {:.0} km along the streets, folded: {bad:.0} m, worst {:.2?}", all / 1000.0, worst.iter().take(6).collect::<Vec<_>>());
+        return
+    }
     if again > 0 { println!("{again} spots of ground that came up through the floors of a model went down again, {up:.1} m at most") }
     println!("floors beside the streets: {cells} spots of ground went back to their street, {most:.1} m at most");
+    // Places that somebody builds and that lie level: `z` the height of the ground there, or `under`: something runs over it, and it stays below. They go over into the land
+    // around within some 25 m, or `around`, but the streets stay as they are.
+    let beside = every("flat").filter_map(|x| Some((x["z"].as_f64()?.to_bits(), x["around"].as_f64()?))).collect::<HashMap<_, _>>();
+    let flats: Vec<(String, Vec<P>, Option<f64>, f64)> = every("flat").map(|x| (x["name"].as_str().unwrap_or("").into(), line(&x["outline"]), x["z"].as_f64(), x["under"].as_f64().unwrap_or(f64::MAX))).collect();
+    let on_flat = |p: P, by: f64| flats.iter().any(|(_, r, ..)| osm::inside(p, r) || by > 0.0 && (0..r.len()).any(|i| to_wall(p, r[i], r[(i + 1) % r.len()]) < by));
+    for z in flats.iter().filter_map(|x| x.2).map(|z| z.to_bits()).collect::<std::collections::BTreeSet<_>>().into_iter().map(f64::from_bits) {
+        let one: Vec<&Vec<P>> = flats.iter().filter(|x| x.2 == Some(z)).map(|x| &x.1).collect();
+        println!("level places: {} at {z} m, the ground moved {:.2} m at most", one.len(), g.flatten(&one, z, beside.get(&z.to_bits()).copied().unwrap_or(24.0), &m.roads.iter().zip(&net.roads).zip(&wide).filter(|((r, _), _)| r.level == 0).map(|((_, l), w)| l.iter().zip(w).map(|(i, w)| (net.p[*i], *w)).collect::<Vec<_>>()).collect::<Vec<_>>()));
+    }
+    // The floors of the models and the level places moved the ground once more: round some stairs it has to come back, but not under a model.
+    let kerb = |p: P| if skin.pave.near([p[0] - 0.1, p[1] - 0.1], [p[0] + 0.1, p[1] + 0.1]).iter().any(|s| { let r = rings(s); osm::inside(p, &r[0]) && !r[1..].iter().any(|h| osm::inside(p, h)) }) { surface::KERB } else { 0.0 };
+    let (late, most) = ways.level_out(&mut g, &kerb, &|p| on_flat(p, 0.0) || level.iter().any(|(f, _)| around(p, f, 0.0) && osm::inside(p, f)) || houses.iter().any(|h| around(p, h, 6.0) && off(p, h) < 6.0));
+    println!("and after the floors of the models round {} more, {most:.2} m at most; {} do not fit all the same", late[0], late[1]);
     // A track with heights of its own, like the funicular: cut into the hill where it runs lower, on a deck where it runs higher, under a roof between two places.
+    let mut rails: Vec<serde_json::Value> = vec![];
     for (n, x) in every("rails").enumerate() {
         let l: Vec<[f64; 3]> = x["line"].as_array().expect("rails: line").iter().map(|q| { let p = f.to_m(q[0].as_f64().unwrap(), q[1].as_f64().unwrap()); [p[0], p[1], q[2].as_f64().unwrap()] }).collect();
-        let (half, roof) = (x["half"].as_f64().unwrap_or(2.0), [0, 1].map(|k| x["roof"][k].as_f64().unwrap_or(0.0)));
+        let half = x["half"].as_f64().unwrap_or(2.0);
+        // From and to, from and to: a roof only under the streets, where it leaves room for somebody who runs along the track.
+        let roof: Vec<f64> = x["roof"].as_array().into_iter().flatten().map(|v| v.as_f64().expect("rails: roof")).collect();
+        // A roof begins and ends where it says, also between two points of the line.
+        let mut l = l;
+        for at in &roof {
+            let mut far = 0.0;
+            for i in 1..l.len() {
+                let d = dist([l[i - 1][0], l[i - 1][1]], [l[i][0], l[i][1]]);
+                if far + d > *at { let t = (at - far) / d; if t > 0.01 && t < 0.99 { let q = std::array::from_fn(|k| l[i - 1][k] + (l[i][k] - l[i - 1][k]) * t); l.insert(i, q) } break }
+                far += d;
+            }
+        }
+        let l = l;
+        rails.push(serde_json::json!({ "name": x["name"], "half": half, "line": l }));
         let left = |i: usize, d: f64| { let (a, b) = (l[i.max(1) - 1], l[(i + 1).min(l.len() - 1)]); let k = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-6); [l[i][0] - (b[1] - a[1]) / k * d, l[i][1] + (b[0] - a[0]) / k * d] };
         let (mut far, mut was) = (0.0, false);
         for i in 1..l.len() {
             let (a, b) = ([l[i - 1][0], l[i - 1][1]], [l[i][0], l[i][1]]);
             let (za, zb) = (l[i - 1][2] - g.at(a), l[i][2] - g.at(b));
-            let inside = far >= roof[0] && far < roof[1];
+            let inside = roof.chunks(2).any(|r| far + 0.05 >= r[0] && far + 0.05 < r[1]);
             if inside != was { plan.portal(left(i - 1, half + 0.3), left(i - 1, -half - 0.3)) }
             let (c, d, e, h) = (left(i - 1, half), left(i, half), left(i, -half), left(i - 1, -half));
-            plan.add(&[[c, h, e], [c, e, d]], level::Step { a, b, za, zb, half, road: usize::MAX - n, ends: [usize::MAX - n * 10_000 - i + 1, usize::MAX - n * 10_000 - i] }, if inside { -1 } else { 0 });
+            plan.add(&[[c, h, e], [c, e, d]], level::Step { a, b, za, zb, half, road: usize::MAX - n, ends: [usize::MAX - n * 10_000 - i + 1, usize::MAX - n * 10_000 - i], high: 0.0 }, if inside { -1 } else { 0 });
             (far, was) = (far + dist(a, b), inside);
         }
         println!("{}: {far:.0} m of track", x["name"].as_str().unwrap_or("rails"));
     }
+    // For the road check (`bin/roads.rs`): how high is it over the track?
+    std::fs::write(out.join("rails.json"), serde_json::to_vec(&rails).unwrap()).expect("write rails.json");
     let mut found = std::collections::HashSet::new();
     let mut all = Layer::default();
     for b in &m.buildings { all.add(poly(&b.outer, &b.holes)) }
     let arms = arms_of(&m, &net);
     let streets = things::Streets::new(&m, &net, &wide, &arms);
+    let street_net = &streets;
     let lamps = lamps::Lamps::read(extra("roads/lamps.json").expect("mapdata/roads/lamps.json"), &m, &|k| { let i = &net.roads[k]; net.p[i[i.len() / 2]] }, &streets);
     let kinds = lamps.count();
     println!("street lamps by photo: {} pieces of road have the black one with bells, {} a plain one, {} poles", kinds[0], kinds[1], kinds[2]);
     let kits = kit::Kit::read(extra("art/fronts").expect("the folder with the front kits"));
     let mut own = readings;
+    if let Some(o) = &mut own { o.street = Some(clear::Lanes::new(&net, &wide, &|i| g.at(net.p[i]) + net.up[i])) }
     if let Some(o) = own.as_mut() { println!("{} houses are far taller in the map than in their photos, the map wins", o.outgrown(&m.buildings)) }
     let (mut photographed, mut gone, mut by_photo, mut by_rhythm) = (0, 0, 0.0, 0.0);
     let mut lost = (0, 0.0);
@@ -1707,6 +2179,17 @@ fn main() {
     });
     for k in &rampart { skin.house.add(poly(&k.under, &[])) }
     println!("the wall of the Old City: {} pieces of 10 m, {} with a tower", rampart.len(), rampart.iter().filter(|k| k.part == "CityWallTower").count());
+    // The houses of its lanes. Their list comes only when every model of it is built (tools/heroes.zsh).
+    let lanes = lanes::read(every("row_houses"), &f, &g);
+    let mut feet = 0;
+    for k in lanes.iter().filter(|k| !k.under.is_empty()) {
+        let low = k.under.iter().map(|p| g.at(*p)).fold(f64::MAX, f64::min);
+        // A little inside its own walls, so no two faces lie in one plane.
+        let c = osm::middle(&k.under);
+        if low < k.at[2] - lanes::DEEP + 0.2 { feet += 1; add_foot(&mut t, &g, &poly(&k.under.iter().map(|p| mix(*p, c, 0.1 / dist(*p, c))).collect::<Vec<_>>(), &[]), k.at[2] - lanes::DEEP + 0.1) }
+        skin.house.add(poly(&k.under, &[]));
+    }
+    println!("the lanes of the Old City: {} houses, {feet} on a foot of their own", lanes.len());
     // A house does not stand in a bridge: what is under the deck by the map ends below it, and what would be too low to stand in is left out.
     let mut decks: std::collections::HashMap<(i64, i64), Vec<(P, f64)>> = Default::default();
     let ten = |p: P| ((p[0] / 10.0).floor() as i64, (p[1] / 10.0).floor() as i64);
@@ -1737,6 +2220,31 @@ fn main() {
     };
     let busy = |p: P| { let (x, y) = ((p[0] / 8.0).floor() as i64, (p[1] / 8.0).floor() as i64); (-1..=1).any(|i| (-1..=1).any(|j| walked.contains(&(x + i, y + j)))) };
     let (mut bad, mut in_sea, mut dropped, mut trimmed, mut arches, mut built) = (vec![], 0, 0, 0, 0, 0);
+    let mut ways = std::env::args().skip(5).find(|p| p.contains("art/spans")).map_or(under::Ways::default(), |p| under::read(&p, &|lat, lon| f.to_m(lat, lon)));
+    // Walls go down to the lowest ground round their house: on a slope that is deep enough to shut a passage. They are open where one runs through.
+    let passages: Vec<under::Room> = ways.nets.iter().filter(|n| !n.mouths.is_empty() && n.mouths.iter().all(|m| g.holds(m.at, 20.0))).flat_map(|n| {
+        let paved = |p: P| skin.pave.near(p, p).iter().any(|s| osm::inside(p, &rings(s)[0]));
+        n.base(&|p| g.at(p) + if paved(p) { surface::KERB } else { 0.0 }).into_iter().flat_map(|base| ways.rooms(n, base)).collect::<Vec<_>>()
+    }).collect();
+    let ways_through = |parts: &[geo::Polygon<f64>], foot: f64| -> Vec<own::Cut> {
+        let mut cuts = vec![];
+        for r in parts.iter().flat_map(rings) {
+            let (lo, hi) = osm::ends(&r);
+            let near: Vec<&under::Room> = passages.iter().filter(|s| s.z1 > foot && s.ring.iter().any(|p| p[0] > lo[0] - 5.0 && p[0] < hi[0] + 5.0 && p[1] > lo[1] - 5.0 && p[1] < hi[1] + 5.0)).collect();
+            if near.is_empty() { continue }
+            for i in 0..r.len() {
+                let (a, b) = (r[i], r[(i + 1) % r.len()]);
+                for s in &near { if let Some(x) = s.along(a, b) {
+                    let (p, q) = (mix(a, b, x[0] / dist(a, b)), mix(a, b, x[1] / dist(a, b)));
+                    // Never higher than the ground outside.
+                    let z1 = s.z1.min(g.at(p).min(g.at(q)) - 0.1);
+                    if z1 > foot && z1 > s.z0 { for (a, b) in [(p, q), (q, p)] { cuts.push(own::Cut { a, b, z0: s.z0, z1 }) } }
+                } }
+            }
+        }
+        cuts
+    };
+    let mut let_through = 0;
     for (b, h) in m.buildings.iter().zip(&heights) {
         // The photos show a road or a park where the old map still has a house.
         if own.as_ref().is_some_and(|o| o.gone.contains(&b.id)) { gone += 1; continue }
@@ -1829,7 +2337,9 @@ fn main() {
                 walls.iter().max_by(|a, b| dist(a.0, a.1).total_cmp(&dist(b.0, b.1))).and_then(|w| own::borrow(&donors, b.id, &o.looks(b.id).0, b.outer[0], roof_at - g.at(mix(w.0, w.1, 0.5)) - surface::KERB, dist(w.0, w.1), full))
             };
             let (mut cuts, mut tips) = (vec![], vec![]);
-            let (seen, more) = o.build(&mut pieces, &mut t, &g, b.id, b.outer[0], &walls, &shops, roof_at, like, spare, (&mut cuts, &mut tips));
+            // Its photographed front stands before the plain body and opens in the same places.
+            let below = ways_through(&parts, low - 1.0);
+            let (seen, more) = o.build(&mut pieces, &mut t, &g, b.id, b.outer[0], &walls, &shops, roof_at, like, spare, (&mut cuts, &mut tips, &below));
             if like.is_none() { shown.extend(o.shown(b.id, &walls, &g)); by_rhythm += more } else { lent += 1; by_loan += more }
             by_photo += seen;
             // Its back walls get the far picture of the kit that is most like it, in the real colour.
@@ -1841,6 +2351,9 @@ fn main() {
             let tips = geo::MultiPolygon::new(tips.iter().map(|r| poly(r, &[])).collect());
             let parts: Vec<_> = if tips.0.is_empty() { parts } else { parts.iter().flat_map(|p| p.difference(&tips).0).collect() };
             let up_to = if arch { split.min(roof_at - 3.0) } else { roof_at };
+            let below = ways_through(&parts, low - 1.0);
+            let_through += usize::from(!below.is_empty());
+            cuts.extend(below);
             for p in &parts { ok |= add_house(&mut t, p, low - 1.0, up_to, base + kits[k].rest(0), k, &kits[k], false, (back, paint.1), &cuts); skin.house.add(p.clone()); if !arch { dress::roof(&mut pieces, p, roof_at, kit::KITS[k]) } }
             if arch { arches += 1; for p in if tips.0.is_empty() { vec![whole.clone()] } else { whole.difference(&tips).0 } { ok |= add_house(&mut t, &p, up_to, roof_at, base + kits[k].rest(0), k, &kits[k], true, (back, paint.1), &cuts); dress::roof(&mut pieces, &p, roof_at, kit::KITS[k]) } }
             known.push(serde_json::json!({"id": b.id, "kit": kit::KITS[k], "low": low, "base": base, "top": roof_at, "upper": upper, "arch": arch, "guess": *h, "photo": like.is_none(), "like": like.map(|d| d.house),
@@ -1863,29 +2376,45 @@ fn main() {
             "rings": parts.iter().map(|p| rings(p)[0].clone()).collect::<Vec<_>>(), "walls": walls.iter().map(|w| [w.0[0], w.0[1], w.1[0], w.1[1]]).collect::<Vec<_>>()}));
         let mut ok = false;
         if arch { dress::roof(&mut pieces, &whole, top, kit::KITS[which]) } else { for p in &parts { dress::roof(&mut pieces, p, split, kit::KITS[which]) } }
-        for p in &parts { ok |= add_house(&mut t, p, low - 1.0, split, first, which, kit, false, paint, &[]); skin.house.add(p.clone()) }
+        let cuts = ways_through(&parts, low - 1.0);
+        let_through += usize::from(!cuts.is_empty());
+        for p in &parts { ok |= add_house(&mut t, p, low - 1.0, split, first, which, kit, false, paint, &cuts); skin.house.add(p.clone()) }
         if arch { arches += 1; ok |= add_house(&mut t, &whole, split, top, first, which, kit, true, paint, &[]) }
         if g.is_sea(b.outer[0]) { in_sea += 1 }
         if ok { built += 1 } else if parts.is_empty() { dropped += 1 } else { bad.push(b.id) }
     }
+    println!("under the street: {let_through} houses let a passage through their walls below the ground");
     // Ways for people under and over the big roads. The stairs down are holes in the pavement.
     let inside = |l: &Layer, p: P, r: f64| l.near([p[0] - r, p[1] - r], [p[0] + r, p[1] + r]).iter().any(|s| { let r = rings(s); osm::inside(p, &r[0]) && !r[1..].iter().any(|h| osm::inside(p, h)) });
-    let ways = std::env::args().skip(5).find(|p| p.contains("art/spans")).map_or(under::Ways::default(), |p| under::read(&p, &|lat, lon| f.to_m(lat, lon)));
     let mut laid_ways: Vec<(usize, f64)> = vec![];
     let (stairs, mut takes, climbs) = {
         let room = |p: P| g.holds(p, 1.0) && !inside(&skin.road, p, 0.1) && !inside(&skin.house, p, 0.1) && !inside(&skin.water, p, 0.1) && !inside(&plan.down, p, 0.1) && !g.is_sea(p) && !clear.near(p, p).iter().any(|s| osm::inside(p, &rings(s)[0]));
+        // For tools/underpass_ground.py, which lays them: where a stair may come up round each mouth, 45 m each way, a spot every half metre. The same question as below, so both agree.
+        if std::env::var("UNDER").is_ok() {
+            const WIDE: usize = 181;
+            let free: Vec<serde_json::Value> = ways.nets.iter().flat_map(|n| n.asked.iter().map(move |at| (n, at))).map(|(n, at)| {
+                let o = [at[0] - 45.0, at[1] - 45.0];
+                let rows: Vec<String> = (0..WIDE).map(|j| (0..WIDE).map(|i| if room([o[0] + i as f64 * 0.5, o[1] + j as f64 * 0.5]) { '1' } else { '0' }).collect()).collect();
+                json!({"id": n.id, "x": o[0], "y": o[1], "step": 0.5, "rows": rows})
+            }).collect();
+            std::fs::write(out.join("under.json"), serde_json::to_vec(&free).unwrap()).expect("write under.json");
+        }
         // The passages with everything in them: only where each stair comes out at the street, on free pavement, and no road below the ground runs through.
         let (mut uneven, mut full, mut crossed) = (vec![], vec![], vec![]);
         let sunk: Vec<(P, P, f64)> = net.roads.iter().enumerate().filter(|(i, _)| m.roads[*i].level < 0).flat_map(|(i, l)| { let half = wide[i].iter().copied().fold(3.0, f64::max); l.windows(2).map(|w| (net.p[w[0]], net.p[w[1]], half)).collect::<Vec<_>>() }).collect();
         for (i, n) in ways.nets.iter().enumerate() {
-            if n.mouths.iter().any(|m| !g.holds(m.at, 20.0)) { continue }
-            let street = |p: P| g.at(p) + if inside(&skin.pave, p, 0.1) || inside(&skin.corner, p, 0.1) { surface::KERB } else { 0.0 };
+            if n.mouths.is_empty() || n.mouths.iter().any(|m| !g.holds(m.at, 20.0)) { continue }
+            let street = |p: P| g.at(p) + if inside(&skin.pave, p, 0.1) { surface::KERB } else { 0.0 };
             let base = match n.base(&street) { Ok(z) => z, Err(d) => { uneven.push(format!("{} {d:.1}", n.id)); continue } };
-            if let Some(m) = n.mouths.iter().find(|m| m.spots(0.3).iter().any(|p| !room(*p))) { full.push(format!("{} at {:.0} {:.0}", n.id, m.at[0], m.at[1])); continue }
+            if let Some(m) = n.mouths.iter().find(|m| m.spots(0.3).iter().any(|p| !room(*p))) { 
+                // What stands or lies there, for `ROUND=1`: the first thing found at each mouth without room.
+                let what = |p: P| if inside(&skin.road, p, 0.1) { "road" } else if inside(&skin.house, p, 0.1) { "house" } else if inside(&plan.down, p, 0.1) { "a ramp or a cutting" } else if inside(&skin.water, p, 0.1) || g.is_sea(p) { "water" } else { "kept clear" };
+                let at = |m: &under::Mouth| { let bad: Vec<P> = m.spots(0.3).into_iter().filter(|p| !room(*p)).collect(); bad.first().map(|p| format!("{:.0} {:.0}: {} at {} of {} spots", m.at[0], m.at[1], what(*p), bad.len(), m.spots(0.3).len())) };
+                full.push(format!("{} at {}", n.id, if std::env::var("ROUND").is_ok() { n.mouths.iter().filter_map(at).collect::<Vec<_>>().join("; ") } else { format!("{:.0} {:.0}", m.at[0], m.at[1]) })); continue }
             if n.floor().any(|(p, _)| sunk.iter().any(|(a, b, half)| to_wall(p, *a, *b) < half + 3.0)) { crossed.push(n.id.clone()); continue }
             laid_ways.push((i, base));
         }
-        println!("under the street: {} of {} nets of passages; {} on uneven ground, {} with no room for a stair, {} where a road runs below", laid_ways.len(), ways.nets.len(), uneven.len(), full.len(), crossed.len());
+        println!("under the street: {} of {} nets of passages; {} on uneven ground, {} with no room for a stair, {} where a road runs below", laid_ways.len(), ways.nets.iter().filter(|n| !n.mouths.is_empty()).count(), uneven.len(), full.len(), crossed.len());
         if std::env::var("ROUND").is_ok() { println!("  uneven {uneven:?}\n  no room {full:?}\n  crossed {crossed:?}") }
         // One of them takes the place of the stairs that led nowhere.
         let near = |p: P| laid_ways.iter().any(|(i, _)| ways.nets[*i].mouths.iter().any(|m| dist(m.at, p) < 25.0 || dist(m.hole[1], p) < 25.0));
@@ -1895,7 +2424,7 @@ fn main() {
         let mut over = 0;
         let holes: Vec<geo::Polygon<f64>> = stairs.iter().map(|s| poly(&s.3, &[])).collect();
         let apart = |p: P| room(p) && holes.iter().zip(&stairs).all(|(h, s)| dist(p, s.0) > 6.0 || !osm::inside(p, &rings(h)[0]));
-        let mut d = spans::Dress { kit: &spans, t: &mut t, g: &g, out: &mut pieces, metres: [0.0; 4], stood: [0; 3] };
+        let mut d = spans::Dress { kit: &spans, t: &mut t, g: &g, out: &mut pieces, metres: [0.0; 4], stood: [0; 3], asphalt: None };
         for (a, b, _) in &spans.foot { if let Some(p) = d.foot_bridge(*a, *b, &apart) { takes.extend(p); over += 1 } }
         println!("on foot: {} stairs down of {} known, {over} of {} bridges", stairs.len(), spans.stairs.len(), spans.foot.len());
         // All the others that the map knows.
@@ -1919,6 +2448,84 @@ fn main() {
     // A sunken court of a famous building brings its own floor and walls: the ground is open there.
     for x in every("holes") { plan.down.add_kind(poly(&line(&x["outline"]), &[]), 0) }
     for m in laid_ways.iter().flat_map(|(i, _)| &ways.nets[*i].mouths) { plan.down.add_kind(poly(&m.hole, &[]), 0); takes.extend(m.spots(0.8)) }
+    // Every stair down to a passage, with the 4 m before its first step: no fence, no kiosk, no swing, no other stair in the way.
+    let mut way_down = things::Taken::default();
+    for m in laid_ways.iter().flat_map(|(i, _)| &ways.nets[*i].mouths) {
+        for p in m.spots(0.8).into_iter().chain(m.before(4.0)) { way_down.add(p, 1.0) }
+        takes.extend(m.before(4.0));
+    }
+    // The way into the metro has a tall post with an M on a red box wherever it is a door in the street (`posts`). It stands on the free spot nearest to the one asked for, and like the ones at the stairs with nothing close by that could hide it.
+    // From where a driver looks for a sign at `at`: every lane on the ground or over it, as long as no house and no famous building stands between.
+    // Of the famous building on whose ground the sign itself stands its real walls count, not its box: a station has its signs between its own halls.
+    type Walls = Vec<[[f64; 3]; 3]>;
+    let walls_at = |at: P| -> Walls { marks.iter().filter(|k| k.holds(at)).filter_map(|k| Some((k, hull_of(std::path::Path::new(&k.file), &k.model)?))).flat_map(|(k, shape)| {
+        let r = k.right();
+        shape.into_iter().map(move |c| c.map(|q| [k.at[0] + r[0] * q[0] + k.out[0] * q[2], k.at[1] + r[1] * q[0] + k.out[1] * q[2], k.z + q[1]]))
+    }).collect() };
+    let lanes_to = |at: P, home: P| {
+        let far = |p: P| (sight::FROM[0]..sight::FROM[1]).contains(&dist(p, at));
+        let sees = |p: P| { let n = (dist(p, at) / 1.5).ceil(); (1..n as usize).all(|k| { let q = mix(p, at, k as f64 / n); !inside(&skin.house, q, 0.0) && !marks.iter().any(|m| !m.holds(home) && m.holds(q)) }) };
+        let mut eyes: Vec<[f64; 3]> = vec![];
+        for (_, l) in m.roads.iter().zip(&net.roads).filter(|(r, _)| r.level >= 0) { for w in l.windows(2) {
+            let (a, b) = (net.p[w[0]], net.p[w[1]]);
+            let long = dist(a, b);
+            if long < 0.1 || dist(a, at) > sight::FROM[1] + long { continue }
+            let n = (long / 5.0).ceil() as usize;
+            for k in 0..n { let t = (k as f64 + 0.5) / n as f64; for off in [-3.0, 3.0] {
+                let p = mix(a, b, t);
+                let p = [p[0] + (b[1] - a[1]) / long * off, p[1] - (b[0] - a[0]) / long * off];
+                if far(p) && inside(&skin.road, p, 0.0) && sees(p) { eyes.push([p[0], p[1], g.at(p) + net.up[w[0]] * (1.0 - t) + net.up[w[1]] * t]) }
+            } }
+        } }
+        eyes
+    };
+    let past = |at: P, eyes: &[[f64; 3]], walls: &Walls| -> Vec<[f64; 3]> { let foot = [at[0], at[1], g.at(at)]; eyes.iter().filter(|e| !sight::walled(foot, **e, walls)).copied().collect() };
+    let drivers = |at: P| past(at, &lanes_to(at, at), &walls_at(at));
+    let red_m: Vec<(P, P)> = every("posts").filter_map(|x| {
+        let (at, turn) = (spot(x), x["turn"].as_f64().unwrap_or(0.0).to_radians());
+        let round = |c: P, r: f64, n: usize| (0..n).map(move |k| { let a = std::f64::consts::TAU * k as f64 / n as f64; [c[0] + r * a.cos(), c[1] + r * a.sin()] });
+        let free = |p: P| round(p, 0.7, 8).all(|q| g.holds(q, 1.0) && !inside(&skin.road, q, 0.1) && !inside(&skin.house, q, 0.1) && !inside(&plan.down, q, 0.1));
+        let found = (0..=16).flat_map(|r| round(at, r as f64 * 0.5, 16)).find(|p| free(*p));
+        // Where the building of the station itself hides it from a part of the street, a few steps to the side.
+        let found = found.map(|p| {
+            let had = drivers(p).len();
+            let better = (1..=7).flat_map(|r| round(p, r as f64, 12)).filter(|q| free(*q) && dist(*q, at) < x["reach"].as_f64().unwrap_or(9.0)).map(|q| (drivers(q).len(), q)).fold((had, p), |a, b| if b.0 > a.0 + a.0 / 20 { b } else { a });
+            if better.0 > had { println!("red M: {} moved {:.1} m, seen from {} places instead of {had}", x["name"].as_str().unwrap_or(""), dist(better.1, p), better.0) }
+            better.1
+        });
+        match found { Some(p) => println!("red M: {} at {:.1} {:.1}, {:.1} m from the spot asked for", x["name"].as_str().unwrap_or(""), p[0], p[1], dist(p, at)), None => println!("FAIL no room for the red M of {} at {:.0} {:.0}", x["name"].as_str().unwrap_or(""), at[0], at[1]) }
+        found.map(|p| (p, [turn.sin(), turn.cos()]))
+    }).collect();
+    // The M of a stair beside or inside a hall: where the hall hides it from more than one of ten drivers it goes to the spot near by where most of them see it.
+    for (i, base) in &laid_ways { for (k, at) in ways.nets[*i].posts() {
+        let walls = walls_at(at);
+        if walls.is_empty() { continue }
+        // How many see it, and the part that has only the hall before it: of all, or of those far away who look for it, whichever is more.
+        let count = |p: P| {
+            let all = lanes_to(p, at);
+            let see = past(p, &all, &walls);
+            let far = |l: &[[f64; 3]]| l.iter().filter(|e| dist([e[0], e[1]], p) > 75.0).count();
+            let hid = |n: usize, of: usize| if of == 0 { 0.0 } else { 1.0 - n as f64 / of as f64 };
+            (see.len(), hid(see.len(), all.len()).max(hid(far(&see), far(&all))))
+        };
+        let (had, hid) = count(at);
+        let name = &ways.nets[*i].id;
+        if hid <= sight::WALLED { println!("red M: {name} at {:.1} {:.1} stays, its hall hides it from {:.0} %, {had} places see it", at[0], at[1], hid * 100.0); continue }
+        let ring = |p: P, r: f64, n: usize| (0..n).map(move |k| { let a = std::f64::consts::TAU * k as f64 / n as f64; [p[0] + r * a.cos(), p[1] + r * a.sin()] });
+        let free = |p: P| ring(p, 0.7, 8).all(|q| g.holds(q, 1.0) && !inside(&skin.road, q, 0.1) && !inside(&skin.house, q, 0.1) && !inside(&plan.down, q, 0.1) && !marks.iter().any(|m| !m.holds(at) && m.holds(q)))
+            && way_down.free(p, 0.5) && { let z = g.at(p); let c = [p[0], p[1], z + 1.2]; ring(p, 1.0, 8).all(|q| !walls.iter().any(|t| sight::crosses(c, [q[0], q[1], z + 1.2], t))) && !walls.iter().any(|t| sight::crosses(c, [p[0], p[1], z + 40.0], t)) };
+        // A step farther has to be worth two of a hundred drivers.
+        let best = (1..=13).flat_map(|r| ring(at, r as f64, 16)).filter(|q| free(*q)).map(|q| { let (n, h) = count(q); ((h <= sight::WALLED, n as f64 * (1.0 - 0.02 * dist(q, at))), q, n, h) }).max_by(|a, b| a.0.0.cmp(&b.0.0).then(a.0.1.total_cmp(&b.0.1)));
+        match best {
+            Some(((good, _), q, n, h)) if n > had + had / 10 || good && n * 10 >= had * 9 => {
+                println!("red M: {name} at {:.1} {:.1} had its hall before it ({had} places, hidden from {:.0} %), now {:.1} m away at {:.1} {:.1}: {n} places, hidden from {:.0} %", at[0], at[1], hid * 100.0, dist(q, at), q[0], q[1], h * 100.0);
+                let z = g.at(q) + if inside(&skin.pave, q, 0.0) { surface::KERB } else { 0.0 } - base;
+                ways.nets[*i].put(k, q, z);
+            }
+            _ => println!("red M: {name} at {:.1} {:.1} stays though its hall hides it from {:.0} % ({had} places see it), the best place near by has {:?}", at[0], at[1], hid * 100.0, best.map(|b| (b.1, b.2, b.3))),
+        }
+    } }
+    for p in red_m.iter().map(|p| p.0).chain(laid_ways.iter().flat_map(|(i, _)| ways.nets[*i].signs())) { for i in -2..=2 { for j in -2..=2 { takes.push([p[0] + i as f64, p[1] + j as f64]) } } }
     // Where a wall stands by the sea the land ends at the wall, with no earth in front of it.
     let water_side = quay::water_side(&m.coast, &|p, land| {
         let at = |far: f64| [p[0] + land[0] * far, p[1] + land[1] * far];
@@ -1926,6 +2533,25 @@ fn main() {
     });
     for q in &water_side { skin.quay.add(poly(q, &[])) }
     println!("{} m of quay end in the water without earth in front", (water_side.iter().map(|q| dist(q[0], q[3])).sum::<f64>()).round());
+    // The yards of the low houses, each by itself, and the lawns of the blocks. Not where a photograph or a list says what lies there.
+    let on_any = |layers: &[&Layer], p: P| layers.iter().any(|l| l.near(p, p).iter().any(|s| { let r = rings(s); osm::inside(p, &r[0]) && !r[1..].iter().any(|h| osm::inside(p, h)) }));
+    let away = |p: P| g.holds(p, 12.0) && !g.is_sea(p) && !osm::inside(p, &old_town) && !marks.iter().any(|k| dist(k.at, p) < 60.0);
+    let mut plots = plots::plots(&m.buildings, &heights);
+    plots.retain(|q| q.ring.iter().all(|p| away(*p)));
+    let (courts, lawns) = {
+        let to_road = |p: P, n: P, most: f64| (1..=(most / 0.5) as usize).map(|k| k as f64 * 0.5).find(|d| on_any(&[&skin.road, &skin.pave, &skin.corner], [p[0] + n[0] * d, p[1] + n[1] * d]));
+        let plain = |p: P| !on_any(&[&skin.road, &skin.pave, &skin.corner, &skin.path, &skin.grass, &skin.bed, &skin.water, &skin.open, &skin.basin, &plan.down], p);
+        let mut paved = plots::courts(&plots, &to_road);
+        paved.retain(|r| (0..r.len()).all(|i| plain(r[i]) && plain(mix(r[i], r[(i + 1) % r.len()], 0.5))) && plain(osm::middle(r)));
+        let around = |p: P| away(p) && plain(p) && !on_any(&[&skin.house], p) && (0..8).all(|k| { let a = k as f64 * std::f64::consts::FRAC_PI_4; let q = [p[0] + 1.6 * a.cos(), p[1] + 1.6 * a.sin()]; !on_any(&[&skin.road, &skin.pave, &skin.house], q) });
+        let green = plots::lawns(&m.buildings, &heights, &around);
+        println!("yards: {} low houses with one of their own, {} paved courts; {} lawns beside blocks", plots.len(), paved.len(), green.len());
+        (paved, green)
+    };
+    let slabs = [looks::PAVES.iter().position(|n| *n == "slab").expect("slab"), looks::PAVES.iter().position(|n| *n == "tar").expect("tar")];
+    for r in &courts { skin.path.add_kind(poly(r, &[]), slabs[(chance(r[0], 831) < 0.35) as usize]) }
+    let mut own_lawns = Layer::default();
+    for r in &lawns { skin.grass.add(poly(r, &[])); own_lawns.add(poly(r, &[])) }
     let covered = surface::lay(&mut t, &g, &skin, &plan);
     let (mut off, mut samples) = (0f64, 0);
     for mesh in t.t.iter().flat_map(|x| [&x[ROADS], &x[COBBLES]]) { for c in mesh.i.chunks(3) {
@@ -1937,7 +2563,7 @@ fn main() {
     // Road, pavement, grass and bare ground together have to be the whole map: less is a hole, more is an overlap.
     let (sum, all): (f64, f64) = (covered.iter().sum::<f64>(), region.count() as f64 * TILE * TILE);
     let drawn: f64 = [GROUND, ROADS, COBBLES, GRASS, WATER].into_iter().chain(PAVES_AT..WALLS_AT).map(|k| t.t.iter().map(|x| flat_area(&x[k])).sum::<f64>()).sum::<f64>() + covered[5];
-    let (levels, lifts) = level::build(&mut t, &g, &mut plan);
+    let (levels, lifts) = level::build(&mut t, &g, &mut plan, &skin.road);
     level::check(&net, &lifts);
     dress_spans(&mut t, &mut pieces, &g, &plan, &lifts, &spans, &skin);
     println!("houses in the way of a bridge: {jammed} left out, {lowered} made lower");
@@ -1945,10 +2571,17 @@ fn main() {
     for (id, way) in &m.cuts {
         // Only where the street net really ends, with the width it has there.
         for ((r, l), w) in m.roads.iter().zip(&net.roads).zip(&wide) { for (n, i) in [(r.nodes[0], 0), (r.nodes[r.nodes.len() - 1], l.len() - 1)] {
-            if n == *id && l.len() > 1 { blocks += 1; shut.push((net.p[l[i]], w[i])); level::road_block(&mut t, &g, net.p[l[i]], *way, w[i]) }
+            if n == *id && l.len() > 1 { blocks += 1; shut.push((net.p[l[i]], w[i])); {
+                // Not across a street that goes on beside this one: 8 November Avenue was closed by the end of a slip road.
+                let (end, much) = (net.p[l[i]], w[i] + 12.0);
+                let on: Vec<(P, P, f64)> = net.roads.iter().zip(&wide).filter(|(o, _)| !o.contains(&l[i])).flat_map(|(o, w)| o.windows(2).zip(w).map(|(s, w)| (net.p[s[0]], net.p[s[1]], *w))).filter(|(a, b, w)| to_wall(end, *a, *b) < much + w).collect();
+                level::road_block(&mut t, &g, end, *way, w[i], &|p| on.iter().any(|(a, b, w)| to_wall(p, *a, *b) < w + 0.4))
+            } }
         } }
     }
-    let walls = add_walls(&mut t, &mut pieces, &g, &m, &clear);
+    let lane = from_lanes(&net, &wide);
+    let (walls, ends) = add_walls(&mut t, &mut pieces, &g, &m, &clear, &lane, &way_down);
+    println!("walls and fences of the map: {ends} pieces left out that ended within a metre of a lane");
     paint_squares(&mut t, &g, &every("paint").collect::<Vec<_>>(), &line);
     let (mut zebras, mut stops) = add_lines(&mut t, &g, &m, &net, &wide, &skin, &lifts, &looks, &photo);
     // Every third traffic light hangs over its road. The strip beside the first box comes last, so those in the city stay as they were.
@@ -1966,14 +2599,18 @@ fn main() {
 
     let within = |l: &Layer, p: P| l.near(p, p).iter().any(|s| { let r = rings(s); osm::inside(p, &r[0]) && !r[1..].iter().any(|h| osm::inside(p, h)) });
     // Pavement is a kerb higher than the road.
-    let paved = |p: P| if (within(&skin.pave, p) || within(&skin.corner, p)) && !within(&skin.road, p) { surface::KERB } else { 0.0 };
-    let open = |p: P, gap: f64| {
-        let (lo, hi) = ([p[0] - gap, p[1] - gap], [p[0] + gap, p[1] + gap]);
-        g.holds(p, 0.0) && !g.is_sea(p) && [(&skin.house, gap), (&skin.road, 0.0)].iter().all(|(l, gap)| l.near(lo, hi).iter().all(|s| {
+    let paved = |p: P| if within(&skin.pave, p) && !within(&skin.road, p) { surface::KERB } else { 0.0 };
+    // `gap`: as far from a wall; `kerb`: from the asphalt.
+    let clear_by = |p: P, gap: f64, kerb: f64| {
+        let far = gap.max(kerb);
+        let (lo, hi) = ([p[0] - far, p[1] - far], [p[0] + far, p[1] + far]);
+        g.holds(p, 0.0) && !g.is_sea(p) && [(&skin.house, gap), (&skin.road, kerb)].iter().all(|(l, gap)| l.near(lo, hi).iter().all(|s| {
             let r = &rings(s)[0];
             !osm::inside(p, r) && (*gap == 0.0 || (0..r.len()).all(|i| to_wall(p, r[i], r[(i + 1) % r.len()]) > *gap))
         }))
     };
+    // What stands beside a street stands with all of it beside the street, not only with its middle.
+    let open = |p: P, gap: f64| clear_by(p, gap, gap.min(0.4));
     let rail = dress::shore(&mut pieces, &g, &m.coast, &|p| open(p, 0.3) && !boulevard.holds(p, 0.0));
     let set = boulevard.furnish(&mut pieces, &g, &|p| open(p, 0.3));
     println!("Seaside Boulevard: {} m of sea wall, {} lamps, {} benches, {} bins and flower boxes", set[0], set[1], set[2], set[3]);
@@ -1989,11 +2626,11 @@ fn main() {
     let big_roads = big_roads;
     let paved = |p: P| paved(p) + big_roads.raise(p);
     // The stairs of the hills come before everything that stands about.
-    let (many, steps, up) = stairs::build(&mut t, &m.stairs, 2.4, &|p| g.at(p) + paved(p), &|p| ![&skin.house, &skin.road, &skin.water].iter().any(|l| within(l, p)) && !marks.iter().any(|k| k.holds(p)), &mut standing);
+    let (many, steps, up) = stairs::build(&mut t, &m.stairs, 2.4, &|p| g.at(p) + paved(p), &|p| ![&skin.house, &skin.road, &skin.water].iter().any(|l| within(l, p)) && way_down.free(p, 1.3) && !marks.iter().any(|k| k.holds(p)), &mut standing);
     if std::env::var("ROUND").is_ok() { for k in &marks { let n: f64 = m.stairs.iter().flat_map(|l| l.windows(2)).map(|w| { let n = (dist(w[0], w[1]) / 0.5).ceil() as usize; (0..n).filter(|i| k.holds(mix(w[0], w[1], *i as f64 / n as f64))).count() as f64 * 0.5 }).sum(); if n > 0.0 { println!("stairs on the model {}: {n:.0} m, it is {:.0} x {:.0} m", k.name, k.body[1] - k.body[0], k.body[3] - k.body[2]) } } }
     println!("stairs: {many} of {} climb, {steps} steps, {up:.0} m together", m.stairs.len());
     // First what everybody knows, then lamps, benches and trees find a place beside it.
-    println!("{} statues, memorials and fountains", monuments::place(&monuments, &mut spans::Dress { kit: &spans, t: &mut t, g: &g, out: &mut pieces, metres: [0.0; 4], stood: [0; 3] }, &mut standing, &paved, &|p| within(&skin.house, p) || within(&skin.road, p)));
+    println!("{} statues, memorials and fountains", monuments::place(&monuments, &mut spans::Dress { kit: &spans, t: &mut t, g: &g, out: &mut pieces, metres: [0.0; 4], stood: [0; 3], asphalt: None }, &mut standing, &paved, &|p| within(&skin.house, p) || within(&skin.road, p)));
     let (real, placed) = things::place(&mut pieces, &mut standing, &seen, &streets, &m, &g, &mut stops, &open, &paved, &big_roads, &lamps);
     let mut lamps_seen = real.clone();
     let mut lit = things::Taken::default();
@@ -2091,14 +2728,14 @@ fn main() {
         for i in -2..=2 { standing.add([p[0] + u[0] * i as f64 * 2.5, p[1] + u[1] * i as f64 * 2.5], half + 0.3) }
     }
     println!("barriers that lift: {} arms at {} places", barriers.len(), bars.len());
-    let stops_made = things::bus_stops(&mut pieces, &mut standing, &m.bus_stops, &streets, &g, &open, &paved);
+    let stops_made = things::bus_stops(&mut pieces, &mut standing, &m.bus_stops, &streets, &g, &|p, gap, kerb| clear_by(p, gap, kerb) && (kerb < things::BESIDE || lane(p) >= kerb), &paved);
     let mut low_walls: Vec<Vec<P>> = vec![];
     let big_street = |r: usize| matches!(m.roads[r].kind.trim_end_matches("_link"), "trunk" | "primary" | "secondary" | "tertiary");
     let hedges = things::hedges(&mut pieces, &standing, &m.greens, &streets, &g, &|p| is_bare(p) || [&skin.path, &skin.road, &skin.pave, &skin.house, &skin.water].iter().any(|l| within(l, p)), &big_street, &every("hedged").map(|x| f.to_m(x["lat"].as_f64().unwrap(), x["lon"].as_f64().unwrap())).collect::<Vec<P>>(), &mut low_walls);
     let sides: Vec<&(Vec<P>, f64)> = { let spots: Vec<P> = every("hedged_walks").map(|x| f.to_m(x["lat"].as_f64().unwrap(), x["lon"].as_f64().unwrap())).collect(); m.paths.iter().filter(|w| spots.iter().any(|p| w.0.windows(2).any(|l| to_wall(*p, l[0], l[1]) < 2.0))).collect() };
     let green_sides = things::beside(&mut pieces, &standing, &sides, &g, &|p| [&skin.path, &skin.road, &skin.pave, &skin.house, &skin.water].iter().any(|l| within(l, p)), &mut low_walls);
     println!("walks between hedges, from photos: {} of them, {green_sides:.0} m of hedge", sides.len());
-    let on = |layers: &[&Layer], p: P| layers.iter().any(|l| within(l, p));
+    let on = |layers: &[&Layer], p: P| layers.iter().any(|l| l.near(p, p).iter().any(|s| osm::inside(p, &rings(s)[0])));
     // Our own buildings and the Old City are copied from photos: no guessed walls near them.
     let famous: Vec<(P, f64)> = marks.iter().map(|k| (k.at, k.size[0].abs().max(k.size[1].abs()).hypot(k.size[2].abs().max(k.size[3].abs())) + 30.0)).collect();
     let ours = |p: P| osm::inside(p, &old_town) || famous.iter().any(|(at, far)| dist(*at, p) < *far);
@@ -2121,14 +2758,51 @@ fn main() {
     let hung = wires::build(&mut pieces, &m, &heights, &streets, &|p| g.at(p), &|p| within(&skin.house, p));
     println!("wires: {} poles on small streets, {} of them our guess; {} wires from pole to pole, {} to houses", hung[0], own_poles.len(), hung[1], hung[2]);
     let mut road_rows: Vec<(&'static str, Vec<P>)> = vec![];
-    let (walled, gates) = yards::build(&mut t, &mut pieces, &mut standing, (!spans.is_empty()).then_some(&mut road_rows), &known_walls, &g, &m, &heights, &net, &wide, &|p| on(&[&skin.road, &skin.pave, &skin.corner], p), &|p| within(&skin.house, p), &|p| ours(p) || on(&[&skin.grass, &skin.path, &skin.water, &skin.bed], p));
+    let fences: Vec<(P, P)>;
+    // A street that the end of the map cuts off stays open there: no wall across its last metres, nor right behind them.
+    let ahead = |a: P, b: P, by: f64| { let d = dist(a, b).max(1e-6); [b[0] + (b[0] - a[0]) / d * by, b[1] + (b[1] - a[1]) / d * by] };
+    let cut_off: Vec<(P, f64)> = net.roads.iter().zip(&wide).filter(|(l, _)| l.len() > 1).flat_map(|(l, w)| [(l[0], l[1], w[0]), (l[l.len() - 1], l[l.len() - 2], w[w.len() - 1])]).map(|(e, on, w)| (net.p[e], ahead(net.p[on], net.p[e], 9.0), w)).filter(|(p, on, _)| !f.holds(*on) || !g.holds(*p, 1.2 * region::RIM + 10.0)).flat_map(|(p, on, w)| [(p, w + 3.0), (on, w + 3.0)]).collect();
+    let cut_off = |p: P| cut_off.iter().any(|(q, r)| dist(*q, p) < *r);
+    let life_kit = a.iter().skip(5).find(|p| p.contains("art/spans")).and_then(|p| streetlife::Kit::read(p));
+    let (walled, gates, ends) = yards::build(&mut t, &mut pieces, &mut standing, (!spans.is_empty()).then_some(&mut road_rows), &known_walls, &g, &m, &heights, &net, &wide, &|p| on(&[&skin.road, &skin.pave, &skin.corner], p), &|p| within(&skin.house, p), &|p| ours(p) || on_flat(p, 0.5) || cut_off(p) || !way_down.free(p, 0.3) || on(&[&skin.grass, &skin.path, &skin.water, &skin.bed], p), &lane);
+    println!("walls of yards: {} end in the open, {} of them within a metre of a lane", ends[0], ends[1]);
     println!("walls of the yards: {:.1} km, {gates} gates", walled / 1000.0);
     {
+        let hard = |p: P| on(&[&skin.road, &skin.pave, &skin.corner], p);
+        let to_road = |p: P, n: P, most: f64| (1..=(most / 0.5) as usize).map(|k| k as f64 * 0.5).find(|d| hard([p[0] + n[0] * d, p[1] + n[1] * d]));
+        // Not across a way, a court or a lawn, nor through what stands already.
+        let free = |p: P| low(p) && !on_flat(p, 0.5) && !cut_off(p) && !within(&skin.house, p) && known_walls.free(p, 0.6) && standing.free(p, 0.3) && !on(&[&skin.path, &skin.grass, &skin.water, &skin.bed, &skin.open, &plan.down], p)
+            && [[0.6, 0.0], [-0.6, 0.0], [0.0, 0.6], [0.0, -0.6]].iter().all(|o| !hard([p[0] + o[0], p[1] + o[1]]));
+        let leans = |p: P| !standing.free(p, 1.3) || (0..8).any(|k| { let a = k as f64 * std::f64::consts::FRAC_PI_4; within(&skin.house, [p[0] + 1.2 * a.cos(), p[1] + 1.2 * a.sin()]) });
+        let between = plots::walls(&plots, &free, &leans, &to_road);
+        let mut long = [0.0; 2];
+        for (a, b, both) in &between {
+            yards::fence(&mut t, &g, *a, *b);
+            long[*both as usize] += dist(*a, *b);
+            let n = (dist(*a, *b) / 0.8).ceil();
+            for k in 0..=n as usize { standing.add(mix(*a, *b, k as f64 / n), 0.2) }
+        }
+        fences = between.iter().map(|w| (w.0, w.1)).collect();
+        let level = |p: P| (g.at([p[0] + 2.0, p[1]]) - g.at([p[0] - 2.0, p[1]])).abs().max((g.at([p[0], p[1] + 2.0]) - g.at([p[0], p[1] - 2.0])).abs()) < 0.5;
+        let empty = |p: P| level(p) && way_down.free(p, 1.5) && standing.free(p, 0.35) && !within(&skin.house, p) && !hard(p) && !on(&[&skin.water, &skin.bed, &skin.open, &plan.down], p);
+        let own = plots::life(&plots, &empty);
+        let mut n = std::collections::BTreeMap::<&str, usize>::new();
+        for (part, p, turn) in &own {
+            if part.starts_with("Life") && life_kit.as_ref().is_none_or(|k| k.name(&part[4..]).is_none()) { continue }
+            *n.entry(part).or_default() += 1;
+            pieces.push(kit::Piece::new(part, [p[0], p[1], g.at(*p)], *turn));
+            standing.add(*p, 1.2);
+        }
+        println!("in the yards of the low houses: {n:?}");
+        println!("walls between the yards: {:.1} km between neighbours, {:.1} km behind the last house", long[1] / 1000.0, long[0] / 1000.0);
+    }
+    {
         let clear_of = |a: P, b: P| (0..=4).all(|k| { let p = mix(a, b, k as f64 / 4.0); g.holds(p, 1.0) && !within(&plan.down, p) && !within(&skin.road, p) && !within(&skin.house, p) && !all_lanes.on(p, g.at(p), &g) });
-        let mut d = spans::Dress { kit: &spans, t: &mut t, g: &g, out: &mut pieces, metres: [0.0; 4], stood: [0; 3] };
+        let mut d = spans::Dress { kit: &spans, t: &mut t, g: &g, out: &mut pieces, metres: [0.0; 4], stood: [0; 3], asphalt: None };
         for (m, u, piece, _) in &stairs { d.stair(*m, *u, piece, g.at(*m) + paved(*m)) }
         let below: usize = laid_ways.iter().map(|(i, base)| ways.place(&ways.nets[*i], *base, &mut d)).sum();
         println!("under the street: {below} pieces");
+        for (p, u) in &red_m { d.stand("SignMetro", *p, g.at(*p) + paved(*p), *u, [1.0, 1.0]) }
         let known: f64 = spans.walls.iter().map(|(kind, l)| d.row(kind, l, &clear_of)).sum();
         let low: f64 = low_walls.iter().map(|l| d.row("ParapetLow", l, &clear_of)).sum();
         println!("low stone walls round the parks at big streets: {low:.0} m in {} stretches", low_walls.len());
@@ -2137,7 +2811,6 @@ fn main() {
         let beside: f64 = road_rows.iter().map(|(kind, l)| d.row(kind, l, &clear_of)).sum();
         println!("walls beside the big roads: {:.1} km from the table, {:.1} km before low houses", known / 1000.0, beside / 1000.0);
     }
-    let life_kit = a.iter().skip(5).find(|p| p.contains("art/spans")).and_then(|p| streetlife::Kit::read(p));
     if let Some(kit) = &life_kit {
         let centre = |p: P| dist(p, f.to_m(OLD_TOWN.0, OLD_TOWN.1)) < 2300.0;
         let mut life = streetlife::Life { kit, g: &g, out: &mut pieces, standing: &mut standing, paved: &|p| if within(&plan.down, p) { 0.0 } else { paved(p) }, open: &open, count: Default::default(), posts: vec![] };
@@ -2149,14 +2822,14 @@ fn main() {
         life.along(&m, &net, &wide, &centre);
         life.arches(&m, &net, &wide, &|p| all_lanes.on(p, g.at(p), &g) || within(&skin.road, p), &|p| lifts[1].highest(p).is_none());
         let (count, posts) = (life.count, life.posts);
-        let mut d = spans::Dress { kit: &spans, t: &mut t, g: &g, out: &mut pieces, metres: [0.0; 4], stood: [0; 3] };
+        let mut d = spans::Dress { kit: &spans, t: &mut t, g: &g, out: &mut pieces, metres: [0.0; 4], stood: [0; 3], asphalt: None };
         for p in posts { d.solid(p, g.at(p), [1.0, 0.0], 0.0, [0.0, 0.0, 2.0], [0.5, 0.5, 5.0]) }
         println!("small things of the street:{}", count.iter().map(|(k, v)| format!(" {k} {v}")).collect::<String>());
     }
     for (p, half) in &shut { standing.add(*p, half + 1.5) }
-    let mut cars = things::park(&mut standing, &streets, &m, &net, &wide, &g, &arms, &kinds, &open, &paved, &photo, &|p| !skin.house.near([p[0] - 45.0, p[1] - 45.0], [p[0] + 45.0, p[1] + 45.0]).is_empty());
+    let mut cars = things::park(&mut standing, &streets, &m, &net, &wide, &g, &arms, &kinds, &|p, gap| clear_by(p, gap, 0.0), &paved, &photo, &|p| !skin.house.near([p[0] - 45.0, p[1] - 45.0], [p[0] + 45.0, p[1] + 45.0]).is_empty());
     // The yards: open ground 35 cm clear of houses, roads, pavement, lawn and water. Busy is within some 30 m of a house over 350 square metres.
-    let bare = |p: P| open(p, 0.35) && !big_roads.verge(p) && ![&skin.pave, &skin.corner, &skin.grass, &skin.bed, &skin.water].iter().any(|l| within(l, p));
+    let bare = |p: P| open(p, 0.35) && !big_roads.verge(p) && ![&skin.pave, &skin.corner, &skin.grass, &skin.bed, &skin.water].iter().any(|l| l.near(p, p).iter().any(|s| osm::inside(p, &rings(s)[0])));
     let square = |p: P| ((p[0] / 25.0).floor() as i32, (p[1] / 25.0).floor() as i32);
     let mut big: std::collections::HashSet<(i32, i32)> = Default::default();
     for b in m.buildings.iter().filter(|b| osm::area(&b.outer).abs() > 350.0) { for i in 0..b.outer.len() {
@@ -2191,7 +2864,7 @@ fn main() {
     let busy = |p: P| { let (x, y) = square(p); (-1..=1).any(|i| (-1..=1).any(|j| big.contains(&(x + i, y + j)))) };
     let lots: Vec<Vec<P>> = every("areas").filter(|x| x["kind"] == "parking").map(|x| line(&x["outline"])).collect();
     let high_ones: Vec<(&[P], f64)> = m.buildings.iter().zip(&heights).filter(|(b, _)| osm::area(&b.outer).abs() > 180.0 && !ours(b.outer[0])).map(|(b, h)| (&b.outer[..], *h)).collect();
-    let life = yards::life(&mut pieces, &mut standing, &g, &high_ones, &|p| bare(p) && !ours(p) && lifts[1].roofs(p) <= 0.0);
+    let life = yards::life(&mut pieces, &mut standing, &g, &high_ones, &|p| (bare(p) || within(&own_lawns, p) && open(p, 0.35) && !big_roads.verge(p)) && !ours(p) && lifts[1].roofs(p) <= 0.0);
     println!("in the yards of the blocks: {:.1} km of front gardens, {} garages, {} washing lines, {} playgrounds, {} benches, tables and the like", life[0] as f64 * 0.0034, life[1], life[2], life[3], life[4]);
     let in_yards = things::park_yards(&mut standing, &m, &net, &wide, &g, &arms, &kinds, &bare, &busy, &lots);
     println!("{} more cars parked in yards", in_yards.len());
@@ -2221,6 +2894,24 @@ fn main() {
         let mix = tree::named(x["kind"].as_str().unwrap_or("tree")).unwrap_or_else(|| tree::of_street(""));
         trees.push([p[0], p[1], k.z + x["up"].as_f64().unwrap_or(0.0), 0.72 + 0.26 * chance(p, 5), chance(p, 16) * 360.0, tree::pick(p, &mix) as f64]);
     }
+    // Orchards and heath: only where the ground is bare and no tree was seen already. And the tracks of the rail yard.
+    let mut tracks: Vec<land::Strip> = vec![];
+    {
+        let mut taken = things::Taken::default();
+        for x in &trees { taken.add([x[0], x[1]], 0.0) }
+        let bare = |p: P, wall: f64, tree: f64| open(p, wall) && clear_by(p, wall, 1.5) && taken.free(p, tree) && !is_bare(p) && !within(&plan.down, p) && [&skin.pave, &skin.path, &skin.water, &skin.open, &skin.corner].iter().all(|l| !within(l, p));
+        let mut grown = [0; 2];
+        for (n, (rings, gap, kinds, size)) in [(&m.orchards, 4.5, ["MulberryA", "OliveA"], 0.6), (&m.heath, 2.5, ["BushRound", "BushCloud"], 0.7)].into_iter().enumerate() {
+            let kinds = kinds.map(|k| tree::KINDS.iter().position(|x| x.0 == k).expect("a kind of tree") as f64);
+            let mut spots: Vec<P> = rings.iter().flat_map(|r| if n == 0 { land::orchard(r) } else { land::heath(r) }).filter(|p| bare(*p, if n == 0 { 2.5 } else { 1.0 }, gap)).collect();
+            spots.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
+            grown[n] = spots.len();
+            trees.extend(spots.iter().map(|p| [p[0], p[1], g.at(*p), size + 0.35 * chance(*p, 5), chance(*p, 16) * 360.0, kinds[(chance(*p, 17) > 0.7) as usize]]));
+        }
+        let lay = |p: P| g.holds(p, 1.0) && !g.is_sea(p) && !within(&plan.down, p) && [&skin.road, &skin.pave, &skin.corner, &skin.house, &skin.water, &skin.open].iter().all(|l| !within(l, p));
+        for l in m.rails.iter().filter(|l| l.iter().any(|p| (0..2).all(|k| p[k] > land::YARD[0][k] && p[k] < land::YARD[1][k]))) { tracks.extend(land::track(l, &|p| g.at(p), &lay)) }
+        println!("open country: {} trees in the rows of {} orchards, {} bushes on {} pieces of heath", grown[0], m.orchards.len(), grown[1], m.heath.len());
+    }
     {
         let mut trunks = things::Taken::default();
         for x in &trees { trunks.add([x[0], x[1]], 0.35) }
@@ -2245,6 +2936,36 @@ fn main() {
         let long = |w: &walks::Walk| w.line.windows(2).map(|s| dist([s[0][0], s[0][1]], [s[1][0], s[1][1]])).sum::<f64>() / 1000.0;
         println!("walks for people: {} and {} over zebra crossings, {:.0} km, {} ends go on in another", walks.iter().filter(|w| w.busy > 0.0).count(), walks.iter().filter(|w| w.busy < 0.0).count(), walks.iter().map(long).sum::<f64>(), walks.iter().flat_map(|w| w.on).flatten().count());
         std::fs::write(out.join("walks.bin"), walks::write(&walks)).expect("write walks.bin");
+    }
+    // Who drives by has to find the metro: the trees between the street and its red M go, as few as will do.
+    {
+        let signs: Vec<(P, String)> = red_m.iter().map(|x| (x.0, "a post".to_string())).chain(laid_ways.iter().flat_map(|(i, _)| ways.nets[*i].signs().map(|p| (p, ways.nets[*i].id.clone())))).collect();
+        let mut gone: std::collections::BTreeSet<usize> = Default::default();
+        let mut told = vec![];
+        for (at, name) in &signs {
+            let foot = [at[0], at[1], g.at(*at) + paved(*at)];
+            let eyes = drivers(*at);
+            let crowns: Vec<(usize, sight::Crown)> = trees.iter().enumerate().filter(|(i, t)| t[5] as usize != tree::PIT && !gone.contains(i) && dist([t[0], t[1]], *at) < sight::FROM[1] + 6.0)
+                .map(|(i, t)| { let (_, wide, high) = tree::KINDS[t[5] as usize]; (i, sight::Crown::new([t[0], t[1], t[2]], t[3], wide, high)) }).collect();
+            // First those far away, who look for it and have the most leaves before them, then all.
+            let far: Vec<[f64; 3]> = eyes.iter().filter(|e| dist([e[0], e[1]], *at) > 70.0).copied().collect();
+            let mut out = sight::open(foot, &far, &crowns, 0.85).0;
+            let rest: Vec<(usize, sight::Crown)> = crowns.iter().filter(|c| !out.contains(&c.0)).copied().collect();
+            let was = sight::open(foot, &eyes, &crowns, 0.0).1[0];
+            let (more, [_, now]) = sight::open(foot, &eyes, &rest, 0.8);
+            out.extend(more);
+            told.push((was, format!("  red M of {name} at {:.0} {:.0}: seen from {:.0} % of {} places, {} trees go, then {:.0} %", at[0], at[1], was * 100.0, eyes.len(), out.len(), now * 100.0)));
+            gone.extend(out);
+        }
+        told.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for t in told.iter().filter(|t| t.0 < 0.8) { println!("{}", t.1) }
+        let mut tiles: std::collections::BTreeMap<String, usize> = Default::default();
+        for i in &gone { *tiles.entry(format!("{}_{}", ((trees[*i][0] - t.x0) / TILE).floor(), ((trees[*i][1] - t.y0) / TILE).floor())).or_default() += 1 }
+        println!("trees before the red M of the metro: {} of {} go, in the tiles {tiles:?}", gone.len(), trees.len());
+        // With the rim round it.
+        let spots: Vec<P> = gone.iter().map(|i| [trees[*i][0], trees[*i][1]]).collect();
+        let mut i = 0;
+        trees.retain(|x| { i += 1; !(gone.contains(&(i - 1)) || x[5] as usize == tree::PIT && spots.iter().any(|p| dist(*p, [x[0], x[1]]) < 0.3)) });
     }
     // The rims round the trees as photographed, iron grates in the rebuilt streets of the centre.
     if let Some(kit) = &life_kit {
@@ -2274,11 +2995,20 @@ fn main() {
         kit::furniture(&mut pieces, &g, &m.paths, &m.greens, &hard);
     }
     looks::dress(&mut t, &streets, &looks, &m, &skin, &photo, &lifts[1], &fame, &green);
+    // The tracks go into the shape of the roofs, not into one of their own: the game has room for only so many shapes. After `dress`, which gives roofs their colours.
+    for s in &tracks { let mesh = t.of([s.at[0][0], s.at[0][1]], ROOFS); s.lay(mesh) }
+    println!("rail yard at Khirdalan: {:.1} km of track in {} strips", tracks.iter().map(|s| s.to - s.from).sum::<f64>() / 1000.0, tracks.len());
+    println!("shapes in the tiles: {} (tile by kind, without the empty ones)", t.t.iter().flatten().filter(|m| !m.i.is_empty()).count());
     let mut tris = [0usize; SHAPES];
     for tile in &t.t { for i in 0..SHAPES { tris[i] += tile[i].i.len() / 3 } }
     // A trial writes only a few tiles, `BAKU_TILES=4-6_10-12` (columns, rows): all of them take 11 GB.
     let few: Option<Vec<usize>> = std::env::var("BAKU_TILES").ok().map(|v| v.split(['-', '_']).filter_map(|n| n.parse().ok()).collect());
     let sums = sums::Sums::wanted();
+    let lanes_kept = {
+        let lines: Vec<Vec<[f64; 3]>> = net.roads.iter().map(|l| l.iter().map(|i| [net.p[*i][0], net.p[*i][1], g.at(net.p[*i]) + net.up[*i]]).collect()).collect();
+        let tracks: Vec<(Vec<[f64; 3]>, Vec<f64>)> = rails.iter().map(|x| { let l: Vec<[f64; 3]> = serde_json::from_value(x["line"].clone()).expect("a track"); let n = l.len(); (l, vec![x["half"].as_f64().expect("a half"); n]) }).collect();
+        sums::Keep::new(&out.join("roadside.bin"), near::Mask::new(lines.iter().map(|l| &l[..]).zip(wide.iter().map(|w| &w[..])).chain(tracks.iter().map(|(l, w)| (&l[..], &w[..])))))
+    };
     side_by_side(0..rows * cols, |k| {
         let (row, col) = (k / cols, k % cols);
         if few.as_ref().is_some_and(|f| f.len() == 4 && !((f[0]..=f[1]).contains(&col) && (f[2]..=f[3]).contains(&row))) { return }
@@ -2291,10 +3021,11 @@ fn main() {
             let path = out.join(format!("{file}_{col}_{row}.glb"));
             // Open sea has no streets.
             if mine.iter().all(|p| p.2.i.is_empty()) { let _ = std::fs::remove_file(&path); continue }
-            mesh::write_glb(&path, [g.x0 + (col as f64 + 0.5) * TILE, g.y0 + (row as f64 + 0.5) * TILE], &mine).expect("write tile");
+            mesh::write_glb(&path, [g.x0 + (col as f64 + 0.5) * TILE, g.y0 + (row as f64 + 0.5) * TILE], &mine, |all| lanes_kept.take(all)).expect("write tile");
             if let Some(s) = &sums { s.take(&path, mine.iter().map(|p| p.2.i.len() / 3).sum()) }
         }
     });
+    drop(lanes_kept);
 
     // Checks. Each one is something a driver would feel.
     let mut fail = vec![];
@@ -2320,20 +3051,7 @@ fn main() {
         }
     } }
     bump.sort_by(|a, b| b.0.total_cmp(&a.0));
-    // How it feels in the car, see ride.rs. Both wheel tracks of the first lane, streets longer than 60 m.
-    let mut ride: Vec<(f64, f64, usize)> = vec![];
-    for (r, l) in net.roads.iter().enumerate() {
-        let line: Vec<P> = l.iter().map(|i| net.p[*i]).collect();
-        let lane = (m.roads[r].width / 4.0).min(1.9);
-        for side in [lane - 0.8, lane + 0.8] {
-            let z = ride::track(&line, side, &|p, i, k| g.at(p) + net.up[l[i]] * (1.0 - k) + net.up[l[i + 1]] * k);
-            if z.len() > 240 { ride.push((ride::iri(&z), z.len() as f64 * 0.25, r)) }
-        }
-    }
-    ride.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let iri = |yes: &dyn Fn(&str) -> bool| { let v: Vec<_> = ride.iter().filter(|x| yes(&m.roads[x.2].kind)).collect(); let d: f64 = v.iter().map(|x| x.1).sum(); (v.iter().map(|x| x.0 * x.1).sum::<f64>() / d, v[v.len() / 10].0) };
-    let small = |k: &str| matches!(k, "residential" | "living_street" | "unclassified");
-    let (avenues, streets_iri, yards) = (iri(&|k| k != "service" && !small(k)), iri(&small), iri(&|k| k == "service"));
+    let ([avenues, streets_iri, yards], ride) = rough(&m, &net, &g);
     println!("roughness (IRI, m/km; new asphalt 1 to 2, dirt track 8): avenues {:.1}, worst tenth over {:.1}; streets {:.1}, over {:.1}; yards {:.1}, over {:.1}", avenues.0, avenues.1, streets_iri.0, streets_iri.1, yards.0, yards.1);
     if avenues.1 > 3.5 || streets_iri.1 > 4.5 { fail.push("the streets are too rough to drive".into()) }
     for x in ride.iter().filter(|x| m.roads[x.2].kind != "service").take(12) {
@@ -2342,8 +3060,6 @@ fn main() {
         let at = l.windows(3).max_by(|a, b| { let k = |s: &[usize]| { let z = [0, 1, 2].map(|i| g.at(net.p[s[i]]) + net.up[s[i]]); ((z[2] - z[1]) / dist(net.p[s[1]], net.p[s[2]]).max(1.0) - (z[1] - z[0]) / dist(net.p[s[0]], net.p[s[1]]).max(1.0)).abs() }; k(a).total_cmp(&k(b)) }).map_or(l[0], |s| s[1]);
         println!("  rough {:.1} on '{}' ({}, {:.0} m), worst at {:.0} {:.0}, {:.1} m off the ground", x.0, m.roads[x.2].name, m.roads[x.2].kind, x.1, net.p[at][0], net.p[at][1], net.up[at]);
     }
-    let stray = bigroads::on_lanes(&pieces, &g, &all_lanes, &|p| within(&skin.road, p));
-    if let Some((part, p)) = stray.first() { fail.push(format!("{} rails, walls and tall lamps stand on a lane, the first is {part} at {:.0} {:.0}", stray.len(), p[0], p[1])) }
     println!("big roads: metres of{}, {:.0} of yellow line; lamps where no photo gave a place:{}", big_roads.metres.iter().map(|(k, v)| format!(" {k} {v:.0}")).collect::<String>(), yellow, tall.iter().map(|(k, v)| format!(" {k} {v}")).collect::<String>());
     let wet = net.p.iter().filter(|p| g.at(**p) < g.sea_level + 0.5).count();
     let places = [("Flame Towers", 40.3597, 49.8262), ("28 May", 40.3797, 49.8488), ("Old City gate", 40.3664, 49.8352), ("Sea front", 40.3700, 49.8480), ("West Town", 40.42358, 49.85781)];
@@ -2355,7 +3071,47 @@ fn main() {
             None => fail.push(format!("no way by car from {} to {}", p.0, q.0)),
         }
     } } }
+    // Nothing of a house or of a famous building may stand where people walk below the street: a stair that ends at a wall is worse than none.
+    let mut shut: std::collections::BTreeMap<(String, String), (P, f64)> = Default::default();
+    {
+        let rooms: Vec<(&str, under::Room)> = laid_ways.iter().flat_map(|(i, base)| ways.rooms(&ways.nets[*i], *base).map(|r| (ways.nets[*i].id.as_str(), r))).collect();
+        let mut near: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
+        let cell = |v: f64| (v / 16.0).floor() as i64;
+        for (i, (_, r)) in rooms.iter().enumerate() { let (lo, hi) = osm::ends(&r.ring); for x in cell(lo[0])..=cell(hi[0]) { for y in cell(lo[1])..=cell(hi[1]) { near.entry((x, y)).or_default().push(i) } } }
+        let mut ask = |tri: [[f64; 3]; 3], what: &str, but: &str| {
+            let (lo, hi) = osm::ends(&tri.map(|p| [p[0], p[1]]));
+            let mut had = std::collections::HashSet::new();
+            for x in cell(lo[0])..=cell(hi[0]) { for y in cell(lo[1])..=cell(hi[1]) { for i in near.get(&(x, y)).into_iter().flatten() {
+                if rooms[*i].0 == but || !had.insert(*i) { continue }
+                let size = rooms[*i].1.hit(tri);
+                if size > 0.05 { shut.entry((rooms[*i].0.to_string(), what.to_string())).or_insert((rooms[*i].1.ring[0], 0.0)).1 += size }
+            } } }
+        };
+        for tile in &t.t { for layer in std::iter::once(HOUSES).chain(WALLS_AT..LETTERS) { let m = &tile[layer]; for c in m.i.chunks(3) { ask([0, 1, 2].map(|k| m.v[c[k] as usize].map(f64::from)), "a wall", "") } } }
+        // Nor a passage of its neighbour.
+        for (net, r) in &rooms { let z = r.middle(); for c in [[0, 1, 2], [0, 2, 3]] { ask(c.map(|k| [r.ring[k][0], r.ring[k][1], z]), &format!("a passage of {net}"), net) } }
+        for k in &marks {
+            let Some(shape) = hull_of(std::path::Path::new(&k.file), &k.model) else { continue };
+            let r = k.right();
+            for c in shape { ask(c.map(|p| [k.at[0] + r[0] * p[0] + k.out[0] * p[2], k.at[1] + r[1] * p[0] + k.out[1] * p[2], k.z + p[1]]), &k.name, "") }
+        }
+    }
+    println!("under the street: in {} places something stands in a passage", shut.len());
+    // WAYS=1: only this check, for a trial in a folder of its own: the tiles are not written.
+    if std::env::var("WAYS").is_ok() {
+        for ((net, what), (p, size)) in &shut { println!("  {what} stands in the passage of {net} near {:.0} {:.0}, {size:.1} m²", p[0], p[1]) }
+        for f in &fail { println!("  FAIL {f}") }
+        std::process::exit((!shut.is_empty() || !fail.is_empty()) as i32)
+    }
+    for ((net, what), (p, size)) in &shut { fail.push(format!("{what} stands in the passage of {net} near {:.0} {:.0}, {size:.1} m²", p[0], p[1])) }
     for (i, k) in marks.iter().enumerate() { if !found.contains(&i) && !(k.replaces.is_empty() && k.part_of == 0) { fail.push(format!("{} takes the place of no house in the map", k.name)) } }
+    for (name, r, z, under) in &flats {
+        let (mid, n) = (osm::middle(r), 12);
+        let high: Vec<f64> = (0..r.len()).flat_map(|i| { let (a, b) = (r[i], r[(i + 1) % r.len()]); (0..=n).flat_map(move |k| [0.02, 0.5, 1.0].map(|s| mix(mix(a, b, k as f64 / n as f64), mid, s))) }).map(|p| g.at(p)).collect();
+        let (lo, hi) = high.iter().fold((f64::MAX, f64::MIN), |e, v| (e.0.min(*v), e.1.max(*v)));
+        println!("{name}: the ground lies at {lo:.2} to {hi:.2} m");
+        if z.is_some_and(|z| lo < z - 0.03 || hi > z + 0.03) || hi > *under { fail.push(format!("{name}: the ground lies at {lo:.2} to {hi:.2} m")) }
+    }
     if off > 0.01 { fail.push(format!("a road is {off:.3} m off the ground somewhere")) }
     if (sum / all - 1.0).abs() > 1e-5 { fail.push(format!("the surface covers {:.4}% of the map", sum / all * 100.0)) }
     if (drawn / all - 1.0).abs() > 1e-4 { fail.push(format!("the drawn surface covers {:.4}% of the map", drawn / all * 100.0)) }
@@ -2403,7 +3159,7 @@ fn main() {
     });
     let first = (0..drive.len() - 40).find(|i| open(net.p[drive[*i]]) && open(net.p[drive[i + 1]])).expect("no free spot for the car");
     let drive = &drive[first..];
-    println!("{stops_made} of {} bus stops, {hedges} pieces of hedge around parks", m.bus_stops.len());
+    println!("{} shelters and {} signs alone at {} bus stops, {hedges} pieces of hedge around parks", stops_made[0], stops_made[1], m.bus_stops.len());
     println!("upper floors half hidden on the photo: {} windows and balconies more", own::GONE_ON.load(std::sync::atomic::Ordering::Relaxed));
     println!("ground floors no photo shows: {} windows, doors and shops put in", own::FURNISHED.load(std::sync::atomic::Ordering::Relaxed));
     println!("houses built from their own photos: {photographed}, {:.1} km of wall as photographed, {:.1} km in the same rhythm; {gone} houses are gone in the photos", by_photo / 1000.0, by_rhythm / 1000.0);
@@ -2416,12 +3172,35 @@ fn main() {
         let p = line(&x["outline"]);
         let before = pieces.len();
         // Bridges, tunnels and stairs stay: their solid boxes and holes are in the ground already.
-        pieces.retain(|k| ["Span", "Tube", "Side", "LifeSignArch", "LifeLaneArch"].iter().any(|n| k.part.starts_with(n)) || !osm::inside([k.at[0], k.at[1]], &p) || m.greens.iter().any(|q| osm::inside([k.at[0], k.at[1]], q)));
+        pieces.retain(|k| kit::built_in(k.part) || !osm::inside([k.at[0], k.at[1]], &p) || m.greens.iter().any(|q| osm::inside([k.at[0], k.at[1]], q)));
         println!("{}: {} street things taken away", x["name"].as_str().unwrap_or("a square"), before - pieces.len());
     }
     let in_wall = |p: P| courts.iter().any(|e| osm::inside(p, e)) || rampart.iter().any(|k| dist(p, [k.at[0], k.at[1]]) < 8.0 && osm::inside(p, &k.under));
-    pieces.retain(|k| !in_wall([k.at[0], k.at[1]]));
+    pieces.retain(|k| kit::built_in(k.part) || !in_wall([k.at[0], k.at[1]]));
+    let before = pieces.len();
+    pieces.retain(|k| kit::built_in(k.part) || !on_flat([k.at[0], k.at[1]], 0.3));
+    println!("{} things stood on ground that is to stay free for a station", before - pieces.len());
+    let in_house = |p: P| lanes.iter().any(|k| dist(p, [k.at[0], k.at[1]]) < 25.0 && !k.under.is_empty() && osm::inside(p, &k.under));
+    let mut lost: HashMap<&str, usize> = HashMap::new();
+    if !lanes.is_empty() { pieces.retain(|k| { let out = !k.part.starts_with("Under") && in_house([k.at[0], k.at[1]]); if out { *lost.entry(k.part).or_default() += 1 } !out }); println!("things inside the houses of the lanes: {lost:?}") }
+    pieces.extend(lanes.iter().map(|k| { let mut p = kit::Piece::new(k.part, k.at, k.turn); p.size = k.size; p.colour = k.tone; p }));
     for [x, y, z, size, turn, kind] in trees.iter().filter(|t| !in_wall([t[0], t[1]])) { let mut p = kit::Piece::new(tree::KINDS[*kind as usize].0, [*x, *y, *z], *turn); p.size = [*size; 3]; pieces.push(p) }
+    if let Some(art) = std::env::args().skip(5).find(|p| p.ends_with("art/spans")) {
+        let sizes = near::boxes(std::path::Path::new(&art).parent().expect("the folder art")).unwrap_or_else(|e| { println!("FAIL {e}"); std::process::exit(1) });
+        let all = clear::Lanes::new(&net, &wide, &|i| g.at(net.p[i]) + net.up[i]);
+        let [moved, gone] = clear::lanes(&mut pieces, &sizes, &all, &|p| clear_by(p, 0.3, 0.0), &|p| within(&skin.road, p) && !within(&skin.open, p));
+        println!("off the asphalt: {} things moved aside {moved:?}, {} left out {gone:?}", moved.values().sum::<usize>(), gone.values().sum::<usize>());
+    }
+    // A corner is wider now than the rail beside it knew.
+    let on: std::collections::HashSet<(&str, u64, u64)> = bigroads::on_lanes(&pieces, &g, &all_lanes, &|p| within(&skin.road, p)).iter().map(|x| (x.0, x.2[0].to_bits(), x.2[1].to_bits())).collect();
+    let before = pieces.len();
+    if on.len() < 200 { pieces.retain(|k| !on.contains(&(k.part, k.at[0].to_bits(), k.at[1].to_bits()))) }
+    println!("{} rails, posts and lamps go where a corner or a lane needs the room", before - pieces.len());
+    let stray = bigroads::on_lanes(&pieces, &g, &all_lanes, &|p| within(&skin.road, p));
+    if let Some((part, p, _)) = stray.first() { fail.push(format!("{} rails, walls and tall lamps stand on a lane, the first is {part} at {:.0} {:.0}", stray.len(), p[0], p[1])) }
+    quarters::measure(&known_houses, &m.buildings, &heights, &[("house", vec![&skin.house]), ("road", vec![&skin.road, &skin.open]), ("paved", vec![&skin.pave, &skin.corner, &skin.path]), ("grass", vec![&skin.grass]), ("beds", vec![&skin.bed]), ("water", vec![&skin.water])], &pieces, &fences, &|p| street_net.lane(p).map(|x| x.off));
+    // Only the numbers of the squares, with BAKU_TILES=0-0_0-0: a few minutes and no room on the disk.
+    if std::env::var("QUARTERS").is_ok() { return }
     // A cover in the street lies on it, also on a slope: flat it stuck out on one side and sank in on the other.
     for p in pieces.iter_mut().filter(|p| p.part == "ManholeLid") {
         let at = |x: f64, y: f64| g.at([p.at[0] + x, p.at[1] + y]);
@@ -2469,7 +3248,7 @@ fn main() {
     println!("{} streets on bridges and in tunnels, {flat} of them flat on the ground for the other cars", decks.len());
     if flat > 0 || decks.is_empty() { fail.push(format!("{flat} of {} bridges and tunnels are flat for the other cars", decks.len())) }
     plan::write(&out, &m, &net.roads.iter().map(|l| l.iter().map(|i| net.p[*i]).collect()).collect::<Vec<Vec<P>>>(), &g);
-    mesh::write_glb(&out.join("far.glb"), [0.0, 0.0], &[("far", [0.30, 0.27, 0.22], &ground::far(&f, &dem, &g))]).expect("write far land");
+    mesh::write_glb(&out.join("far.glb"), [0.0, 0.0], &[("far", [0.30, 0.27, 0.22], &ground::far(&f, &dem, &g))], |_| ()).expect("write far land");
     // Places to photograph, so every change to the city can be looked at from the same spots: name, eye, point looked at.
     let mut views = String::from("air 900 -2100 700 -250 100 0\nroofs -900 -1300 130 200 100 0\n");
     let mut sheets = String::new();
@@ -2517,6 +3296,9 @@ fn main() {
     std::fs::write(out.join("own.txt"), sheets).expect("write own.txt");
     println!("trees:{}", tree::KINDS.iter().enumerate().map(|(k, x)| format!(" {} {}", x.0, trees.iter().filter(|t| t[5] as usize == k).count())).collect::<String>());
     std::fs::write(out.join("city.json"), serde_json::to_vec(&info).unwrap()).expect("write city.json");
+    // For the road check: which streets went off their line on the map.
+    let off: Vec<serde_json::Value> = went.iter().map(|x| json!({ "street": x.road, "x": x.at[0], "y": x.at[1], "z": g.at(x.at), "by": x.by, "long": x.long })).collect();
+    std::fs::write(out.join("aside.json"), serde_json::to_vec(&off).unwrap()).expect("write aside.json");
     // The streets, for the tool that lays photos on them.
     let lines: Vec<serde_json::Value> = m.roads.iter().enumerate().map(|(k, r)| json!({"id": r.id, "name": r.name, "kind": r.kind, "width": r.width, "lanes": r.lanes, "level": r.level,
         "line": photo.line(k).iter().map(|p| p.map(|v| (v * 100.0).round() / 100.0)).collect::<Vec<_>>()})).collect();
@@ -2529,4 +3311,99 @@ fn main() {
     let flat: Vec<u8> = [g.x0 as f32, g.y0 as f32, 5.0, n[0] as f32].into_iter().chain(heights).flat_map(f32::to_le_bytes).collect();
     std::fs::write(out.join("ground.bin"), flat).expect("write ground.bin");
     if fail.is_empty() { println!("CITY OK") } else { for x in &fail { println!("FAIL {x}") } std::process::exit(1) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// The ring at -3923 -1361: its halves lie 21 m apart and 9 m above each other, and the last smoothing brought the bank between them into the lanes, they leaned by 23 %.
+    #[test]
+    fn a_building_with_the_wrong_sign_of_its_turn_is_found() {
+        // A house 100 m long and 20 m wide, its front looks to the bearing of 160 degrees.
+        let (t, body) = (160f64.to_radians(), [-50.0, 50.0, -10.0, 10.0, 0.0]);
+        let (out, right) = ([t.sin(), t.cos()], [-t.cos(), t.sin()]);
+        let spots: Vec<P> = (0..50).flat_map(|i| (0..10).map(move |j| { let (x, y) = (-49.0 + 2.0 * i as f64, -9.0 + 2.0 * j as f64); [7.0 + right[0] * x + out[0] * y, 5.0 + right[1] * x + out[1] * y] })).collect();
+        let [now, mirrored] = turned_right([7.0, 5.0], out, body, &spots);
+        assert!(now > 0.99 && mirrored < 0.6, "{now} {mirrored}");
+        let [now, mirrored] = turned_right([7.0, 5.0], [-out[0], out[1]], body, &spots);
+        assert!(now < 0.6 && mirrored > 0.99, "{now} {mirrored}");
+    }
+    #[test]
+    fn a_fast_road_is_level_beside_its_other_half_at_any_height_they_may_have() {
+        let lean = |gap: f64, high: f64, last: bool| {
+            let mut worst = 0f64;
+            for turn in [0.0f64, 0.2, 0.45, 0.785, 1.1] { for shift in [0.0, 1.3, 2.6] {
+                let mut g = Ground::slope(90, 0.0);
+                let at = |s: f64, off: f64| [170.0 + shift + turn.cos() * s - turn.sin() * off, 170.0 + turn.sin() * s + turn.cos() * off];
+                let far = 10.8 + gap;
+                let both = [(0.0, 0.0), (far, high)].map(|(off, z)| (-20..=20).map(|i| (at(i as f64 * 5.0, off), z, 5.4)).collect::<Vec<_>>());
+                let near: Vec<(P, f64)> = both.iter().flatten().map(|q| (q.0, q.2)).collect();
+                for _ in 0..2 { g.level(&both); g.polish(&near, 5) }
+                if last {
+                    let l: Vec<Vec<usize>> = vec![(0..41).collect(), (41..82).collect()];
+                    let net = Net { p: near.iter().map(|q| q.0).collect(), up: vec![0.0; 82], z: vec![0.0; 82], roads: l };
+                    let road = || osm::Road { kind: "motorway".into(), width: 10.8, ..Default::default() };
+                    fit::fit(&mut g, &tracks(&Map { roads: vec![road(), road()], ..Default::default() }, &net, &[vec![5.4; 41], vec![5.4; 41]], &(0..82).map(|i| if i < 41 { 0.0 } else { high }).collect::<Vec<_>>(), false), &[]);
+                }
+                for i in -60..60 { for lane in [-3.6, 0.0, 3.6, far - 3.6, far, far + 3.6] { let s = i as f64 * 0.5; worst = worst.max((g.at(at(s, lane + 0.8)) - g.at(at(s, lane - 0.8))).abs() / 1.6) } }
+            } }
+            worst
+        };
+        assert!(lean(10.2, 9.0, false) > 0.07 && lean(10.2, 9.0, true) < 0.05, "{} {}", lean(10.2, 9.0, false), lean(10.2, 9.0, true));
+        for gap in [0.5, 1.5, 2.5, 3.2, 4.0, 4.5, 5.0, 5.5, 6.0, 7.0, 8.0, 9.0] { assert!(lean(gap, abreast(gap), true) < 0.06, "{gap} m apart, {:.2} m higher: leans {:.3}", abreast(gap), lean(gap, abreast(gap), true)) }
+    }
+    /// Lermontov Street at (-1125, -865): the pavement went 8 m out, over a bank, and lay on it in folds.
+    #[test]
+    fn a_pavement_ends_at_the_foot_of_a_bank() {
+        let ground = |bank: f64| move |p: P| 0.06 * p[0] + if p[0] > 40.0 && p[0] < 80.0 { (p[1] - 6.0 - 3.0).max(0.0) * bank } else { 0.0 };
+        let room = |bank: f64| room_beside(25, &|i, d| [i as f64 * 5.0, 6.0 + d], &|_| 5.0, 8.0, &ground(bank));
+        for bank in [0.5, -0.5] {
+            let w = room(bank);
+            assert!(w[10..=14].iter().all(|x| (2.5..=4.0).contains(x)), "{w:?}");
+            assert!(w[0] == 8.0 && w[24] == 8.0 && w.windows(2).all(|s| (s[1] - s[0]).abs() <= 1.2501), "{w:?}");
+        }
+        assert!(room(0.04).iter().all(|x| *x == 8.0), "a slope is no bank");
+        // Where it begins at the asphalt there is no pavement.
+        let w = room_beside(25, &|i, d| [i as f64 * 5.0, 6.0 + d], &|_| 5.0, 8.0, &|p| (p[1] - 6.0).max(0.0) * 0.4);
+        assert!(w.iter().all(|x| *x == 0.0), "{w:?}");
+    }
+    #[test]
+    fn a_fast_road_over_a_crest_bends_softly_and_goes_on_through_the_next_way() {
+        let road = |kind: &str| osm::Road { kind: kind.into(), width: 7.0, ..Default::default() };
+        let m = Map { roads: vec![road("trunk"), road("trunk")], ..Default::default() };
+        let p: Vec<P> = (0..81).map(|i| [i as f64 * 5.0, 0.0]).collect();
+        // Up with 6 % and down again, the top is where the first way ends.
+        let mut z: Vec<f64> = (0..81).map(|i| 12.0 - (i as f64 - 40.0).abs() * 0.3).collect();
+        let r = rows(&m, &p, &[(0..=40).collect(), (40..=80).collect()]);
+        assert_eq!(r.len(), 79);
+        for _ in 0..4000 { for t in &r { unbend(&mut z, *t); } }
+        for k in 1..80 { let bend = ((z[k + 1] - z[k]) - (z[k] - z[k - 1])) / 5.0; assert!(bend.abs() < BEND * 5.0 * 1.1, "{bend} at {k}") }
+        assert!(rows(&Map { roads: vec![road("residential"), road("service")], ..Default::default() }, &p, &[(0..=40).collect(), (40..=80).collect()]).is_empty());
+    }
+    /// The corner house at Sahil: the model takes the 47 m at the avenue, the low houses behind it stay, with their yard and their number.
+    #[test]
+    fn a_model_can_take_a_part_of_a_house_and_the_rest_stays() {
+        let b = osm::Building { id: 7, outer: vec![[0.0, 0.0], [40.0, 0.0], [40.0, 140.0], [0.0, 140.0]], holes: vec![vec![[10.0, 110.0], [20.0, 110.0], [20.0, 120.0], [10.0, 120.0]]], height: Some(30.0), sat: None, flats: false };
+        // Drawn wider than the house: no thin strip of it may stay beside the model.
+        let [part, rest] = share(&b, &[[-3.0, -3.0], [43.0, -3.0], [43.0, 47.4], [-3.0, 47.4]]);
+        assert_eq!((part.len(), part[0].id, floor(&part[0]).round()), (1, 7 + PART, 1896.0));
+        assert_eq!((rest.len(), rest[0].id, rest[0].holes.len(), floor(&rest[0]).round()), (1, 7, 1, 3604.0));
+        // One that lies wholly under the model leaves nothing.
+        assert!(share(&b, &[[-3.0, -3.0], [43.0, -3.0], [43.0, 143.0], [-3.0, 143.0]])[1].is_empty());
+        assert_eq!(replaced(&json!({"replaces": [7], "takes": [[0, 0]]})), [7 + PART]);
+        assert_eq!(replaced(&json!({"replaces": [7, 8]})), [7, 8]);
+    }
+    /// The bypass at -4793 2161: its two halves lie 5.2 m apart. One was 4 m higher, and the slope between them reached 30 % across the lanes.
+    #[test]
+    fn two_halves_of_a_motorway_leave_room_for_the_slope_between_them() {
+        let most = |gap: f64| super::beside(10.8 + gap, 10.8, [[0.0, 1.0], [0.0, -1.0]], [10.8 + gap, 0.0]);
+        assert!(most(0.0) < 0.4 && most(5.2) < 2.0 && most(APART) > 4.0, "{} {} {}", most(0.0), most(5.2), most(APART));
+        // The ground drawn in squares of 4 m is level across both of them then, wherever the squares lie.
+        for shift in [0.0, 1.0, 2.0, 3.0] {
+            let mut g = Ground::slope(76, 0.0);
+            let line = |x: f64, z: f64| (0..60).map(|k| ([x + shift, k as f64 * 5.0], z, 5.4)).collect::<Vec<_>>();
+            g.level(&[line(142.0, 10.0 + most(5.2) / 2.0), line(158.0, 10.0 - most(5.2) / 2.0)]);
+            for x in [142.0, 158.0] { let lean = (g.at([x + shift - 3.6, 150.0]) - g.at([x + shift + 3.6, 150.0])).abs() / 7.2; assert!(lean < 0.08, "leans {lean:.3} at {x}, squares moved {shift}") }
+        }
+    }
 }

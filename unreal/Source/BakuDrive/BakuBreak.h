@@ -60,7 +60,7 @@ private:
 	struct FPiece
 	{
 		FTransform From; FVector Mid, At, Moves = FVector::ZeroVector, Axis = FVector::UpVector, Reach; FQuat Turned = FQuat::Identity;
-		float Spin = 0.0f, Age = 0.0f, Look = 0.0f, Soft = 1.0f; double Floor = -1e9; bool bRests = false, bStays = false, bFloor = false;
+		float Spin = 0.0f, Age = 0.0f, Look = 0.0f, Soft = 1.0f, Shut = 0.0f; double Floor = -1e9; bool bRests = false, bStays = false, bFloor = false;
 	};
 
 	void Break(const FThing& Thing, const FVector& Moves);

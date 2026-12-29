@@ -107,7 +107,10 @@ int32 BakuEpicDrive::For(const FString& Kind)
 		{ TEXT("SovietSaloon"), 2 }, { TEXT("SovietSaloonOld"), 2 }, { TEXT("SovietEstate"), 2 }, { TEXT("SmallSaloon"), 2 }, { TEXT("BudgetSaloon"), 2 }, { TEXT("WhiteTaxi"), 2 },
 		{ TEXT("CityHatch"), 2 }, { TEXT("Hatchback"), 7 }, { TEXT("LondonTaxi"), 7 }, { TEXT("SmallCrossover"), 7 }, { TEXT("ModernSaloon"), 7 }, { TEXT("BigSaloon"), 3 }, { TEXT("ExecutiveSaloon"), 3 },
 		{ TEXT("PoliceSaloon"), 3 }, { TEXT("Crossover"), 5 }, { TEXT("PoliceCrossover"), 5 }, { TEXT("SovietOffroader"), 5 }, { TEXT("Offroader"), 5 }, { TEXT("BigOffroader"), 5 }, { TEXT("Pickup"), 5 },
-		{ TEXT("FamilyVan"), 1 }, { TEXT("Van"), 1 } };
+		{ TEXT("FamilyVan"), 1 }, { TEXT("Van"), 1 },
+		{ TEXT("FirstSaloon"), 2 }, { TEXT("NarrowSaloon"), 2 }, { TEXT("BroadSaloon"), 2 }, { TEXT("CrownSaloon"), 2 }, { TEXT("RearMini"), 2 }, { TEXT("CanvasFour"), 5 }, { TEXT("ForwardVan"), 1 },
+		{ TEXT("MidWedge"), Sports }, { TEXT("RearCoupe"), Sports }, { TEXT("GrandTourer"), Sports }, { TEXT("WingHyper"), Sports },
+		{ TEXT("Roadster"), 3 }, { TEXT("SportSaloon"), 3 }, { TEXT("HotHatch"), 7 }, { TEXT("SportUtility"), 5 } };
 	const int32* Found = Like.Find(Kind);
 	// `-BakuEpic=3` and the like: another one for the own car, for the robots.
 	static const int32 Own = [] { int32 Which = Sports; FParse::Value(FCommandLine::Get(), TEXT("BakuEpic="), Which); return Which; }();

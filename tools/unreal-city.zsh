@@ -13,8 +13,13 @@ answer=$root/target/unreal-city.txt; rm -f $answer
 # All tiles are 13 GB on the disk, and most lie in the game as they are: those are not written again. Not after a stopped load, in a trial or a clean start: there the files are needed whole.
 known=$root/target/known.json; rm -f $known
 [[ -n ${1:-}${BAKU_CLEAN:-} || -e $root/target/workshop || -e $root/target/city-half || ! -f $root/unreal/Content/City/loaded.json ]] || BAKU_ROOT=$root BAKU_PROJECT=$root/unreal python3 $root/tools/unreal_known.py list $known
-BAKU_KNOWN=$known zsh -f $root/tools/citygen/check.zsh > $root/target/citygen.log || { cat $root/target/citygen.log; exit 1 }
+# BAKU_MAP=keep: the map of the last run was good and lies there whole (a load that fell in Unreal), so it is not made again.
+tiles=($root/target/city/tile_*.glb(N))
+if [[ ${BAKU_MAP:-} == keep && -e $root/target/workshop ]] && (( $#tiles > 500 )) && grep -q '^ROADS OK' $root/target/citygen.log; then print "the map of the last run is kept"
+else BAKU_KNOWN=$known zsh -f $root/tools/citygen/check.zsh > $root/target/citygen.log || { cat $root/target/citygen.log; exit 1 }; fi
 # The lanes for the moving cars, from the same city.
+# His father's ways on the new streets. A way that no longer goes through is told here, not after an hour of loading.
+python3 $root/tools/runs.py $root/target/city/city.json $root/target/city/runs.json > $root/target/runs-made.txt 2>&1 || { tail -1 $root/target/runs-made.txt; exit 1 }
 cargo build --release --quiet --manifest-path $root/tools/traffic/Cargo.toml
 (cd $root && tools/traffic/target/release/traffic $root/target/city) || exit 1
 # The loader uses a few helpers from the game's own code.
@@ -25,6 +30,9 @@ shop=$root/target/workshop; half=$root/target/city-half
 # A load that was stopped half way goes on from there: what it brought in is kept, unless a newer city went in since.
 now=$root/unreal/Content/City
 if [[ -f $shop/Content/City/loaded.json && ( ! -f $now/loaded.json || $shop/Content/City/loaded.json -nt $now/loaded.json ) ]]; then rm -rf $half; mv $shop/Content/City $half; print "going on with the load that was stopped"; fi
+# A clean start brings every tile in anew, 12 GB beside the old ones. Without room for both the old ones go here, where the new map has passed its check. The game in target/app stays, one can play it meanwhile.
+free=$(df -g $root | awk 'NR == 2 { print $4 }')
+if [[ -n ${BAKU_CLEAN:-} && -z ${1:-} && -d $now ]] && (( free < 30 )) && ! pgrep -f "$root/unreal/BakuDrive.uproject" > /dev/null; then print "only $free GB free: the city before goes first"; rm -rf $now; fi
 rm -rf $shop; cp -cR $root/unreal $shop
 [[ -d $half ]] && { rm -rf $shop/Content/City; mv $half $shop/Content/City }
 [[ -n ${BAKU_CLEAN:-} ]] && rm -rf $shop/Content/City

@@ -10,6 +10,8 @@ The name of the file tells `build.py`, `check.py` which one is meant:
     nice blender -b -t 5 --factory-startup --python-exit-code 1 -P build.py -- out=<folder>/DernegulMetro1.glb
     nice blender -b --factory-startup --python-exit-code 1 -P check.py -- <folder>/DernegulMetro1.glb hit=<folder>/DernegulMetro1Hit.glb
 
+One walks into the three glass halls: their floor is open where the stairs to the passages go down. Those stairs and their walls belong to `underpass/`; `WELLS` in `hall.py` holds the four corners of each opening, from `underpass/places.json`. Laid anew there, they have to be read anew here. Nothing reaches deeper than 1.1 m, for the passages run below. Entrance 2 is shut: its passage finds no room.
+
 `hall.py` holds the glass halls, `house.py` the stone house, `textures.py` draws the glass and the paving, `view.py` makes the pictures from the photographers' places.
 
 ## The right buildings?

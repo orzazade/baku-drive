@@ -1,4 +1,4 @@
-"""Pictures for the project's page on GitHub: python3 tools/film/page.py [map] [photos] [loops] [top]. Needs the takes in target/film/mid (the film) or target/film/stills, and a city in target/city*/map.png.
+"""Pictures for the project's page on GitHub: python3 tools/film/page.py [map] [photos] [loops] [rides] [top]. Needs the takes in target/film/mid (the film) or target/film/stills, and a city in target/city*/map.png.
    Everything goes to share/pictures. The page itself is share/README.md."""
 import json, os, re, subprocess, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -55,6 +55,10 @@ def loops():
     # As wide as the film: the takes have nothing above and below.
     for out, name, at, long in (('night', 'b4_behind', 0, 2.1), ('crash', 'f11_fly', .9, 2.6), ('hill', 'f16_hill', 0, 2.6), ('walk', 'm1_walk', .2, 2.6)):
         moving('%s/%s.webp' % (OUT, out), frames(name, 640, 268, at, long, 15), 15, 62)
+def rides():
+    # The motorcycle, the metro, the old Lada and the bus, from the film "Seven" (small takes, 960 wide).
+    for out, name, at, long in (('bike', 's3_murad', .2, 2.6), ('metro', 's3_late', .2, 2.6), ('lada', 's5_leyla', 0, 2.6), ('bus', 's5_aysel', .3, 2.6)):
+        moving('%s/%s.webp' % (OUT, out), frames(name, 640, 268, at, long, 15), 15, 62)
 def top():
     """The moving picture at the head of the page: the best second or two of each shot, the name over it, and that it leads to the film."""
     W, H, RATE = 1200, 506, 15; all = []
@@ -74,5 +78,5 @@ def photos():
 PHOTOS = [('funicular', 'g_funicular', 0, ''), ('heydar-aliyev-center', 'a3_center', .3, GOLD['fix']), ('crescent', 'a2_crescent', 2.0, ''), ('old-city', 'g_oldcity', 0, ''), ('government-house', 'g_government', 0, ''),
           ('deniz-mall', 'g_deniz', 0, ''), ('heydar-mosque', 'b2_mosque', .9, ''), ('maiden-tower', 'b3_maiden', .5, '')]
 if __name__ == '__main__':
-    what = sys.argv[1:] or ['map', 'photos', 'loops', 'top']; os.makedirs(OUT, exist_ok=True)
-    for one in what: dict(map=the_map, photos=photos, loops=loops, top=top)[one]()
+    what = sys.argv[1:] or ['map', 'photos', 'loops', 'rides', 'top']; os.makedirs(OUT, exist_ok=True)
+    for one in what: dict(map=the_map, photos=photos, loops=loops, rides=rides, top=top)[one]()

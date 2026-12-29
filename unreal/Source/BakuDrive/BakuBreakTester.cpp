@@ -51,7 +51,7 @@ bool UBakuBreakTester::Place(const FString& Name)
 		// Some things only stand where there is little room: then a shorter run has to do.
 		const double Room = i < Each ? 1.0 : i < Each * 2 ? 0.7 : i < Each * 3 ? 0.5 : 0.3;
 		// It brakes 12 m past the thing: a slow one still rolls 2 m and is half a car long, so 600 let a wall stand right there.
-		const double Before = Run * Room, After = (1000.0 + 30.0 * Tries[Part].Speed) * Room;
+		const double Before = Run * Room, After = (1000.0 + 30.0 * Tries[Part].Speed) * Room + 250.0;	// the car stops with its nose, not with its middle
 		const FTransform& One = Feet[Dice.RandRange(0, Feet.Num() - 1)];
 		Foot = Stood = One.GetLocation();
 		// Of the poles only one with wires is worth a try: they must go with it.
@@ -97,6 +97,20 @@ bool UBakuBreakTester::Place(const FString& Name)
 				const ABakuCrowd* Crowd = Cast<ABakuCrowd>(Other.GetActor());
 				if (Crowd && !Crowd->Copies->GetStaticMesh()) { continue; }	// a box near the car: asked for further down
 				bFree &= FMath::Abs(d) < 150.0 && Crowd && Crowd->Copies->GetStaticMesh()->GetName().StartsWith(Name);
+			}
+		}
+		// A low wall behind it, 30 cm are enough: under the boxes above and over a kerb. From spot to spot, for the ground may climb.
+		Nth = 0;
+		for (double d = -Before; d + 200.0 <= After && bFree; d += 200.0, Nth++)
+		{
+			if (d < 200.0) { continue; }
+			// The ground is measured from above: on a low wall that is its top.
+			bFree = FMath::Abs(Ground[Nth + 1] - Ground[Nth]) < 20.0;
+			for (const double To : { -105.0, -50.0, 0.0, 50.0, 105.0 })
+			{
+				const FVector Over = Foot + Way * d + FVector(-Way.Y, Way.X, 0.0) * To;
+				FHitResult Wall;
+				bFree = bFree && !(GetWorld()->LineTraceSingleByChannel(Wall, FVector(Over.X, Over.Y, Ground[Nth] + 22.0), FVector(Over.X + Way.X * 200.0, Over.Y + Way.Y * 200.0, FMath::Max(Ground[Nth], Ground[Nth + 1]) + 22.0), ECC_Vehicle, Rule) && FMath::Abs(Wall.ImpactNormal.Z) < 0.5);
 			}
 		}
 		if (!bFree) { Taken++; continue; }
@@ -170,15 +184,16 @@ void UBakuBreakTester::TickComponent(float Delta, ELevelTick TickType, FActorCom
 		Shot++;
 	}
 	if (int32(Clock * 2.0f) != int32((Clock - Delta) * 2.0f)) { Trail += FString::Printf(TEXT(" %.0f m %.0f km/h;"), Past, Now * 3.6f); }
-	if (Past < 12.0 && Clock < 9.0f) { return; }
+	// In a tight place the free way behind the thing ends after some 8 m: what comes there is not what is asked.
+	if (Past < (bTight ? 6.2 : 12.0) && Clock < 9.0f) { return; }
 	// A moment for the pieces to come down.
-	if (!bWaits) { bWaits = true; Waited = 0.0f; }
+	if (!bWaits) { bWaits = true; Waited = 0.0f; CrashesCame = Car->GetCrash()->Count; }
 	Waited += Delta;
 	Car->DoThrottle(0.0f);
 	// The brake becomes the way back once the car stands.
 	if (Waited < 2.5f) { if (Now > 1.5f) { Car->DoBrake(1.0f); } else { Car->DoBrakeStop(); } return; }
 	bWaits = false;
-	const int32 Crashes = Car->GetCrash()->Count - CrashesThen, Broken = Car->GetBreaks()->Count - BrokenThen;
+	const int32 Crashes = CrashesCame - CrashesThen, Broken = Car->GetBreaks()->Count - BrokenThen;
 	// The very thing it aimed at is gone, drawn and solid, and one heard it.
 	const bool bGone = !Car->GetBreaks()->Stands(Try.Name, Stood) && Car->GetBreaks()->Tied(Stood) == 0, bHeard = BakuSounds::Played > SoundsThen;
 	const bool bGood = Broken >= 1 && bGone && bHeard && Crashes == 0 && Past >= (bTight ? 6.0 : 11.0) && Slowest > Top * Try.Keeps * 0.93f && Slowest < Top * 1.01f;

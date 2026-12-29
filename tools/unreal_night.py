@@ -169,7 +169,7 @@ HALL = NIGHT + """float pane = smoothstep(.40, .26, R) * step(abs(G.z), .93); if
 float storey = frac(W.z / 520), wide = .82 + .18 * sin(dot(W.xy, float2(.0021, .0017))) * sin(dot(W.xy, float2(-.0009, .0013)));
 float3 own = C / max(max(C.r, max(C.g, C.b)), .06);
 return OLD + lerp(float3(1, .70, .40), float3(1, .82, .60), storey) * lerp(1, own, .15) * (pane * night * wide * lerp(.20, .52, smoothstep(.0, .95, storey)));"""
-HALLS = "DenizMall|GanjlikMall|PortBakuMall|CrescentMall|MallTwentyEight|ConventionCentre|StationHall|RailwayStation|SeaPort|AquaticsCentre|GymnasticsArena|HeydarCenter|HeydarPalace|MirvariCafe|GreenTheatre|CarpetMuseum|MughamCentre|HarbourHall\\w+|AirportTerminal|DernegulMetro\\w*|KorogluMetro|OlympicStadium|BahramovStadium|BakuCircus|StoneMuseum|HeydarSportsComplex|MuseumCentre|DramaTheatre|OperaTheatre|KhataiMall|GreenBazaar|FanHall|WeddingPalace|FillingStation\\d+"
+HALLS = "MayMetro|XetaiMetro|NizamiMetro|DenizMall|GanjlikMall|PortBakuMall|CrescentMall|MallTwentyEight|ConventionCentre|StationHall|RailwayStation|SeaPort|AquaticsCentre|GymnasticsArena|HeydarCenter|HeydarPalace|MirvariCafe|GreenTheatre|CarpetMuseum|MughamCentre|HarbourHall\\w+|AirportTerminal|DernegulMetro\\w*|KorogluMetro|OlympicStadium|BahramovStadium|BakuCircus|StoneMuseum|HeydarSportsComplex|MuseumCentre|DramaTheatre|OperaTheatre|KhataiMall|GreenBazaar|FanHall|WeddingPalace|FillingStation\\d+"
 ALONG = "float2(abs(G.x) > abs(G.y) ? W.y : W.x, W.z)"
 WHERE = {
     # A copy is one bay of one floor: its whole window is one room.
@@ -310,7 +310,7 @@ def painted():
 def evening():
     done, left = {}, set()
     with open(os.path.join(ue.Paths.convert_relative_path_to_full(ue.Paths.project_content_dir()), "City/loaded.json")) as f:
-        famous = {os.path.splitext(os.path.basename(k))[0] for k in json.load(f) if re.match(r"art/(heroes|southsea)/", k) and not k.endswith("Hit.glb")}
+        famous = {os.path.splitext(os.path.basename(k))[0] for k in json.load(f) if re.match(r"art/(heroes|southsea)/", k) and not k.endswith("Hit.glb")} - {"LaneKit"}   # the houses of the lanes are homes, no lamp in the ground lights their walls
     for name, path in painted():
         for k, (words, code) in enumerate(RULES):
             if re.search(words, name if "/" in words else name.split("/")[-1]):

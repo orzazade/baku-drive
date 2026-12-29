@@ -20,7 +20,8 @@ def front():
             if any(q[0] - .6 < v < q[1] + .6 and q[2] - .3 < h < q[3] + .3 for q in shops + windows for v in (u, u + 1.7) for h in (z, z + 1., z + 2.05)): continue
             P.append((u, z))
     low = [p for p in P if p[1] < 9.5]; high = [p for p in P if p[1] > 9.5]; m = X(S.STONE_M)
-    stone(f, LOW, S.TERRACE, low, shops + windows, side=1); g = Face((S.STONE_L, S.FRONT), (S.STONE_M, S.FRONT)); stone(g, S.TERRACE, S.BLOCK_TOP, high, side=1)
+    way = [(*sorted((X(-2.), X(26.))), LOW - .1, -1.1)]          # the passage of the metro runs through here below the ground
+    stone(f, LOW, S.TERRACE, low, shops + windows + way, side=1); g = Face((S.STONE_L, S.FRONT), (S.STONE_M, S.FRONT)); stone(g, S.TERRACE, S.BLOCK_TOP, high, side=1)
     for a, b, c, d in shops:
         glass(f, marks(a, b, 1.7), [c, 1.4, 3.4], lambda i, j: int(dice.integers(8, 16)), -.52); glass(f, marks(a, b, 2.4), [3.6, 6.6, d], lambda i, j: int(dice.integers(28, 32)), -.30); run(f, a, b, 3.5, .5, -.6, -.1, BAR*1.6)
     for a, b, c, d in windows: glass(f, marks(a, b, 1.9), [c, 2.6, d], lambda i, j: int(dice.integers(8, 16)) if (a > 30 and a < 90) else int(dice.integers(28, 32)), -.40)

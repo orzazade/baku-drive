@@ -148,7 +148,7 @@ impl Ground {
     /// On the map, and at least `gap` from its edge.
     pub fn holds(&self, p: P, gap: f64) -> bool { self.region.holds(p, gap) }
     /// Whole tiles, with at least 60 m of ground past the last road. They lie on the net of the first map, whose corner was at -2000, -1750.
-    pub fn tiles(f: &Frame, more: &[(usize, usize, usize)]) -> Region {
+    pub fn tiles(f: &Frame, more: &[(usize, i64, i64)]) -> Region {
         let first = |v: f64, corner: f64| ((v - 60.0 - corner) / crate::TILE).floor() * crate::TILE + corner;
         let (x0, y0) = (first(f.lo[0], -2000.0), first(f.lo[1], -1750.0));
         let tiles = |from: f64, to: f64| ((to + 60.0 - from) / crate::TILE).ceil() as usize;
@@ -157,7 +157,7 @@ impl Ground {
     /// The first box is made alone, as if there were nothing else: so a strip that is added to the map changes nothing in it.
     pub fn build(f: &Frame, dem: &Dem, region: &Region, coast: &[Vec<P>], sea_seed: P, wide: &[(i64, &[P])], fields: &[Vec<P>]) -> Self {
         let (cols, rows) = region.first();
-        let mut g = Ground::land_of(f, dem, Region::new(region.west, region.south, cols, rows, &[]), wide);
+        let mut g = Ground::land_of(f, dem, Region::new(region.first_west(), region.south, cols, rows, &[]), wide);
         g.fill_sea(coast, sea_seed);
         let mut deep: Vec<f32> = (0..g.z.len()).filter(|i| g.sea[*i]).map(|i| g.z[i]).collect();
         deep.sort_by(f32::total_cmp);
@@ -188,21 +188,23 @@ impl Ground {
     fn widen(self, f: &Frame, dem: &Dem, region: &Region, wide: &[(i64, &[P])], fields: &[Vec<P>]) -> Self {
         const OVER: f64 = 300.0;
         let end = self.end();
-        let beyond: Vec<(i64, &[P])> = wide.iter().filter(|(_, r)| r.iter().any(|p| p[0] > end[0] || p[1] > end[1])).copied().collect();
+        let beyond: Vec<(i64, &[P])> = wide.iter().filter(|(_, r)| r.iter().any(|p| p[0] < self.x0 || p[0] > end[0] || p[1] > end[1])).copied().collect();
         let mut g = Ground::land_of(f, dem, region.clone(), &beyond);
         g.sea_level = self.sea_level;
         blur(&mut g.z, g.nx, g.ny, 7);
         g.calm(fields);
         for v in &mut g.z { *v = v.max(g.sea_level as f32 + 1.5) }
         let raw = g.z.clone();
+        let left = ((self.x0 - g.x0) / CELL).round() as usize;
         for j in 0..g.ny { for i in 0..g.nx {
-            let (a, b) = (i.min(self.nx - 1), j.min(self.ny - 1));
-            let old = self.z[b * self.nx + a];
+            // The nearest point of the old box, counted from its own corner and from that of the whole map.
+            let (a, b) = (i.saturating_sub(left).min(self.nx - 1), j.min(self.ny - 1));
+            let (old, near) = (self.z[b * self.nx + a], a + left);
             let k = j * g.nx + i;
-            if (a, b) == (i, j) { g.z[k] = old; g.sea[k] = self.sea[b * self.nx + a]; continue }
-            let t = (1.0 - ((i - a) as f64).hypot((j - b) as f64) * CELL / OVER).max(0.0);
+            if (near, b) == (i, j) { g.z[k] = old; g.sea[k] = self.sea[b * self.nx + a]; continue }
+            let t = (1.0 - (i as f64 - near as f64).hypot((j - b) as f64) * CELL / OVER).max(0.0);
             // Beside the sea of the old box the new ground does not go down with it.
-            if !self.sea[b * self.nx + a] { g.z[k] += ((old - raw[b * g.nx + a]) as f64 * t * t * (3.0 - 2.0 * t)) as f32 }
+            if !self.sea[b * self.nx + a] { g.z[k] += ((old - raw[b * g.nx + near]) as f64 * t * t * (3.0 - 2.0 * t)) as f32 }
         } }
         g
     }
@@ -351,6 +353,22 @@ impl Ground {
         }
         (near.iter().sum::<f64>() / near.len().max(1) as f64, most)
     }
+    /// Lays the ground level at `z` inside the outlines and one square around them, and lets it run evenly from there into the land `around` metres off. The streets, their points
+    /// with half the width, keep their ground. Gives the most it moved.
+    pub fn flatten(&mut self, shapes: &[&Vec<P>], z: f64, around: f64, streets: &[Vec<(P, f64)>]) -> f64 {
+        let (lo, hi) = shapes.iter().map(|r| crate::osm::ends(r)).reduce(|a, b| ([a.0[0].min(b.0[0]), a.0[1].min(b.0[1])], [a.1[0].max(b.1[0]), a.1[1].max(b.1[1])])).expect("a shape");
+        let (lo, hi) = ([lo[0] - around, lo[1] - around], [hi[0] + around, hi[1] + around]);
+        let near: Vec<(P, P, f64)> = streets.iter().flat_map(|l| l.windows(2)).map(|w| (w[0].0, w[1].0, w[0].1.max(w[1].1))).filter(|s| { let r = s.2 + 8.0; s.0[0].max(s.1[0]) > lo[0] - r && s.0[0].min(s.1[0]) < hi[0] + r && s.0[1].max(s.1[1]) > lo[1] - r && s.0[1].min(s.1[1]) < hi[1] + r }).collect();
+        let far = |p: P| shapes.iter().map(|r| if crate::osm::inside(p, r) { 0.0 } else { (0..r.len()).map(|i| crate::to_wall(p, r[i], r[(i + 1) % r.len()])).fold(f64::MAX, f64::min) }).fold(f64::MAX, f64::min);
+        let (before, mut loose) = (self.z.clone(), vec![]);
+        for j in ((lo[1] - self.y0) / CELL).max(1.0) as usize..=(((hi[1] - self.y0) / CELL).max(1.0) as usize).min(self.ny - 2) { for i in ((lo[0] - self.x0) / CELL).max(1.0) as usize..=(((hi[0] - self.x0) / CELL).max(1.0) as usize).min(self.nx - 2) {
+            let (k, p) = (j * self.nx + i, [self.x0 + i as f64 * CELL, self.y0 + j as f64 * CELL]);
+            let d = far(p);
+            if d < CELL * 1.42 { self.z[k] = z as f32 } else if d < around && !near.iter().any(|s| crate::to_wall(p, s.0, s.1) < s.2 + CELL * 1.42) { loose.push(k) }
+        } }
+        self.stretch(&loose);
+        before.iter().zip(&self.z).fold(0.0, |m, (a, b)| m.max((a - b).abs() as f64))
+    }
     /// Gives the streets their even ground back after floors were laid beside and across them. `calm`: the ground when it still followed the streets. `roads`:
     /// numbers of their `points`, and half their width. A street that a floor moved as a whole, because it runs over it, stays moved; one that a floor only
     /// caught at the edge goes back to where it was. `fixed`: points whose street has to come to a height, the one of the floor beside them (the height file takes
@@ -360,6 +378,8 @@ impl Ground {
         const FULL: f64 = 3.0;
         const FADE: f64 = 6.0;
         const WIDE: f64 = 45.0;
+        /// Metres between the edges of two streets from which on each may go up or down alone.
+        const BESIDE: f64 = 7.0;
         let after = std::mem::take(&mut self.z);
         self.z = after.iter().zip(&calm).map(|(a, c)| a - c).collect();
         let mut diff = calm.clone();
@@ -381,11 +401,29 @@ impl Ground {
         // `diff` holds the old ground for a moment: how far each fixed point has to go from there.
         let fixed: HashMap<usize, f64> = fixed.iter().map(|(i, z)| (*i, if z.is_nan() { 0.0 } else { z - self.at(points[*i]) })).collect();
         for (i, by) in &fixed { moved[*i] = *by }
+        // Streets side by side go up and down together, or both lean: Samad Vurgun Street went up on one side of its middle strip and hung 39 % across the lanes.
+        let mut wide_at = vec![0f64; points.len()];
+        let mut of: Vec<(usize, P)> = vec![(usize::MAX, [0.0; 2]); points.len()];
+        for (r, (l, half)) in roads.iter().enumerate() { for (k, i) in l.iter().enumerate() {
+            wide_at[*i] = wide_at[*i].max(*half);
+            let (a, b) = (points[l[k.saturating_sub(1)]], points[l[(k + 1).min(l.len() - 1)]]);
+            let d = crate::dist(a, b).max(1e-6);
+            of[*i] = (r, [(b[0] - a[0]) / d, (b[1] - a[1]) / d]);
+        } }
+        // Two streets, along each other, and these points next to each other.
+        let level_with = |i: usize, j: usize| { let ((r, u), (s, v), to) = (of[i], of[j], [points[j][0] - points[i][0], points[j][1] - points[i][1]]); r != s && (u[0] * v[0] + u[1] * v[1]).abs() > 0.9 && (to[0] * u[0] + to[1] * u[1]).abs() < 4.0 };
+        let cell = |p: P| ((p[0] / 24.0).floor() as i64, (p[1] / 24.0).floor() as i64);
+        let mut at: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
+        for (i, p) in points.iter().enumerate() { if !near[i].is_empty() { at.entry(cell(*p)).or_default().push(i) } }
+        let mut pairs: Vec<(usize, usize)> = vec![];
+        for (i, p) in points.iter().enumerate() { if near[i].is_empty() { continue } let c = cell(*p);
+            for x in -1..=1 { for y in -1..=1 { for &j in at.get(&(c.0 + x, c.1 + y)).into_iter().flatten() { if j > i && !near[i].contains(&j) && level_with(i, j) && crate::dist(*p, points[j]) < (wide_at[i] + wide_at[j] + BESIDE).min(24.0) { pairs.push((i, j)) } } } } }
         for round in 0..400 {
             // The first rounds round off what the floors did, the others carry the fixed heights on along the streets.
             if round >= 12 && fixed.is_empty() { break }
             let old = moved.clone();
             for i in 0..moved.len() { if !near[i].is_empty() && (round < 12 || old[i] != 0.0 || near[i].iter().any(|k| old[*k] != 0.0)) { moved[i] = 0.5 * old[i] + 0.5 * near[i].iter().map(|k| old[*k]).sum::<f64>() / near[i].len() as f64 } }
+            for &(i, j) in &pairs { let over = moved[i] - moved[j]; if over.abs() > 0.05 { let by = (over.abs() - 0.05) / 2.0 * over.signum(); moved[i] -= by; moved[j] += by } }
             // The last rounds let go: between two squares of different heights the street makes a slope, not a step.
             if round < 380 { for (i, by) in &fixed { moved[*i] = *by } }
         }
@@ -417,6 +455,9 @@ impl Ground {
         }
         (count, most)
     }
+    /// For tests: a hill of so many squares each way that climbs to the north.
+    #[cfg(test)]
+    pub fn slope(n: usize, climb: f64) -> Ground { Ground { nx: n, ny: n, x0: 0.0, y0: 0.0, z: (0..n * n).map(|c| ((c / n) as f64 * CELL * climb) as f32).collect(), sea: vec![false; n * n], sea_level: -29.0, region: Region::new(0.0, 0.0, 1, 1, &[]) } }
     /// Height of the ground as it is drawn: each square is two flat triangles, cut from lower left to upper right.
     pub fn at(&self, p: P) -> f64 {
         let (mut x, mut y) = ((p[0] - self.x0) / CELL, (p[1] - self.y0) / CELL);
@@ -440,17 +481,19 @@ impl Ground {
 
     /// Takes the short waves out of the ground where somebody drives: `near` says for each road point how wide the road is there. A car feels waves up to about 30 m.
     /// Every round is a small blur; the edge of the smoothed strip fades over the pavement, so no step is left behind.
-    pub fn iron(&mut self, near: &[(P, f64)], rounds: usize) {
-        const FADE: f64 = 8.0;
+    pub fn iron(&mut self, near: &[(P, f64)], rounds: usize) { self.smooth(near, rounds, 8.0, false) }
+    /// The same for streets that lie flat already: only what belongs to a street counts, so the hill beside it does not come back into its lanes.
+    pub fn polish(&mut self, near: &[(P, f64)], rounds: usize) { self.smooth(&near.iter().map(|n| (n.0, n.1 + CELL * 0.3)).collect::<Vec<_>>(), rounds, 3.0, true) }
+    fn smooth(&mut self, near: &[(P, f64)], rounds: usize, fade: f64, own: bool) {
         let mut k = vec![0f32; self.z.len()];
         for &(p, half) in near {
-            let r = half + FADE;
+            let r = half + fade;
             let lo = |v: f64, o: f64| ((v - r - o) / CELL).ceil().max(0.0) as usize;
             let hi = |v: f64, o: f64, m: usize| (((v + r - o) / CELL).floor().max(0.0) as usize).min(m - 1);
             for j in lo(p[1], self.y0)..=hi(p[1], self.y0, self.ny) { for i in lo(p[0], self.x0)..=hi(p[0], self.x0, self.nx) {
                 let d = (self.x0 + i as f64 * CELL - p[0]).hypot(self.y0 + j as f64 * CELL - p[1]);
                 let c = j * self.nx + i;
-                k[c] = k[c].max((1.0 - (d - half) / FADE).clamp(0.0, 1.0) as f32);
+                k[c] = k[c].max((1.0 - (d - half) / fade).clamp(0.0, 1.0) as f32);
             } }
         }
         for _ in 0..rounds {
@@ -461,7 +504,7 @@ impl Ground {
                 let (mut sum, mut den) = (0f32, 0f32);
                 for (dj, a) in [(0usize, 1f32), (1, 2.0), (2, 1.0)] { for (di, b) in [(0usize, 1f32), (1, 2.0), (2, 1.0)] {
                     let q = (j + dj - 1) * self.nx + i + di - 1;
-                    if !self.sea[q] { sum += a * b * old[q]; den += a * b }
+                    if !self.sea[q] { let w = a * b * if own { k[q] } else { 1.0 }; sum += w * old[q]; den += w }
                 } }
                 self.z[c] += (sum / den - old[c]) * k[c];
             } }
@@ -495,13 +538,58 @@ impl Ground {
     }
 
     /// Presses the roads into the ground: flat across a road, then back to the hill over a few metres.
-    pub fn press(&mut self, segs: &[(P, P, f64, f64, f64)]) {
-        const FLAT: f64 = 3.0;
-        const EASE: f64 = 14.0;
+    pub fn press(&mut self, segs: &[(P, P, f64, f64, f64)]) { self.lay_flat(segs, 3.0, 14.0, &|d, half| 1.0 / (1.0 + (d / half.max(1.0)).powi(4))) }
+    /// The last word about the streets on the ground. Ironing lets a hill lean into the street beside it: motorways along a slope leaned by 25 %. Across a street the
+    /// ground is flat up to the last square its edge touches, and the slope begins behind it. The street nearest to a spot decides.
+    /// `streets`: their points with height and half width. Of one street only the piece nearest to a spot counts: mixed with the next piece it ran in ripples at every joint.
+    pub fn level(&mut self, streets: &[Vec<(P, f64, f64)>]) {
+        let (flat, ease) = (CELL * 1.2, 7.0);
+        let n = self.z.len();
+        let (mut sum, mut den, mut top) = (vec![0f64; n], vec![0f64; n], vec![0f64; n]);
+        let mut best: HashMap<usize, (f64, f64, f64, f64)> = HashMap::new();
+        for l in streets {
+            best.clear();
+            let long: f64 = l.windows(2).map(|w| (w[1].0[0] - w[0].0[0]).hypot(w[1].0[1] - w[0].0[1])).sum();
+            let mut gone = 0.0;
+            for (s, w) in l.windows(2).enumerate() {
+                let ((a, za, ha), (b, zb, hb)) = (w[0], w[1]);
+                let r = ha.max(hb) + flat + ease;
+                let lo = |v: f64, o: f64| ((v - r - o) / CELL).floor().max(0.0) as usize;
+                let hi = |v: f64, o: f64, m: usize| (((v + r - o) / CELL).ceil().max(0.0) as usize).min(m - 1);
+                let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+                let l2 = (dx * dx + dy * dy).max(1e-9);
+                for j in lo(a[1].min(b[1]), self.y0)..=hi(a[1].max(b[1]), self.y0, self.ny) { for i in lo(a[0].min(b[0]), self.x0)..=hi(a[0].max(b[0]), self.x0, self.nx) {
+                    let (px, py) = (self.x0 + i as f64 * CELL - a[0], self.y0 + j as f64 * CELL - a[1]);
+                    let free = (px * dx + py * dy) / l2;
+                    let t = free.clamp(0.0, 1.0);
+                    let mut d = (px - t * dx).hypot(py - t * dy);
+                    // Behind its end the street that goes on there knows better.
+                    if s == 0 && free < 0.0 || s + 2 == l.len() && free > 1.0 { d += 2.0 * (free - t).abs() * l2.sqrt() }
+                    let e = best.entry(j * self.nx + i).or_insert((f64::MAX, 0.0, 0.0, 0.0));
+                    if d < e.0 { *e = (d, za + (zb - za) * t, ha + (hb - ha) * t, { let s = gone + t * l2.sqrt(); s.min(long - s) }) }
+                } }
+                gone += l2.sqrt();
+            }
+            for (c, (d, z, half, end)) in &best {
+                let k = (1.0 - (d - half - flat) / ease).clamp(0.0, 1.0);
+                if k == 0.0 { continue }
+                let k = k * k * (3.0 - 2.0 * k);
+                // By the metres to its edge, not to its middle: the ground beside a narrow lane belongs to the lane, not to the avenue 5 m further on.
+                let w = k / (0.001 + 0.009 * (d / half.max(1.0)).min(1.0).powi(4) + ((d - half).max(0.0) / 2.0).powi(4)) * if *d < half + 1.0 { half.powf(2.0) } else { 1.0 };
+                // Where it ends in another street, that one runs through as if nothing joined it.
+                let e = (end / 8.0).min(1.0);
+                let w = w * (0.01 + e * e);
+                sum[*c] += w * z; den[*c] += w; top[*c] = top[*c].max(k);
+            }
+        }
+        for c in 0..n { if den[c] > 0.0 && !(self.sea[c] && top[c] < 0.999) { self.z[c] = (self.z[c] as f64 * (1.0 - top[c]) + sum[c] / den[c] * top[c]) as f32 } }
+    }
+    /// `flat`, `ease`: metres beside the street that are as high as it, and metres from there back to the land. `own`: how much a street counts so many metres from its middle, with its half width.
+    fn lay_flat(&mut self, segs: &[(P, P, f64, f64, f64)], flat: f64, ease: f64, own: &dyn Fn(f64, f64) -> f64) {
         let n = self.nx * self.ny;
         let (mut sum, mut den, mut top) = (vec![0f64; n], vec![0f64; n], vec![0f64; n]);
         for &(a, b, za, zb, half) in segs {
-            let r = half + FLAT + EASE;
+            let r = half + flat + ease;
             let lo = |v: f64, o: f64| ((v - r - o) / CELL).floor().max(0.0) as usize;
             let hi = |v: f64, o: f64, m: usize| (((v + r - o) / CELL).ceil().max(0.0) as usize).min(m - 1);
             let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
@@ -511,11 +599,11 @@ impl Ground {
                     let (px, py) = (self.x0 + i as f64 * CELL - a[0], self.y0 + j as f64 * CELL - a[1]);
                     let t = ((px * dx + py * dy) / l2).clamp(0.0, 1.0);
                     let d = (px - t * dx).hypot(py - t * dy);
-                    let k = (1.0 - (d - half - FLAT) / EASE).clamp(0.0, 1.0);
+                    let k = (1.0 - (d - half - flat) / ease).clamp(0.0, 1.0);
                     if k == 0.0 { continue }
                     let k = k * k * (3.0 - 2.0 * k);
                     // Close roads count far more, so a side street doesn't tilt the avenue next to it.
-                    let w = k / (1.0 + (d / half.max(1.0)).powi(4));
+                    let w = k * own(d, half);
                     let c = j * self.nx + i;
                     sum[c] += w * (za + (zb - za) * t);
                     den[c] += w;
@@ -548,6 +636,23 @@ mod tests {
         for x in 20..160 { for y in [95.5, 100.0, 104.5] { assert!((g.at([x as f64, y]) - 3.0).abs() < 0.05, "a step of {:.2} m at {x} {y}", g.at([x as f64, y]) - 3.0) } }
         assert!((g.at([200.0, 150.0]) - 4.7).abs() < 0.05, "the street over the floor sinks into it");
         assert!((g.at([100.0, 150.0]) - 4.7).abs() < 0.01);
+    }
+
+    /// The motorway round Baku runs along a slope of 25 %: after ironing it leaned as the hill does.
+    #[test]
+    fn a_street_along_a_hill_does_not_lean() {
+        let mut g = Ground::slope(80, 0.25);
+        let p: Vec<P> = (0..60).map(|i| [5.0 + i as f64 * 5.0, 100.0 + i as f64]).collect();
+        let line = |z: &dyn Fn(P) -> f64| p.windows(2).map(|s| (s[0], s[1], z(s[0]), z(s[1]), 6.0)).collect::<Vec<_>>();
+        g.press(&line(&|q| q[1] * 0.25));
+        g.iron(&p.iter().map(|q| (*q, 6.0)).collect::<Vec<_>>(), 10);
+        let lean = |g: &Ground| (g.at([150.0, 135.0]) - g.at([150.0, 123.5])).abs() / 11.5;
+        assert!(lean(&g) > 0.05, "ironing alone leaves it level: {}", lean(&g));
+        let now = p.iter().map(|q| (*q, g.at(*q), 6.0)).collect();
+        g.level(&[now]);
+        // And along it runs without a ripple.
+        for x in 40..240 { let (a, b) = ([x as f64, 107.0 + x as f64 * 0.2], [x as f64 + 1.0, 107.2 + x as f64 * 0.2]); assert!((g.at(b) - g.at(a) - 0.05).abs() < 0.02, "{:.3} m in a metre at {x}", g.at(b) - g.at(a)) }
+        assert!(lean(&g) < 0.02, "the street leans by {:.0} %", lean(&g) * 100.0);
     }
 
     #[test]
@@ -614,15 +719,19 @@ mod tests {
         let land = dem(49.0, |lat, lon| 40.0 + 25.0 * (lat * 900.0).sin() + 20.0 * (lon * 700.0).cos()).beside(dem(50.0, |lat, lon| 40.0 + 25.0 * (lat * 900.0).sin() + 20.0 * (lon * 700.0).cos()));
         let f = Frame::new([40.36, 49.99, 40.375, 49.999]);
         let (plain, one) = (Ground::tiles(&f, &[]), 1);
-        let more = [(one, plain.cols, plain.cols + 3)];
+        // One in the east, and one in the west: with that one the corner of the map moves.
+        let more = [(one, plain.cols as i64, plain.cols as i64 + 3), (one, -2, -1)];
         let whole = Ground::tiles(&f, &more);
         let sea = f.to_m(40.361, 49.991);
         // The water is a pond behind its own coast.
         let coast = vec![(0..=24).map(|k| { let a = k as f64 / 24.0 * std::f64::consts::TAU; [sea[0] + 60.0 * a.cos(), sea[1] + 60.0 * a.sin()] }).collect()];
         let (old, new) = (Ground::build(&f, &land, &plain, &coast, sea, &[], &[]), Ground::build(&f, &land, &whole, &coast, sea, &[], &[]));
-        for j in 0..old.ny { for i in 0..old.nx { assert!(old.z[j * old.nx + i] == new.z[j * new.nx + i], "{i} {j}") } }
+        let left = ((old.x0 - new.x0) / CELL).round() as usize;
+        assert_eq!(left, 2 * PER);
+        for j in 0..old.ny { for i in 0..old.nx { assert!(old.z[j * old.nx + i] == new.z[j * new.nx + i + left], "{i} {j}") } }
         let (x, y) = (old.end()[0], old.y0 + 1.5 * crate::TILE);
         for k in -30..200 { let p = [x + k as f64, y + k as f64 * 0.3]; assert!((new.at([p[0] + 1.0, p[1]]) - new.at(p)).abs() < 0.8, "a step at {p:?}") }
+        for k in -30..200 { let p = [old.x0 - k as f64, y + k as f64 * 0.3]; assert!((new.at([p[0] - 1.0, p[1]]) - new.at(p)).abs() < 0.8, "a step at {p:?}") }
         // Beside the strip both know the same height off the map: that of the nearest spot on it.
         for p in [[x + 3.0, old.y0 + 200.0], [x + 900.0, old.y0 + 200.0], [old.x0 - 50.0, old.y0 - 2.0]] { if whole.edge(p).1[0] <= x && whole.edge(p).1[1] < old.y0 + crate::TILE - 1.0 { assert_eq!(old.at(p), new.at(p)) } }
         assert_eq!(old.at([x + 3.0, old.y0 + 200.0]), new.at([x + 3.0, old.y0 + 200.0]));
@@ -641,5 +750,29 @@ mod tests {
             assert!(crate::osm::area(&c.map(|p| [p[0], p[1]])) > 0.0, "a triangle that looks down at {mid:?}");
             for p in c { if new.region.edge([p[0], p[1]]).0 < 1e-3 { assert!((p[2] - new.at([p[0], p[1]])).abs() < 0.02, "a step of {:.2} at {p:?}", p[2] - new.at([p[0], p[1]])) } }
         }
+    }
+    /// Samad Vurgun Street, -140 801: one of its two halves was lifted to a square, the other stayed, and the ground hung 39 % across the lanes between them.
+    #[test]
+    fn two_streets_side_by_side_come_to_a_square_together() {
+        let mut g = Ground::slope(100, 0.0);
+        let points: Vec<P> = [150.0, 158.0].iter().flat_map(|x| (0..60).map(move |k| [*x, 40.0 + k as f64 * 5.0])).collect();
+        let roads: Vec<Vec<usize>> = (0..2).map(|r| (r * 60..r * 60 + 60).collect()).collect();
+        let fixed: HashMap<usize, f64> = (25..35).map(|i| (i, 1.5)).collect();
+        let calm = g.z.clone();
+        g.mend(calm, &points, &roads.iter().map(|l| (&l[..], 3.2)).collect::<Vec<_>>(), &fixed, &|_| false);
+        assert!(g.at([150.0, 187.0]) > 1.0);
+        for y in [140.0, 187.0, 230.0] { for x in [150.0, 158.0] { let lean = (g.at([x - 2.0, y]) - g.at([x + 2.0, y])).abs() / 4.0; assert!(lean < 0.08, "leans {:.0} % at {x} {y}", lean * 100.0) } }
+    }
+    /// The forecourt of Bakmil: level to the edge, no step around it, and the street 12 m off stays as it was.
+    #[test]
+    fn a_forecourt_lies_level_and_joins_the_land_without_a_step() {
+        let mut g = Ground::slope(60, 0.01);
+        let court = vec![[100.0, 100.0], [112.0, 100.0], [112.0, 190.0], [100.0, 190.0]];
+        let street: Vec<(P, f64)> = (0..40).map(|k| ([128.0, 20.0 + k as f64 * 5.0], 4.0)).collect();
+        let was: Vec<f64> = (0..180).map(|y| g.at([128.0, 25.0 + y as f64])).collect();
+        g.flatten(&[&court], 1.85, 24.0, &[street]);
+        for x in 100..=112 { for y in 100..=190 { assert!((g.at([x as f64, y as f64]) - 1.85).abs() < 0.001) } }
+        for (y, z) in was.iter().enumerate() { assert!((g.at([128.0, 25.0 + y as f64]) - z).abs() < 0.001) }
+        for y in (60..230).step_by(3) { for x in 60..150 { let (a, b) = ([x as f64, y as f64], [x as f64 + 1.0, y as f64]); assert!((g.at(a) - g.at(b)).abs() < 0.25, "{:.2} m in a metre at {a:?}", g.at(b) - g.at(a)) } }
     }
 }

@@ -44,5 +44,7 @@ private:
 	UPROPERTY()
 	TObjectPtr<UAudioComponent> Player;
 	float Next = 0.0f, Alone = 9.0f;
-	bool bCar = true;
+	bool bCar = true, bClosed = false;
+	/** How much of the engine the walls give back here (BakuEcho). */
+	float Echo = 0.0f;
 };

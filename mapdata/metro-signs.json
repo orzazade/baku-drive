@@ -1,0 +1,16 @@
+{"about": "Posts with the red M that a house or a hall hides from drivers: from the place the map gives them to one near by where they are seen. Metres, x east, y north, as in metro.json. The metro tool puts them into metro.json, the game moves them when it starts.",
+"moves": [
+{"station": "Qara Qarayev", "from": [7703.11, 5267.11], "to": [7708.9, 5268.5]},
+{"station": "Neftçilər", "from": [8584.71, 4498.62], "to": [8578.9, 4497.2]},
+{"station": "Neftçilər", "from": [8521.2, 4477.23], "to": [8515.6, 4475.2]},
+{"station": "Xalqlar Dostluğu", "from": [9270.19, 3147.86], "to": [9264.3, 3150.4]},
+{"station": "Əhmədli", "from": [9489.56, 1771.79], "to": [9487.3, 1779.9]},
+{"station": "Əhmədli", "from": [9485.97, 1605.51], "to": [9487.0, 1599.8]},
+{"station": "Həzi Aslanov", "from": [9415.99, 422.55], "to": [9422.2, 416.4]},
+{"station": "Cəfər Cabbarlı", "from": [765.26, 1090.68], "to": [763.4, 1088.3]},
+{"station": "Cəfər Cabbarlı", "from": [583.45, 1067.51], "to": [577.0, 1059.9]},
+{"station": "İnşaatçılar", "from": [-3418.45, 2383.79], "to": [-3417.3, 2381.0]},
+{"station": "İnşaatçılar", "from": [-3392.44, 2109.94], "to": [-3390.1, 2108.1]},
+{"station": "20 Yanvar", "from": [-3046.46, 3820.63], "to": [-3048.3, 3818.3]},
+{"station": "Azadlıq prospekti", "from": [31.64, 6212.27], "to": [33.7, 6215.7]}
+]}

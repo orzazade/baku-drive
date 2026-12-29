@@ -105,6 +105,13 @@ protected:
 	double LastReset = -100.0;
 	int32 Tries = 0;
 
+	// Where the car drove well in the last seconds: R puts it back there.
+	struct FMark { double When; FVector At; FRotator Looks; float Pace; };
+	TArray<FMark> Trail;
+	FVector WasAt = FVector::ZeroVector;
+	double LastRewind = -100.0, LastBack = 0.0;
+	bool Rewind();
+
 	/** Time between automatic flip checks */
 	UPROPERTY(EditAnywhere, Category="Flip Check", meta = (Units = "s"))
 	float FlipCheckTime = 3.0f;
@@ -236,9 +243,16 @@ private:
 	class UBakuTraffic* Traffic = nullptr;	// one of the parts of this car, which holds it
 	class UBakuBody* Body = nullptr;		// the same
 	class UBakuPeople* People = nullptr;	// the same
+	class UBakuStory* Story = nullptr;		// the same; none in tests and films
+	class UBakuRuns* Runs = nullptr;		// the same: his father's ways
 	TWeakObjectPtr<class ABakuWalker> Walker;	// the player, while he is out of the car
+	TWeakObjectPtr<class ABakuBike> Bike;	// the player's motorcycle, wherever it stands
 	TSharedPtr<struct FStreamableHandle> WalkerComes;	// what he needs, fetched at the start and kept
 	void Door();
+	friend class UBakuMetroTester;
+	friend class UBakuMetroWays;
+	friend class UBakuMetroSigns;
+	class ABakuWalker* PutOut(class APlayerController* Hand, const FVector& Place, float Yaw, float Sees);
 
 protected:
 
@@ -269,11 +283,29 @@ public:
 	class UBakuTraffic* GetTraffic() const { return Traffic; }
 	/** Who walks on the pavements. */
 	class UBakuPeople* GetPeople() const { return People; }
+	/** The missions. None in tests and films. */
+	class UBakuStory* GetStory() const { return Story; }
+	class UBakuRuns* GetRuns() const { return Runs; }
+	/** Stands there at once, whole and still. Only the car he drives. */
+	bool PutBack(const FTransform& Place);
 	/** What car it is just now. */
 	class UBakuBody* GetBody() const { return Body; }
 	/** The player: this car, or he himself while he is on foot. */
 	const AActor* Here() const;
-	bool IsDriven() const { return !Walker.IsValid(); }
+	bool IsDriven() const { return !Walker.IsValid() && !Rides(); }
+	class ABakuBike* GetBike() const { return Bike.Get(); }
+	/** He sits on the motorcycle, or lies beside it. */
+	bool Rides() const;
+	/** How the player moves just now, cm/s: in the car or on the motorcycle. */
+	FVector PlayerMoves() const;
+	/** Where the thing stands he moves in: x ahead. */
+	FTransform PlayerStands() const;
+	/** How far off it is from somebody on foot, cm from its side. */
+	double ToBike(const FVector& At) const;
+	/** From his feet onto the motorcycle. */
+	void OntoTheBike();
+	/** Off it: he stands at `Place` and looks along `Yaw`. */
+	void OffTheBike(const FVector& Place, float Yaw);
 	class ABakuWalker* OnFoot() const { return Walker.Get(); }
 	float SeaAt() const { return SeaLevel; }
 	/** A floor below and something overhead: a passage under the street may lie lower than the sea. */

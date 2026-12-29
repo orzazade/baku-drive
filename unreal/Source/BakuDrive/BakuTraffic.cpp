@@ -2,6 +2,7 @@
 #include "BakuDents.h"
 #include "BakuNight.h"
 #include "BakuBody.h"
+#include "BakuBike.h"
 #include "BakuCrowd.h"
 #include "BakuDrive.h"
 #include "BakuBreak.h"
@@ -41,18 +42,24 @@ namespace
 	constexpr float Eases = 2.4f;			// m/s2, how it slows down for a turn it sees coming
 	/** How far ahead a car looks at this speed, metres: as far as it needs to slow down, and a bit. */
 	float Sight(float V) { return FMath::Max(60.0f, V * V / (2.0f * Eases) + 25.0f); }
+	constexpr int32 BusRank = 3;			// a bus keeps to streets of this rank and more: secondary, primary, trunk (tools/traffic)
+	constexpr float BusShare = 0.05f;		// of the cars that come onto such a street
 	constexpr float Bends = 3.6f;			// m/s2 sideways, more is no fun for the passengers
 	constexpr double Square = 10000.0;		// cm
+	/** From here on the player is fast (cm/s, 60 km/h). He drove 110 km/h and more through the city and ran into somebody every 16 seconds, four times out of five on a straight street: there was no way through. */
+	constexpr double Fast = 1670.0;
+	constexpr float Stronger = 1.5f;		// times the weight of his car when he runs into another one: it costs speed, not the drive
+	bool OldTraffic() { static const bool bOld = FParse::Param(FCommandLine::Get(), TEXT("BakuOldTraffic")); return bOld; }	// for tests: to compare
 
 	/** Where the wheels of each car are, cm: front and rear axle before its middle, radius of the tyre, and how far from the middle line it begins. Measured in art/cars/Cars.glb.
 	 *  Then the middle of the driver's head in the measure of the shape, from the cabins in baku-buildings/cars. */
 	struct FWheels { const TCHAR* Name; float Front, Rear, Radius, Inside, HeadX, HeadY, HeadZ; };
 	constexpr FWheels Wheels[] = {
-		{ TEXT("SovietSaloon"), 131.1f, -111.5f, 28.8f, 62.8f, 33.0f, 0.0f, 124.0f },
+		{ TEXT("SovietSaloon"), 142.0f, -100.8f, 28.9f, 62.7f, 33.0f, 0.0f, 124.0f },
 		{ TEXT("SmallSaloon"), 133.5f, -125.4f, 31.2f, 65.3f, 36.0f, 8.0f, 126.0f },
 		{ TEXT("BigSaloon"), 149.0f, -131.0f, 31.7f, 65.8f, 36.0f, 4.0f, 124.0f },
 		{ TEXT("Offroader"), 145.5f, -132.8f, 38.5f, 65.3f, 36.0f, 4.0f, 148.0f },
-		{ TEXT("SovietSaloonOld"), 131.2f, -111.0f, 28.8f, 62.8f, 33.0f, 0.0f, 124.0f },
+		{ TEXT("SovietSaloonOld"), 141.8f, -100.1f, 28.9f, 62.7f, 33.0f, 0.0f, 124.0f },
 		{ TEXT("ModernSaloon"), 141.6f, -134.9f, 32.7f, 68.8f, 36.0f, 8.0f, 127.0f },
 		{ TEXT("Crossover"), 137.4f, -129.6f, 35.0f, 68.8f, 36.0f, 6.0f, 143.0f },
 		{ TEXT("Van"), 159.3f, -150.0f, 33.5f, 72.3f, 40.0f, 70.0f, 143.0f },
@@ -64,8 +71,8 @@ namespace
 		{ TEXT("CityHatch"), 110.9f, -122.9f, 26.5f, 58.3f, 31.0f, 10.0f, 128.0f },
 		{ TEXT("SmallCrossover"), 127.9f, -131.0f, 33.2f, 66.3f, 36.0f, 6.0f, 139.0f },
 		{ TEXT("BigOffroader"), 150.4f, -134.5f, 39.5f, 68.8f, 36.0f, 6.0f, 153.0f },
-		{ TEXT("SovietEstate"), 130.5f, -111.5f, 28.8f, 62.8f, 33.0f, 0.0f, 124.0f },
-		{ TEXT("SovietOffroader"), 113.6f, -106.9f, 34.2f, 63.8f, 33.0f, -4.0f, 135.0f },
+		{ TEXT("SovietEstate"), 141.0f, -101.9f, 28.7f, 62.7f, 33.0f, 0.0f, 124.0f },
+		{ TEXT("SovietOffroader"), 115.7f, -104.2f, 34.1f, 63.7f, 33.0f, -4.0f, 135.0f },
 		{ TEXT("FamilyVan"), 136.0f, -135.6f, 31.8f, 68.3f, 36.0f, 10.0f, 137.0f },
 		{ TEXT("DeliveryVan"), 194.5f, -170.5f, 34.8f, 74.3f, 40.0f, 116.0f, 155.0f },
 		{ TEXT("Pickup"), 174.5f, -133.5f, 38.3f, 63.8f, 36.0f, 30.0f, 147.0f },
@@ -73,11 +80,31 @@ namespace
 		{ TEXT("WhiteTaxi"), 136.0f, -133.9f, 31.2f, 66.8f, 36.0f, 4.0f, 129.0f },
 		{ TEXT("PoliceSaloon"), 141.6f, -134.9f, 32.7f, 68.8f, 36.0f, 8.0f, 127.0f },	// on the body of ModernSaloon
 		{ TEXT("PoliceCrossover"), 137.4f, -129.6f, 35.0f, 68.8f, 36.0f, 6.0f, 143.0f },
+		// The Soviet ones, from soviet.json (dca17a2 of baku-buildings; the four of cars.json above are from there too).
+		{ TEXT("FirstSaloon"), 142.1f, -100.4f, 28.8f, 62.7f, 33.0f, 2.0f, 124.3f },
+		{ TEXT("BroadSaloon"), 161.4f, -118.6f, 31.9f, 69.3f, 37.0f, 0.0f, 128.5f },
+		{ TEXT("CrownSaloon"), 158.4f, -111.4f, 35.0f, 69.3f, 35.0f, -4.0f, 138.3f },
+		{ TEXT("NarrowSaloon"), 134.2f, -105.8f, 30.2f, 59.7f, 31.0f, -2.0f, 128.4f },
+		{ TEXT("RearMini"), 121.0f, -94.8f, 28.6f, 60.7f, 31.0f, -2.0f, 123.3f },
+		{ TEXT("CanvasFour"), 126.2f, -112.0f, 39.1f, 61.4f, 36.0f, -18.0f, 160.0f },
+		{ TEXT("ForwardVan"), 111.5f, -118.4f, 37.5f, 61.5f, 42.0f, 100.0f, 166.0f },
+		{ TEXT("FarmLorry"), 227.9f, -142.2f, 47.8f, 60.4f, 36.0f, 56.0f, 181.6f },
+		// The sports cars, from sports.json.
+		{ TEXT("MidWedge"), 127.4f, -134.4f, 32.7f, 66.3f, 36.0f, 8.0f, 98.0f },
+		{ TEXT("RearCoupe"), 124.4f, -120.4f, 33.7f, 63.6f, 35.0f, -12.0f, 110.0f },
+		{ TEXT("GrandTourer"), 152.4f, -119.4f, 35.0f, 67.4f, 37.0f, -14.0f, 107.0f },
+		{ TEXT("WingHyper"), 116.7f, -150.2f, 33.1f, 69.3f, 36.0f, 8.0f, 101.0f },
+		{ TEXT("Roadster"), 118.4f, -112.4f, 30.1f, 64.7f, 33.0f, -50.0f, 102.0f },
+		{ TEXT("SportSaloon"), 147.4f, -138.1f, 34.7f, 66.5f, 37.0f, 6.0f, 124.0f },
+		{ TEXT("HotHatch"), 124.0f, -132.2f, 31.0f, 68.0f, 35.0f, 2.0f, 127.0f },
+		{ TEXT("SportUtility"), 149.4f, -151.0f, 39.6f, 68.8f, 39.0f, 2.0f, 145.0f },
 	};
 	/** The way of a car that drives round something, one step on: it steers no sharper than a car can. */
-	void Sway(float& Aside, float& Lean, float To, float Step)
+	void Sway(float& Aside, float& Lean, float To, float Step, bool bGently = false)
 	{
-		Lean += FMath::Clamp(FMath::Clamp((To - Aside) * 0.4f, -0.6f, 0.6f) - Lean, -0.25f * Step, 0.25f * Step);
+		// Round a wreck it goes sharply and slowly, over for a faster one as one does while driving on.
+		const float Steep = bGently ? 0.09f : 0.6f, Turn = bGently ? 0.02f : 0.25f;
+		Lean += FMath::Clamp(FMath::Clamp((To - Aside) * (bGently ? 0.12f : 0.4f), -Steep, Steep) - Lean, -Turn * Step, Turn * Step);
 		Aside += Lean * Step;
 		if (To == 0.0f && FMath::Abs(Aside) < 0.02f && FMath::Abs(Lean) < 0.02f) { Aside = Lean = 0.0f; }
 	}
@@ -87,7 +114,9 @@ namespace
 	struct FWeight { const TCHAR* Name; float Mass; };
 	const FWeight Weights[] = { { TEXT("SovietSaloon"), 1000 }, { TEXT("SovietEstate"), 1050 }, { TEXT("SovietOffroader"), 1200 }, { TEXT("BudgetSaloon"), 1150 }, { TEXT("SmallSaloon"), 1200 }, { TEXT("ModernSaloon"), 1450 },
 		{ TEXT("BigSaloon"), 1650 }, { TEXT("ExecutiveSaloon"), 1700 }, { TEXT("Hatchback"), 1200 }, { TEXT("CityHatch"), 900 }, { TEXT("SmallCrossover"), 1350 }, { TEXT("Crossover"), 1600 }, { TEXT("Offroader"), 2000 },
-		{ TEXT("BigOffroader"), 2400 }, { TEXT("FamilyVan"), 1700 }, { TEXT("Van"), 1900 }, { TEXT("DeliveryVan"), 2300 }, { TEXT("Pickup"), 2000 }, { TEXT("SmallLorry"), 3000 }, { TEXT("PoliceSaloon"), 1600 }, { TEXT("PoliceCrossover"), 1700 } };
+		{ TEXT("BigOffroader"), 2400 }, { TEXT("FamilyVan"), 1700 }, { TEXT("Van"), 1900 }, { TEXT("DeliveryVan"), 2300 }, { TEXT("Pickup"), 2000 }, { TEXT("SmallLorry"), 3000 }, { TEXT("PoliceSaloon"), 1600 }, { TEXT("PoliceCrossover"), 1700 },
+		{ TEXT("FirstSaloon"), 955 }, { TEXT("BroadSaloon"), 1420 }, { TEXT("CrownSaloon"), 1460 }, { TEXT("NarrowSaloon"), 1000 }, { TEXT("RearMini"), 790 }, { TEXT("CanvasFour"), 1650 }, { TEXT("ForwardVan"), 1720 }, { TEXT("FarmLorry"), 3250 },
+		{ TEXT("MidWedge"), 1420 }, { TEXT("RearCoupe"), 1500 }, { TEXT("GrandTourer"), 1630 }, { TEXT("WingHyper"), 1200 }, { TEXT("Roadster"), 1050 }, { TEXT("SportSaloon"), 1730 }, { TEXT("HotHatch"), 1210 }, { TEXT("SportUtility"), 2200 } };
 	/** The road police drives far more than it parks: one car in so many of the traffic is theirs, half of them of either kind. */
 	constexpr int32 OnePatrolIn = 70;
 	/** Those that only stand at the kerb. */
@@ -171,6 +200,16 @@ void UBakuTraffic::BeginPlay()
 		Shares += Patrol - Kind.Share;
 		Kind.Share = Patrol;
 	}
+	// No bus parks in the city, so there is none to copy: one stands deep under the ground for all of them.
+	if (UStaticMesh* Shape = FPackageName::DoesPackageExist(TEXT("/Game/City/Kits/Cars/CityBus")) ? LoadObject<UStaticMesh>(nullptr, TEXT("/Game/City/Kits/Cars/CityBus.CityBus")) : nullptr; Shape && Shape->GetBodySetup() && Shape->GetBodySetup()->AggGeom.BoxElems.Num() && !Kinds.ContainsByPredicate([&](const FKind& K) { return K.Crowd->Copies->GetStaticMesh() == Shape; }))
+	{
+		const FKBoxElem& Box = Shape->GetBodySetup()->AggGeom.BoxElems[0];
+		ABakuCrowd* Depot = GetWorld()->SpawnActor<ABakuCrowd>();
+		Depot->Copies->SetMobility(EComponentMobility::Movable);
+		Depot->Copies->SetStaticMesh(Shape);
+		Depot->Copies->AddInstance(FTransform(FVector(0.0, 0.0, -500000.0)));
+		Bus = Kinds.Add({ Depot, FVector(Box.X, Box.Y, Box.Z), Box.Center, StandingMassOf(TEXT("CityBus")), 0 });
+	}
 	if (Kinds.IsEmpty()) { bOn = false; SetComponentTickEnabled(false); return; }
 	if (bOn && (!Read() || Shares == 0))
 	{
@@ -184,7 +223,9 @@ void UBakuTraffic::BeginPlay()
 	Road = GetWorld()->SpawnActor<AActor>();
 	USceneComponent* Root = NewObject<USceneComponent>(Road);
 	Road->SetRootComponent(Root); Root->RegisterComponent();
-	Dice.Initialize(FApp::IsUnattended() ? 5 : FMath::Rand());
+	int32 Thrown = 5;		// -BakuDice=<n>: another evening on the same streets
+	FParse::Value(FCommandLine::Get(), TEXT("BakuDice="), Thrown);
+	Dice.Initialize(FApp::IsUnattended() ? Thrown : FMath::Rand());
 	Again();
 	UE_LOG(LogBakuDrive, Log, TEXT("Traffic: %d lanes, %d turns, %d kinds of cars, %d on the road, ready in %.0f ms"), Lanes, Paths.Num() - Lanes, Kinds.Num(), Cars.Num(), (FPlatformTime::Seconds() - Began) * 1000.0);
 }
@@ -227,11 +268,17 @@ void UBakuTraffic::Extend(FCar& Car) const
 	{
 		const FPath& Last = Paths[Car.Route.Last()];
 		if (!Last.Nexts) { return; }
+		// A bus does not turn into a small street as long as a big one goes on.
+		bool bBig = false;
+		// A turn has the rank of the street it comes from, so the street behind the turn counts.
+		const auto Leads = [&](int32 i) { const FPath& Turn = Paths[Nexts[Last.FirstNext + i].Key]; return Turn.Nexts == 1 ? Paths[Nexts[Turn.FirstNext].Key].Rank : Turn.Rank; };
+		if (Bus != INDEX_NONE && Car.Look.Kind == Bus) { for (int32 i = 0; i < Last.Nexts; i++) { bBig |= Leads(i) >= BusRank; } }
+		const auto Wants = [&](int32 i) { return bBig && Leads(i) < BusRank ? 0.0f : Nexts[Last.FirstNext + i].Value; };
 		float All = 0.0f;
-		for (int32 i = 0; i < Last.Nexts; i++) { All += Nexts[Last.FirstNext + i].Value; }
+		for (int32 i = 0; i < Last.Nexts; i++) { All += Wants(i); }
 		float Pick = Dice.FRand() * All;
 		int32 k = 0;
-		while (k + 1 < Last.Nexts && Pick > Nexts[Last.FirstNext + k].Value) { Pick -= Nexts[Last.FirstNext + k].Value; k++; }
+		while (k + 1 < Last.Nexts && (Pick > Wants(k) || Wants(k) <= 0.0f)) { Pick -= Wants(k); k++; }
 		Car.Route.Add(Nexts[Last.FirstNext + k].Key);
 		Far += LongOf(Car.Route.Last());
 	}
@@ -274,6 +321,7 @@ bool UBakuTraffic::Free(int32 Me, int32 At, float Far) const
 	const int32* From = &Clash[Turn.FirstClash];
 	auto Tell = [&](const TCHAR* What, int32 j) { if (Say) { *Say += FString::Printf(TEXT("turn %d: %d on %d %s (%.0f km/h, waits %.0f); "), Car.Route[At], j, Cars[j].Route[0], What, Cars[j].V * 3.6f, Cars[j].Waits); } };
 	const TConstArrayView<int32> Bad = MakeArrayView(From, Turn.Clashes);
+	if (Car.V < 9.0f && CutsIn(Car, Car.Route[At])) { Tell(TEXT("the player comes fast"), Me); return false; }
 	for (int32 j = 0; j < Cars.Num(); j++)
 	{
 		const FCar& Other = Cars[j];
@@ -298,16 +346,17 @@ void UBakuTraffic::Noses(const FVector& Eye, double Room, TArray<TPair<FVector, 
 {
 	for (const FCar& Car : Cars)
 	{
-		if (!Car.Body || Car.bHit) { continue; }
+		if (!Car.Body || Car.bHit || Car.bDark) { continue; }
 		const FVector At = Car.Body->GetComponentLocation(), Way = Car.Body->GetForwardVector();
 		if (FVector::DistSquared(At, Eye) < Room * Room) { Out.Emplace(At + Way * Car.Half.X, Way - FVector(0.0, 0.0, 0.06)); }
 	}
 }
 
-bool UBakuTraffic::Stands(const FVector& At, double Room) const
+bool UBakuTraffic::Stands(const FVector& At, double Room, bool bDrives) const
 {
 	for (const FCar& Car : Cars)
 	{
+		if (bDrives && Car.V < 0.5f) { continue; }
 		const FVector In = Car.Body->GetComponentTransform().InverseTransformPositionNoScale(At);
 		if (FMath::Abs(In.X) < Car.Half.X + Room && FMath::Abs(In.Y) < Car.Half.Y + Room && FMath::Abs(In.Z) < 250.0) { return true; }
 	}
@@ -399,7 +448,7 @@ float UBakuTraffic::Want(int32 Me, int32& Cause, float* CauseAt) const
 	// While it drives round something: how far beside its lane it will be after so many metres.
 	float Swayed[56] = {};
 	const bool bSways = Car.AsideTo != 0.0f || Car.Aside != 0.0f;
-	if (bSways) { float Aside = Car.Aside, Lean = Car.Lean; for (float& B : Swayed) { B = Aside; Sway(Aside, Lean, Car.AsideTo, 1.0f); } Speed = FMath::Min(Speed, 5.0f); }
+	if (bSways) { float Aside = Car.Aside, Lean = Car.Lean; for (float& B : Swayed) { B = Aside; Sway(Aside, Lean, Car.AsideTo, 1.0f, Car.bMakesWay); } if (!Car.bMakesWay) { Speed = FMath::Min(Speed, 5.0f); } }
 	// The player, and cars that were knocked off their lane: whatever stands in the way. `Room` to keep before it, so that one can steer round it later.
 	auto Look = [&](const FVector& At, const FVector& Nose, double Long, double Wide, const FVector& Moves, float Room = 0.0f, int32 Who = 0, int32 Number = INDEX_NONE)
 	{
@@ -416,14 +465,17 @@ float UBakuTraffic::Want(int32 Me, int32& Cause, float* CauseAt) const
 			{
 				const float Far_ = D - 0.6f - (bSways ? 0.0f : Room);
 				if (Far_ < Gap) { Cause = Who; if (CauseAt) { *CauseAt = Far_; } }
-				Before(Far_, FMath::Max(float(Moves | Way) / 100.0f, 0.0f), Who == 1 ? TEXT("the player") : Who == 2 ? TEXT("a wreck") : TEXT("sees"), Number);
+				Before(Far_, FMath::Max(float(Moves | Way) / 100.0f, 0.0f), Who == 1 ? TEXT("the player") : Who == 2 ? TEXT("a wreck") : Who == 3 ? TEXT("somebody") : TEXT("sees"), Number);
 				return;
 			}
 		}
 	};
 	const USkeletalMeshComponent* His_ = CastChecked<ABakuDrivePawn>(GetOwner())->GetMesh();
 	Look(His_->GetComponentLocation(), His_->GetForwardVector().GetSafeNormal2D(), 225.0, 95.0, His_->GetPhysicsLinearVelocity(), His_->GetPhysicsLinearVelocity().SizeSquared() < 10000.0 ? 6.0f : 0.0f, 1);
-	if (const AActor* Foot = Player(); Foot != GetOwner()) { Look(Foot->GetActorLocation(), Foot->GetActorForwardVector(), 45.0, 45.0, FVector::ZeroVector, 1.5f, 1); }
+	// The motorcycle, ridden or not.
+	const ABakuBike* Bike = CastChecked<ABakuDrivePawn>(GetOwner())->GetBike();
+	if (Bike) { const FTransform Its = Bike->Stands(); Look(Its.GetLocation(), Its.GetUnitAxis(EAxis::X), 112.0, 42.0, Bike->GetVelocity(), Bike->GetVelocity().SizeSquared() < 10000.0 ? 4.0f : 0.0f, 1); }
+	if (const AActor* Foot = Player(); Foot != GetOwner() && Foot != Bike) { Look(Foot->GetActorLocation(), Foot->GetActorForwardVector(), 45.0, 45.0, FVector::ZeroVector, 1.5f, 1); }
 	for (int32 j = 0; j < Cars.Num(); j++)
 	{
 		if (Cars[j].bHit) { Look(Cars[j].Body->GetComponentLocation(), Cars[j].Body->GetForwardVector().GetSafeNormal2D(), Cars[j].Half.X, Cars[j].Half.Y, Cars[j].Moves, Cars[j].Moves.SizeSquared() < 10000.0 ? 6.0f : 0.0f, 2); }
@@ -435,8 +487,8 @@ float UBakuTraffic::Want(int32 Me, int32& Cause, float* CauseAt) const
 		{
 			// Who lets a car pass is only where he stands.
 			const UBakuPeople::FOver& One = People->OnTheStreet()[j];
-			if (One.Way.IsZero()) { Look(One.At, Car.Body->GetForwardVector().GetSafeNormal2D(), 30.0, 30.0, FVector::ZeroVector, 0.5f, 0, -100 - j); }
-			else { Look(One.At + One.Way * 80.0, One.Way, 125.0, 45.0, FVector::ZeroVector, 1.2f, 0, -100 - j); }
+			if (One.Way.IsZero()) { Look(One.At, Car.Body->GetForwardVector().GetSafeNormal2D(), 30.0, 30.0, FVector::ZeroVector, 0.5f, 3, -100 - j); }
+			else { Look(One.At + One.Way * 80.0, One.Way, 125.0, 45.0, FVector::ZeroVector, 1.2f, 3, -100 - j); }
 		}
 	}
 	// Where lanes join, part or run beside each other: whoever goes about the same way and is further on goes first.
@@ -449,7 +501,7 @@ float UBakuTraffic::Want(int32 Me, int32& Cause, float* CauseAt) const
 		if (To.SizeSquared2D() > FMath::Square((Stop + 18.0) * 100.0) || (To | Nose) <= 0.0) { continue; }
 		const FVector Theirs = Other.Body->GetForwardVector();
 		// Who is beside his lane to pass something, and who stands across a crossing for long, is in the way of everybody.
-		const bool bOdd = Other.bActs || FMath::Abs(Other.Aside) > 0.7f || (Other.V < 0.3f && Car.Waits > 4.0f) || (Other.V < 0.3f && Car.Route[0] >= Lanes);
+		const bool bOdd = Other.bActs || (FMath::Abs(Other.Aside) > 0.7f && !Other.bMakesWay) || (Other.V < 0.3f && Car.Waits > 4.0f) || (Other.V < 0.3f && Car.Route[0] >= Lanes);
 		if (!bOdd && ((Theirs | Nose) < 0.35 || ((To | Theirs) <= 0.0 && Me < j))) { continue; }
 		Look(Other.Body->GetComponentLocation(), Theirs.GetSafeNormal2D(), Other.Half.X, Other.Half.Y, Other.Moves, 0.0f, 0, j);
 	}
@@ -507,6 +559,8 @@ UBakuTraffic::FLook UBakuTraffic::LookNamed(const FString& Name, int32 Model) co
 	for (int32 k = 0; k < Kinds.Num(); k++) { if (FLook Look = LookOf(k, Model); NameOf(Look) == Name) { return Look; } }
 	return FLook();
 }
+
+int32 UBakuTraffic::BusOn(const FCar& Car) const { return Bus == INDEX_NONE || Car.Look.Kind != Bus || !Car.Route.Num() ? 0 : Paths[Car.Route[0]].Rank >= BusRank ? 2 : 1; }
 
 FString UBakuTraffic::NameOf(const FLook& Look) const { return Kinds.IsValidIndex(Look.Kind) ? Kinds[Look.Kind].Crowd->Copies->GetStaticMesh()->GetName() : TEXT("OwnCar"); }
 
@@ -738,7 +792,7 @@ void UBakuTraffic::Leave(const FLook& Look, const FTransform& Stands)
 	Unbolt(Car);
 }
 
-uint32 UBakuTraffic::Cast(const FString& Name, int32 Model, const TArray<FHurt>& Hurts, bool bDriven)
+uint32 UBakuTraffic::Cast(const FString& Name, int32 Model, const TArray<FHurt>& Hurts, bool bDriven, bool bLamps)
 {
 	FLook Look = LookNamed(Name, Model);
 	if (!Road || Look.Kind == INDEX_NONE) { return 0; }
@@ -748,12 +802,12 @@ uint32 UBakuTraffic::Cast(const FString& Name, int32 Model, const TArray<FHurt>&
 	for (const FHurt& One : Hurts) { BakuDents::Add(Look.Dents, Turn.RotateVector(One.At * 100.0), Turn.RotateVector(FRotator(0.0, One.Way, 0.0).Vector()), One.Deep, BakuDents::EWide(One.Wide), bAlongY); }
 	FCar& Car = Cars.AddDefaulted_GetRef();
 	Build(Car, Look, nullptr);
-	Car.bActs = true;
+	Car.bActs = true; Car.bDark = !bDriven || !bLamps;
 	if (!bDriven) { Seat(Car.Shape, NameOf(Look), false); }
 	return Car.Who;
 }
 
-bool UBakuTraffic::Act(uint32 Who, const FVector& At, float Yaw, float Roll, float Pitch, float V, float Stops, float Steers, float Delta)
+bool UBakuTraffic::Act(uint32 Who, const FVector& At, float Yaw, float Roll, float Pitch, float V, float Stops, float Steers, float Delta, FVector* Foot)
 {
 	FCar* Car = Cars.FindByPredicate([Who](const FCar& One) { return One.Who == Who; });
 	if (!Car || Car->bHit) { return false; }
@@ -769,8 +823,8 @@ bool UBakuTraffic::Act(uint32 Who, const FVector& At, float Yaw, float Roll, flo
 			FHitResult Hit;
 			if (!GetWorld()->LineTraceSingleByChannel(Hit, Ends[i] + FVector(0, 0, 160), Ends[i] - FVector(0, 0, 300), ECC_Visibility, Rule)) { break; }
 			if (Hit.GetActor() && Hit.GetActor()->IsA<ABakuCrowd>()) { Rule.AddIgnoredActor(Hit.GetActor()); continue; }
-			const float Off = Hit.ImpactPoint.Z - Ends[i].Z;
-			Car->Lift[i] = Delta > 0.0f && Car->Since > 0.0f ? FMath::FInterpTo(Car->Lift[i], Off, Delta, 14.0f) : Off;
+			// At once, not softly: over a hump it would come after the street and be seen in the air.
+			if (Hit.ImpactNormal.Z > 0.7) { Car->Lift[i] = Hit.ImpactPoint.Z - Ends[i].Z; }
 			break;
 		}
 		Ends[i].Z += Car->Lift[i];
@@ -778,6 +832,7 @@ bool UBakuTraffic::Act(uint32 Who, const FVector& At, float Yaw, float Roll, flo
 	const FVector Along = Ends[0] - Ends[1];
 	const FRotator Turned(FMath::RadiansToDegrees(FMath::Atan2(Along.Z, Along.Size2D())) + Pitch, Yaw, Roll);
 	const FVector Was = Car->Body->GetComponentLocation(), Middle = (Ends[0] + Ends[1]) * 0.5;
+	if (Foot) { *Foot = Middle; }
 	// On its side it lies as high as it is wide, without the mirrors (18 cm).
 	const double Tilt = FMath::DegreesToRadians(Roll);
 	const FVector Now = FMath::Abs(Roll) > 20.0f ? Middle + FVector(0, 0, Car->Half.Z * FMath::Abs(FMath::Cos(Tilt)) + (Car->Half.Y - 18.0) * FMath::Abs(FMath::Sin(Tilt))) : Middle + Turned.RotateVector(FVector(0, 0, Car->Half.Z + 2.0));
@@ -787,7 +842,7 @@ bool UBakuTraffic::Act(uint32 Who, const FVector& At, float Yaw, float Roll, flo
 	if (Car->Tyre > 0.0f)
 	{
 		Car->Turned = FMath::Fmod(Car->Turned + V * Delta * 100.0f / Car->Tyre, UE_TWO_PI);
-		Car->Shape->SetCustomPrimitiveDataFloat(0, Car->Turned); Car->Shape->SetCustomPrimitiveDataFloat(5, FMath::Max(Stops, 0.14f * UBakuNight::In(GetWorld()))); Car->Shape->SetCustomPrimitiveDataFloat(6, Steers);
+		Car->Shape->SetCustomPrimitiveDataFloat(0, Car->Turned); Car->Shape->SetCustomPrimitiveDataFloat(5, Car->bDark ? 0.0f : FMath::Max(Stops, 0.14f * UBakuNight::In(GetWorld()))); Car->Shape->SetCustomPrimitiveDataFloat(6, Steers);
 	}
 	return true;
 }
@@ -800,6 +855,23 @@ void UBakuTraffic::Fling(uint32 Who, const FVector& Moves, const FVector& Spin)
 	Car->Moves = Moves;
 	Car->Body->SetPhysicsLinearVelocity(Moves);
 	Car->Body->SetPhysicsAngularVelocityInDegrees(Spin);
+}
+
+FVector2D UBakuTraffic::Over(uint32 Who) const
+{
+	const FCar* Car = Cars.FindByPredicate([Who](const FCar& One) { return One.Who == Who; });
+	FVector2D Gaps(1e9, -1e9);
+	if (!Car) { return FVector2D::ZeroVector; }
+	FCollisionQueryParams Rule(NAME_None, false, Road);
+	Rule.AddIgnoredActor(GetOwner());
+	for (int32 i = 0; i < 4; i++)
+	{
+		const FVector Wheel = Car->Body->GetComponentTransform().TransformPositionNoScale(FVector((i & 1 ? 30.0 : -30.0) * Car->Long, (i & 2 ? 0.7 : -0.7) * Car->Half.Y, -Car->Half.Z - 2.0));
+		FHitResult Hit;
+		if (!GetWorld()->LineTraceSingleByChannel(Hit, Wheel + FVector(0, 0, 100), Wheel - FVector(0, 0, 300), ECC_WorldStatic, Rule)) { continue; }
+		Gaps.X = FMath::Min(Gaps.X, Wheel.Z - Hit.ImpactPoint.Z); Gaps.Y = FMath::Max(Gaps.Y, Wheel.Z - Hit.ImpactPoint.Z);
+	}
+	return Gaps.Y < Gaps.X ? FVector2D::ZeroVector : Gaps;
 }
 
 FVector UBakuTraffic::Where(uint32 Who, const FVector& Spot) const
@@ -827,6 +899,17 @@ bool UBakuTraffic::Add(bool bFirst)
 	const bool bAhead = ((At - Eye).GetSafeNormal() | Sees) > 0.4;
 	if (Far > (((At - Me).GetSafeNormal() | Sees) < 0.2 ? Behind - 15.0f : Gone - 30.0f) || Far < (bFirst ? 22.0 : bAhead ? 110.0 : 90.0)) { return false; }
 	for (const FCar& Other : Cars) { if (FVector::DistSquared2D(Other.Body->GetComponentLocation(), At) < FMath::Square(1500.0)) { return false; } }
+	// Before a fast player there is always a gap: nobody side by side with another one, or close behind him in the next lane.
+	if (Goes.SizeSquared2D() > Fast * Fast && !OldTraffic())
+	{
+		FVector Way;
+		On(Spot.Key, Spot.Value, &Way);
+		for (const FCar& Other : Cars)
+		{
+			const FVector To = Other.Body->GetComponentLocation() - At;
+			if (!Other.bHit && (Other.Body->GetForwardVector() | Way) > 0.7 && FMath::Abs(To | Way) < 4500.0 && FMath::Abs(To | RightOf(Way)) < 900.0 && FMath::Abs(To.Z) < 500.0) { return false; }
+		}
+	}
 	if (!bFirst && Far < Small && Seen(At)) { return false; }
 	// Nor right before somebody who walks over the street: it comes with some speed and must be able to stop.
 	if (const UBakuPeople* People = CastChecked<ABakuDrivePawn>(GetOwner())->GetPeople())
@@ -837,10 +920,18 @@ bool UBakuTraffic::Add(bool bFirst)
 
 	int32 Pick = Dice.RandRange(0, Shares - 1), k = 0;
 	while (k + 1 < Kinds.Num() && Pick >= Kinds[k].Share) { Pick -= Kinds[k].Share; k++; }
+	if (Bus != INDEX_NONE && Rank >= BusRank && Dice.FRand() < BusShare)
+	{
+		// Twelve metres long: it needs a gap.
+		bool bRoom = true;
+		for (const FCar& Other : Cars) { bRoom &= FVector::DistSquared2D(Other.Body->GetComponentLocation(), At) > FMath::Square(2400.0); }
+		if (bRoom) { k = Bus; }
+	}
 	const FKind& Kind = Kinds[k];
 	FCar& Car = Cars.AddDefaulted_GetRef();
-	Car.Taste = Dice.FRandRange(0.84f, 1.12f);
+	Car.Taste = k == Bus ? Dice.FRandRange(0.72f, 0.84f) : Dice.FRandRange(0.84f, 1.12f);
 	Car.Patience = Dice.FRandRange(1.2f, 4.0f);
+	Car.Look.Kind = k;	// a bus plans its way as a bus
 	Car.Route.Add(Spot.Key);
 	Car.S = Spot.Value;
 	Extend(Car);
@@ -915,13 +1006,17 @@ void UBakuTraffic::TickComponent(float Delta, ELevelTick TickType, FActorCompone
 	if (bOwnLeft && FVector::Dist2D(OwnStands.GetLocation(), Me) < Small * 100.0 && !Cars.ContainsByPredicate([](const FCar& Car) { return Car.bLeft && Car.Look.Kind == INDEX_NONE; })) { FLook Own; Own.Dents = OwnDents; Leave(Own, FTransform(OwnStands)); }
 	int32 Rolling = 0;
 	for (const FCar& Car : Cars) { Rolling += !Car.bParked; }
-	if (bOn && Rolling < Most * (0.3f + 0.7f * UBakuNight::Awake(GetWorld()))) { for (int32 i = 0; i < 16; i++) { if (Add(false)) { break; } } }	// one at a time, or the picture jerks
+	// The faster he is, the more road each of them needs: at 60 km/h all of them, from 110 on six of ten.
+	const FVector Moves = Player()->GetVelocity();
+	const float Rush = OldTraffic() ? 1.0f : float(FMath::GetMappedRangeValueClamped(FVector2D(Fast, 3050.0), FVector2D(1.0, 0.6), Moves.Size2D()));
+	if (bOn && Rolling < Most * Rush * Calm * (0.3f + 0.7f * UBakuNight::Awake(GetWorld()))) { for (int32 i = 0; i < 16; i++) { if (Add(false)) { break; } } }	// one at a time, or the picture jerks
 
+	if (!OldTraffic()) { for (int32 i = 0; i < Cars.Num(); i++) { MakeWay(i, Me, Moves, Delta); } }
 	// First everybody makes up his mind, then all move.
 	TArray<float, TInlineAllocator<64>> Pulls;
 	TArray<int32, TInlineAllocator<64>> Causes;
 	TArray<float, TInlineAllocator<64>> Where;
-	for (int32 i = 0; i < Cars.Num(); i++) { int32 Cause = 0; float At = 0.0f; Pulls.Add(Cars[i].bHit || Cars[i].bActs ? 0.0f : Want(i, Cause, &At)); Causes.Add(Cause); Where.Add(At); }
+	for (int32 i = 0; i < Cars.Num(); i++) { int32 Cause = 0; float At = 0.0f; Pulls.Add(Cars[i].bHit || Cars[i].bActs ? 0.0f : Want(i, Cause, &At)); Cars[i].bLets = Cause == 3 && Pulls.Last() < -0.5f; Causes.Add(Cause == 3 ? 0 : Cause); Where.Add(At); }
 	// Boxed in, one can still push a car that stands: slowly, with the gas down for half a second.
 	const ABakuDrivePawn* Mine = CastChecked<ABakuDrivePawn>(GetOwner());
 	Pushing = Mine->GetVelocity().SizeSquared2D() < 22500.0 && Mine->GetDriving()->IsPushing() ? Pushing + Delta : 0.0f;
@@ -953,6 +1048,7 @@ void UBakuTraffic::TickComponent(float Delta, ELevelTick TickType, FActorCompone
 			// The physics takes a step before the push shows: until then a car that was just hit moves as it was told to.
 			if (const FVector Now = Car.Body->GetPhysicsLinearVelocity(); Car.Since > 0.1f || Now.SizeSquared2D() > Car.Moves.SizeSquared2D()) { Car.Moves = Now; }
 			if (Car.Since > 0.1f && (Car.Hops -= Delta) <= 0.0f) { Climb(Car); }
+			Hold(Car);
 			if (Car.Alarm > 0.0f) { Wail(Car, Delta); }
 			continue;
 		}
@@ -962,7 +1058,7 @@ void UBakuTraffic::TickComponent(float Delta, ELevelTick TickType, FActorCompone
 		Car.Waits = Car.V < 0.4f ? Car.Waits + Delta : Car.V > 2.2f ? 0.0f : Car.Waits;
 		Car.Stands = Car.V < 0.4f ? Car.Stands + Delta : Car.V > 2.2f ? 0.0f : Car.Stands;
 		Car.S += Car.V * Delta;
-		if (Car.AsideTo != 0.0f || Car.Aside != 0.0f) { Sway(Car.Aside, Car.Lean, Car.AsideTo, Car.V * Delta); }
+		if (Car.AsideTo != 0.0f || Car.Aside != 0.0f) { Sway(Car.Aside, Car.Lean, Car.AsideTo, Car.V * Delta, Car.bMakesWay); }
 		// Something stands in its way: it blows the horn, and after a while it drives round it. Back to its lane as soon as that is free.
 		Car.Quiet -= Delta;
 		// At a red light everybody waits: nobody blows the horn, drives round or grows tired.
@@ -979,9 +1075,9 @@ void UBakuTraffic::TickComponent(float Delta, ELevelTick TickType, FActorCompone
 		if (Car.AsideTo == 0.0f && Causes[i] && !bHeld && Car.Waits > (Causes[i] == 1 ? 5.0f : 2.0f) && (Pictures + i) % 40 == 0)
 		{
 			No = FString::Printf(TEXT("x %.0f y %.0f: "), Car.Body->GetComponentLocation().X / 100.0, -Car.Body->GetComponentLocation().Y / 100.0);
-			for (const float To : { -2.4f, -3.2f, 2.4f, 3.2f }) { if (Passes(i, To)) { Car.AsideTo = To; Rounds++; break; } }
+			for (const float To : { -2.4f, -3.2f, 2.4f, 3.2f }) { if (Passes(i, To)) { Car.AsideTo = To; Car.bMakesWay = false; Rounds++; break; } }
 		}
-		else if (Car.AsideTo != 0.0f && (Pictures + i) % 12 == 0 && Passes(i, 0.0f)) { Car.AsideTo = 0.0f; }
+		else if (Car.AsideTo != 0.0f && !Car.bMakesWay && (Pictures + i) % 12 == 0 && Passes(i, 0.0f)) { Car.AsideTo = 0.0f; }
 		// The street stays shut: after a while somebody tows the wreck away.
 		if (Causes[i] == 2 && !bHeld && Car.Waits > 25.0f)
 		{
@@ -1000,12 +1096,18 @@ void UBakuTraffic::TickComponent(float Delta, ELevelTick TickType, FActorCompone
 		}
 	}
 	Jostle();
-	if (Pictures > 30) { Slowest = FMath::Max(Slowest, float((FPlatformTime::Seconds() - Began) * 1000.0)); }
+	if (const float Took = float((FPlatformTime::Seconds() - Began) * 1000.0); Pictures > 30) { Slowest = FMath::Max(Slowest, Took); Slow += Took > 6.0f; }
 }
 
 bool UBakuTraffic::Owns(const UPrimitiveComponent* What) const { return Road && What && What->GetOwner() == Road; }
 
-float UBakuTraffic::Strike(const UPrimitiveComponent* Theirs, const FVector& Where, const FVector& Out, const FVector& Before, FVector& After)
+FVector UBakuTraffic::MovesOf(const UPrimitiveComponent* Theirs) const
+{
+	const FCar* Car = Cars.FindByPredicate([&](const FCar& C) { return C.Body.Get() == Theirs || C.Body.Get() == Theirs->GetAttachParent(); });
+	return Car ? Car->Moves : FVector::ZeroVector;
+}
+
+float UBakuTraffic::Strike(const UPrimitiveComponent* Theirs, const FVector& Where, const FVector& Out, const FVector& Before, FVector& After, float Mass)
 {
 	FCar* Car = Cars.FindByPredicate([&](const FCar& C) { return C.Body.Get() == Theirs || C.Body.Get() == Theirs->GetAttachParent(); });
 	After = Before;
@@ -1014,7 +1116,7 @@ float UBakuTraffic::Strike(const UPrimitiveComponent* Theirs, const FVector& Whe
 	if (Closing < 80.0) { return 0.0f; }
 	const USkeletalMeshComponent* Mine = CastChecked<ABakuDrivePawn>(GetOwner())->GetMesh();
 	// Two lumps of iron that crumple: hardly any bounce, and the heavier one goes on.
-	const double Heavy = FMath::Max(Mine->GetMass(), 800.0f), Bounce = 0.04;
+	const double Heavy = Mass > 0.0f ? Mass : FMath::Max(Mine->GetMass(), 800.0f) * (OldTraffic() ? 1.0f : Stronger), Bounce = 0.04;
 	const double Blow = (1.0 + Bounce) * Closing / (1.0 / Heavy + 1.0 / Car->Mass);	// kg cm/s
 	After = Before + Out * (Blow / Heavy);
 	if (!Car->bHit)
@@ -1072,10 +1174,23 @@ void UBakuTraffic::Unbolt(FCar& Car)
 	}
 	Body->SetMaxDepenetrationVelocity(NAME_None, 120.0f);	// one that stood with a wheel on the kerb must not jump off it
 	Body->SetMassOverrideInKg(NAME_None, Car.Mass, true);
-	Body->SetCenterOfMass(FVector(0.0, 0.0, -Car.Half.Z * 0.35));
+	Body->SetCenterOfMass(FVector(0.0, 0.0, -Car.Half.Z * 0.55));	// low, so that a bump from the side turns it round and does not lay it on its side
 	Body->SetLinearDamping(0.15f); Body->SetAngularDamping(0.8f);
 	Body->SetPhysicsLinearVelocity(Car.Moves);
 	Car.Since = 0.0f;
+}
+
+void UBakuTraffic::Hold(FCar& Car)
+{
+	// A box that is pushed at one corner trips over a kerb or is lifted by the nose that comes under it: one hit in sixteen threw a car on its side or two metres up. A car of the street slides and spins; it does not fly.
+	UBoxComponent* Body = Car.Body;
+	FVector Goes = Body->GetPhysicsLinearVelocity(), Turn = Body->GetPhysicsAngularVelocityInRadians();
+	if (Goes.Z < -500.0 || (Goes.SizeSquared() < 900.0 && Turn.SizeSquared() < 0.04)) { return; }	// it falls, or it lies still
+	if (const double Rise = 60.0 + 0.15 * Goes.Size2D(); Goes.Z > Rise) { Goes.Z = Rise; Body->SetPhysicsLinearVelocity(Goes); }
+	const FVector Up = Body->GetUpVector(), Rights = (Up ^ FVector::UpVector).GetSafeNormal();	// turning about this it comes upright
+	if (Rights.IsZero()) { return; }
+	const double Tilt = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Up.Z, -1.0, 1.0))), Least = Tilt < 12.0 ? -0.9 : Tilt < 25.0 ? -0.3 : 0.4;
+	if (const double Rate = Turn | Rights; Rate < Least) { Body->SetPhysicsAngularVelocityInRadians(Turn + Rights * (Least - Rate)); }
 }
 
 void UBakuTraffic::Loosen(FCar& Car, const FVector& Push, const FVector& Where)
@@ -1174,7 +1289,7 @@ void UBakuTraffic::Jostle()
 			Cars[i].Body->SetPhysicsLinearVelocity(Cars[i].Moves);
 			Knocked++;
 			const float Far = FVector::Dist(Where, Player()->GetActorLocation()) / 100.0;
-			BakuSounds::Play(this, Closing < 400.0 ? TEXT("bump") : TEXT("crash"), FMath::Clamp(float(Closing) / 1500.0f, 0.2f, 1.0f) * 15.0f / (15.0f + Far), 0.95f);
+			BakuSounds::Hit(this, float(Closing) / 100.0f, FMath::Clamp(float(Closing) / 1500.0f, 0.2f, 1.0f) * 15.0f / (15.0f + Far), 0.95f);
 		}
 	}
 }
@@ -1195,6 +1310,78 @@ bool UBakuTraffic::Seen(const FVector& At) const
 		if (!GetWorld()->LineTraceSingleByChannel(Wall, Eye, Eye + To + Part, ECC_Visibility, Rule)) { return true; }
 	}
 	return false;
+}
+
+bool UBakuTraffic::CutsIn(const FCar& Car, int32 Turn) const
+{
+	const FVector Moves = Player()->GetVelocity();
+	const double V = Moves.Size2D();
+	if (V < Fast || OldTraffic()) { return false; }
+	const FVector U = Moves.GetSafeNormal2D();
+	FVector In, Out;
+	On(Turn, 0.0f, &In); On(Turn, LongOf(Turn), &Out);
+	// Who drives on straight, with him or towards him, is no danger to him, and must not stop before his nose either.
+	if (FMath::Abs(In | U) > 0.8 && FMath::Abs(Out | U) > 0.8) { return false; }
+	if ((In | U) > 0.8) { return false; }
+	const FVector To = On(Turn, LongOf(Turn) * 0.5f) - Player()->GetActorLocation();
+	return (To | U) > 0.0 && (To | U) < V * 3.2 && FMath::Abs(To | RightOf(U)) < 900.0 && FMath::Abs(To.Z) < 600.0;
+}
+
+bool UBakuTraffic::RoomBeside(int32 Me, float To) const
+{
+	const FCar& Car = Cars[Me];
+	const UWorld* World = GetWorld();
+	const UBakuBreak* Breaks = CastChecked<ABakuDrivePawn>(GetOwner())->GetBreaks();
+	FCollisionQueryParams Rule(NAME_None, true, Road);
+	Rule.AddIgnoredActor(GetOwner());
+	Rule.AddIgnoredActor(Player());
+	const float Until = FMath::Clamp(Car.V * 2.6f, 12.0f, 36.0f);
+	for (float D = 3.0f; D < Until; D += 4.0f)
+	{
+		FVector Way;
+		const FVector Lane = Ahead(Car, D, &Way), Right = RightOf(Way), At = Lane + Right * (To * 100.0);
+		if (World->OverlapBlockingTestByChannel(At + FVector(0, 0, 100), Way.ToOrientationQuat(), ECC_Visibility, FCollisionShape::MakeBox(FVector(Car.Half.X, Car.Half.Y + 12.0, 50.0)), Rule)) { return false; }
+		if (!Breaks->Clear(At - Way * Car.Half.X, At + Way * Car.Half.X, Car.Half.Y + 12.0)) { return false; }
+		FHitResult Mid, Edge;
+		const FVector Rim = At + Right * (FMath::Sign(To) * (Car.Half.Y - 10.0));
+		if (!World->LineTraceSingleByChannel(Mid, Lane + FVector(0, 0, 130), Lane - FVector(0, 0, 250), ECC_Visibility, Rule) || !World->LineTraceSingleByChannel(Edge, Rim + FVector(0, 0, 130), Rim - FVector(0, 0, 250), ECC_Visibility, Rule)
+			|| FMath::Abs((Edge.ImpactPoint.Z - Mid.ImpactPoint.Z) - (Rim.Z - Lane.Z)) > 9.0) { return false; }
+	}
+	const FVector Here = Car.Body->GetComponentLocation(), Nose = Car.Body->GetForwardVector().GetSafeNormal2D(), Right = RightOf(Nose);
+	for (int32 j = 0; j < Cars.Num(); j++)
+	{
+		if (j == Me) { continue; }
+		const FVector Theirs = Cars[j].Body->GetComponentLocation() - Here;
+		const double Aside = Theirs | Right;
+		if (FMath::Abs(Theirs | Nose) < 1100.0 && Aside * To > 0.0 && FMath::Abs(Aside) < FMath::Abs(To) * 100.0 + Car.Half.Y + Cars[j].Half.Y + 40.0 && FMath::Abs(Theirs.Z) < 300.0) { return false; }
+	}
+	return true;
+}
+
+void UBakuTraffic::MakeWay(int32 Me, const FVector& At, const FVector& Moves, float Delta)
+{
+	FCar& Car = Cars[Me];
+	if (Car.bMakesWay)
+	{
+		if (Car.Way > 0.0f && (Car.Way -= Delta) <= 0.0f) { Car.AsideTo = 0.0f; }
+		if (Car.AsideTo == 0.0f && Car.Aside == 0.0f && Car.Lean == 0.0f) { Car.bMakesWay = false; }
+	}
+	if ((Pictures + Me) % 6 || Car.bHit || Car.bActs || Car.V < 2.0f || Car.Who % 8 == 0) { return; }	// one of eight sleeps at the wheel
+	if (!Car.bMakesWay && (Car.AsideTo != 0.0f || Car.Aside != 0.0f)) { return; }
+	const double V = Moves.Size2D();
+	if (V < Fast) { return; }
+	const FVector U = Moves.GetSafeNormal2D(), To = Car.Body->GetComponentLocation() - At, Nose = Car.Body->GetForwardVector().GetSafeNormal2D();
+	const double Far = To | U, Side = To | RightOf(U), Same = Nose | U, Closing = V - Car.V * 100.0 * Same;
+	if (FMath::Abs(Same) < 0.8 || FMath::Abs(To.Z) > 600.0 || Closing < 500.0 || Far < 0.0 || Far > Closing * 4.5 || FMath::Abs(Side) > 330.0 + Far * 0.06) { return; }
+	// Where his line runs, seen from this car: metres to its right.
+	const double Line = -(To | RightOf(Nose)) / 100.0;
+	float Goes = 0.0f;
+	if (Line > 1.3) { if (Same > 0.0) { for (const float Try : { -0.9f, -0.5f }) { if (RoomBeside(Me, Try)) { Goes = Try; break; } } } }
+	else { for (const float Try : { 1.3f, 0.9f, 0.5f }) { if (RoomBeside(Me, Try)) { Goes = Try; break; } } }
+	if (Car.bMakesWay && Car.AsideTo * Goes < 0.0f) { Car.Way = 1.2f; return; }	// not to and fro before him
+	if (Goes == 0.0f) { return; }
+	Yielded += !Car.bMakesWay;
+	Car.bMakesWay = true; Car.AsideTo = Goes; Car.Way = 1.2f;
 }
 
 bool UBakuTraffic::Passes(int32 Me, float To) const

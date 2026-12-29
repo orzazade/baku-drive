@@ -248,7 +248,9 @@ int32 UBakuPeople::Belong(const FVector& Here) const
 			}
 		}
 	}
-	return FMath::Min(Most, FMath::RoundToInt32(Sum * Spaced / Apart));
+	// -BakuAlone: nobody walks about, only those a film puts there.
+	static const bool bAlone = FParse::Param(FCommandLine::Get(), TEXT("BakuAlone"));
+	return bAlone ? 0 : FMath::Min(Most, FMath::RoundToInt32(Sum * Spaced / Apart));
 }
 
 bool UBakuPeople::Add(bool bFirst)
@@ -314,10 +316,11 @@ bool UBakuPeople::Add(bool bFirst)
 
 bool UBakuPeople::Pick(int32& Figure, int32& Slot, int32 But)
 {
+	// The street leaves one copy of everybody: the story may want to place Rena while all others are out.
 	for (int32 Try = 0; Try < 5; Try++)
 	{
 		Figure = Dice.RandRange(0, Figures.Num() - 1);
-		if (Figure != But && !Figures[Figure].bPlayer && !Spare[Figure].IsEmpty()) { Slot = Spare[Figure].Pop(); return true; }
+		if (Figure != But && !Figures[Figure].bPlayer && Spare[Figure].Num() > 1) { Slot = Spare[Figure].Pop(); return true; }
 	}
 	return false;
 }
@@ -500,7 +503,7 @@ bool UBakuPeople::May(const FPerson& One) const
 	const float Time = One.Long / (One.Speed * 1.2f);
 	const ABakuDrivePawn* Car = CastChecked<ABakuDrivePawn>(GetOwner());
 	// The player: when he comes too fast to stop at his ease, nobody steps out.
-	const FVector Moves = Car->GetVelocity(), At = Car->GetActorLocation();
+	const FVector Moves = Car->PlayerMoves(), At = Car->PlayerStands().GetLocation();
 	const double Speed = Moves.Size2D(), Stop = Speed * Speed / 900.0 + 900.0;
 	const FVector Near_ = FMath::ClosestPointOnSegment(At, A, B);
 	if (FMath::Abs(At.Z - Near_.Z) < 400.0)
@@ -519,9 +522,17 @@ bool UBakuPeople::Pose(const FString& Name, const FVector& At, float Yaw, int32 
 	FHitResult Ground;
 	FCollisionQueryParams Rule(NAME_None, false, GetOwner());
 	FPerson& One = Posed.AddDefaulted_GetRef();
-	One.Figure = Figure; One.Slot = Spare[Figure].Pop(); One.Does = Does; One.Yaw = Yaw; One.Pick = 0.3f;
+	One.Figure = Figure; One.Slot = Spare[Figure].Pop(); One.Does = Does; One.Yaw = Yaw; One.Pick = 0.3f; One.Speed = 0.0f;
 	One.At = GetWorld()->LineTraceSingleByChannel(Ground, At + FVector(0.0, 0.0, 150.0), At - FVector(0.0, 0.0, 600.0), ECC_Visibility, Rule) ? Ground.ImpactPoint : At;
 	return true;
+}
+
+void UBakuPeople::Direct(int32 Who, const FVector& At, float Yaw, int32 Does, float Speed)
+{
+	if (!Posed.IsValidIndex(Who)) { return; }
+	FPerson& One = Posed[Who];
+	One.At = At; One.Does = Does; One.Speed = Speed;
+	One.Yaw = Speed > 0.0f ? Yaw : One.Yaw + FMath::FindDeltaAngleDegrees(One.Yaw, Yaw) * 0.08f;
 }
 
 void UBakuPeople::Hold(const FPerson& One, const FTransform& Stands_, int32 (&Used)[3])
@@ -551,12 +562,12 @@ void UBakuPeople::TickComponent(float Delta, ELevelTick TickType, FActorComponen
 	Pictures++;
 	const ABakuDrivePawn* Car = CastChecked<ABakuDrivePawn>(GetOwner());
 	const AActor* Me = Car->Here();
-	const FVector Here = Me->GetActorLocation(), Moves = Car->GetVelocity();
+	const FVector Here = Me->GetActorLocation(), Moves = Car->PlayerMoves();
 	const APlayerController* Hand = GetWorld()->GetFirstPlayerController();
 	const FVector Sees = Hand && Hand->PlayerCameraManager ? Hand->PlayerCameraManager->GetCameraRotation().Vector() : Me->GetActorForwardVector();
-	const FTransform Box(Car->GetActorQuat(), Car->GetActorLocation());
+	const FTransform Box = Car->PlayerStands();	// the car, or the motorcycle he rides
 	// It ran into something: half a car length of its speed gone in one picture is no braking.
-	if (Before.Size() > 500.0 && (Moves - Before).Size() > 420.0 && !Moves.IsZero()) { Bang(Car->GetActorLocation()); }
+	if (Before.Size() > 500.0 && (Moves - Before).Size() > 420.0 && !Moves.IsZero()) { Bang(Box.GetLocation()); }
 	Before = Moves;
 	Street_.Reset();
 	// Does a car stand there, one of the street or the player's?
@@ -642,9 +653,16 @@ void UBakuPeople::TickComponent(float Delta, ELevelTick TickType, FActorComponen
 			else if (One.Rests <= 0.0f)
 			{
 				const float Was_ = One.S;
+				On(*Walk, One.S, Way);
 				// He does not leave his line behind while he walks round something.
 				// On the street he stops for a car that is where he wants to step.
 				bHalts = One.bGoes && Car->GetTraffic() && Car->GetTraffic()->Stands(One.At + FVector(Way, 0.0) * (One.Way * 95.0), 45.0);
+				// The flank of a long one that turns comes nearer while he stands: a step back, as everybody does.
+				if (One.bGoes && Car->GetTraffic() && Car->GetTraffic()->Stands(One.At, 60.0, true))
+				{
+					bHalts = true;
+					if (!Car->GetTraffic()->Stands(One.At - FVector(Way, 0.0) * (One.Way * 95.0), 45.0)) { One.S -= 1.6f * One.Speed * One.Way * Delta; }
+				}
 				// Put out of his car he goes round what stands between him and the pavement.
 				const bool bBlocked = One.bOut && Stands_(One.At - FVector(One.Aside.GetSafeNormal() * 90.0, 0.0));
 				if (One.bOut && Stands_(One.At + FVector(Way, 0.0) * (One.Way * 90.0))) { bHalts = true; if (bBlocked && Dice.FRand() < Delta) { One.Way = -One.Way; } }
@@ -736,9 +754,9 @@ void UBakuPeople::TickComponent(float Delta, ELevelTick TickType, FActorComponen
 			One.At = On(*Walk, One.S, Way) + FVector(One.Aside, 0.0);
 			One.At.Z = FMath::FInterpTo(Was.Z, One.At.Z, Delta, 12.0f);
 		}
-		Scare(One, Car->GetActorLocation(), Moves, Box, Delta);
+		Scare(One, Box.GetLocation(), Moves, Box, Delta);
 		// Nobody walks through the player either.
-		if (Me != GetOwner()) { FVector2D Off(One.At - Here); if (const double Far = Off.Size(); Far < 65.0 && Far > 1.0) { const FVector2D Push = Off / Far * (65.0 - Far); One.Aside += Push; One.At += FVector(Push, 0.0); } }
+		if (Me != GetOwner() && !Car->Rides()) { FVector2D Off(One.At - Here); if (const double Far = Off.Size(); Far < 65.0 && Far > 1.0) { const FVector2D Push = Off / Far * (65.0 - Far); One.Aside += Push; One.At += FVector(Push, 0.0); } }
 
 		const FVector2D Step(One.At - Was);
 		const float Speed = Step.Size() / FMath::Max(Delta, 0.001f);
@@ -763,7 +781,7 @@ void UBakuPeople::TickComponent(float Delta, ELevelTick TickType, FActorComponen
 	for (FPerson& One : Posed)
 	{
 		One.Gait.Go(One.Does);
-		One.Gait.Tick(Figures[One.Figure], 0.0f, Delta);
+		One.Gait.Tick(Figures[One.Figure], One.Speed, Delta);
 		float Numbers[4];
 		One.Gait.Write(Figures[One.Figure], One.Pick, Numbers);
 		Drawn[One.Figure]->UpdateInstanceTransform(One.Slot, FTransform(FRotator(0.0, One.Yaw, 0.0), One.At), true, false, true);

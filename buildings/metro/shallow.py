@@ -27,6 +27,15 @@ def mouths(name, top, tint):
     k = dict(y0=IN - TRACK, z1=top, tint=tint, lap=0); return {name: lambda: track.mouth(name, 'TunnelMouth for a narrow platform between the tracks', **k), name + 'Left': lambda: track.mouth_left(name + 'Left', f'The same as {name} with the platform at +y', **k)}
 
 
+def mouths_of(name, y0, top, tint, mat='Marble', lap=0):
+    """The end walls for any platform and in any stone: y0 = where the front begins, seen from the middle of the track; top: its height."""
+    def f(left):
+        p = track.mouth_left(name + 'Left', f'The same as {name} with the platform at +y', y0=y0, z1=top, tint=tint, lap=lap) if left else track.mouth(name, 'End wall of the platform with the opening for the train', y0=y0, z1=top, tint=tint, lap=lap)
+        if mat != 'Marble': p.S[mat] = p.S.pop('Marble')
+        return p
+    return {name: lambda: f(0), name + 'Left': lambda: f(1)}
+
+
 def lamps(p, x0, x1, y, z, s, lumen=5200, warm=4300, n=1):
     """n tubes in a row on the wall at y, looking to s."""
     d = (x1 - x0)/n
@@ -75,7 +84,7 @@ def well(name, what, looks, flights=(17, 17), land=1.5, length=15.2, ceiling=5.4
                 for u, v in ((.12, .42), (.58, .88)):
                     A, B = [np.array([a + (b - a)*t, s*(SIDE - .11), za + (zb - za)*t + .92]) for t in (u, v)]; p.bar('Paint', A, B, .13, .05, (0, -s, 0), looks['rail'], True)
                     for t in (.12, .88): c = A + (B - A)*t; p.rod('Metal', [c - [0, 0, .0], c + [0, s*.11, 0]], .018, 6, '9a9da0')
-        lamps(p, slope[0] + .3 if slope else 2.2, L - .4, s*SIDE, top - .25, -s, 6500, looks.get('warm', 4300), 3 if slope else 5); p.hits_box((0, s*SIDE, -.3), (L, s*(SIDE + .35), top)); p.hits_box((-.0, s*SIDE, 0), (.3, s*IN, LINTEL))
+        lamps(p, slope[0] + .3 if slope else 2.2, L - .4, s*SIDE, top - .25, -s, looks.get('lumen', 6500), looks.get('warm', 4300), 3 if slope else 5); p.hits_box((0, s*SIDE, -.3), (L, s*(SIDE + .35), top)); p.hits_box((-.0, s*SIDE, 0), (.3, s*IN, LINTEL))
     if slope:
         n = np.array([slope[1] - top, 0, slope[0] - 1.]); n = -n/np.linalg.norm(n)
         for a, b in ((-SIDE, 0), (0, SIDE)): flat(p, 'Paint', [(1., a, slope[1]), (slope[0], a, top), (slope[0], b, top), (1., b, slope[1])], n, 'e9e9e7', axes=(0, 1))

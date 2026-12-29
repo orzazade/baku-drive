@@ -64,7 +64,7 @@ def roof_green():
         x0, x1 = a + .05 + (b - a - .1)*i/10, a + .05 + (b - a - .1)*(i + 1)/10
         for v0, v1 in ((-y - .2, 0), (0, y + .2)): glass(p, [(x0 + .008, v0 + .008, up(x0) + .10), (x1 - .008, v0 + .008, up(x1) + .10), (x1 - .008, v1 - .008, up(x1) + .10), (x0 + .008, v1 - .008, up(x0) + .10)])
     beam(p, (X[-1], -y, up(X[-1]) - .12), (X[-1], y, up(X[-1]) - .12), .08, .12, steel); glass(p, [(X[-1], -y + .05, z0 + .03), (X[-1], y - .05, z0 + .03), (X[-1], y - .05, up(X[-1]) - .18), (X[-1], -y + .05, up(X[-1]) - .18)])
-    beam(p, (a + .02, -y - .15, up(a) - .02), (a + .02, y + .15, up(a) - .02), .06, .22, 'dfe2e0'); p.solid((a, -y - .2, 2.2), (b, y + .2, 3.5)); p.lamp((2., 0, up(2.) - .1), (.2, 1.2), 5000, 1800); p.box('Lamp', (1.9, -.6, up(2.) - .10), (2.1, .6, up(2.) - .07), 'ffffff'); return p
+    beam(p, (a + .02, -y - .15, up(a) - .02), (a + .02, y + .15, up(a) - .02), .06, .22, 'dfe2e0'); [p.solid((a + (b - a)*i/4, -y - .2, up(a + (b - a)*(i + 1)/4) - .12), (a + (b - a)*(i + 1)/4, y + .2, up(a + (b - a)*i/4) + .15)) for i in range(4)]; p.lamp((2., 0, up(2.) - .1), (.2, 1.2), 5000, 1800); p.box('Lamp', (1.9, -.6, up(2.) - .10), (2.1, .6, up(2.) - .07), 'ffffff'); return p
 
 
 def roof_point():
@@ -111,12 +111,23 @@ Piece.lathe_at = lathe_at
 
 
 # ---- signs
-def pole_sign(name, what, spot, size=.62, high=2.9, box=False):
-    p = Piece(name, what, seed=8); p.lathe_at((0, 0, 0), [(.09, 0), (.09, .02), (.04, .05), (.034, .06), (.034, high - size - .02 if box else high), (0, high + .005 - (size + .02 if box else 0))], '8d9194', 12); a = size/2
-    if box: p.box('Steel', (-a, -.07, high - size), (a, .07, high), 'e4e4e2', bevel=.01); d = .071
-    else: p.box('Steel', (-a, -.052, high - size - .05), (a, -.036, high - .05), '9fa3a6'); d = .0525
-    zz = high - size - (0 if box else .05); show(p, spot, [(-a + .01, -d, zz + .01), (a - .01, -d, zz + .01), (a - .01, -d, zz + size - .01), (-a + .01, -d, zz + size - .01)], (0, -1, 0))
-    if box: show(p, spot, [(a - .01, d, zz + .01), (-a + .01, d, zz + .01), (-a + .01, d, zz + size - .01), (a - .01, d, zz + size - .01)], (0, 1, 0))
+def pole_sign(name, what, spot, size=.62, high=2.9):
+    p = Piece(name, what, seed=8); p.lathe_at((0, 0, 0), [(.09, 0), (.09, .02), (.04, .05), (.034, .06), (.034, high), (0, high + .005)], '8d9194', 12); a = size/2
+    p.box('Steel', (-a, -.052, high - size - .05), (a, -.036, high - .05), '9fa3a6'); d = .0525
+    zz = high - size - .05; show(p, spot, [(-a + .01, -d, zz + .01), (a - .01, -d, zz + .01), (a - .01, -d, zz + size - .01), (-a + .01, -d, zz + size - .01)], (0, -1, 0))
+    p.solid((-.1, -.1, 0), (.1, .1, high)); return p
+
+
+def metro_post(size=1.2, high=6.2, ground='b40008', ink='ffffff'):
+    """The way in of the metro, to be seen from 100 m and from every side: a tall post with a lit red box, a plain white M on its four faces. A red M on white turned pink from 60 m on, the red box stays red. It stands free over kiosks, parked cars and heads."""
+    p = Piece('SignMetro', 'lit red box with a white M on all four faces, on a tall post', seed=8); a = size/2; z = high - size
+    p.lathe_at((0, 0, 0), [(.20, 0), (.20, .03), (.10, .09), (.085, .12), (.085, z - .03), (0, z - .03)], '8d9194', 16); p.box('Steel', (-a - .03, -a - .03, z - .05), (a + .03, a + .03, z), '3a3d40', bevel=.01); p.box('Steel', (-a - .03, -a - .03, high), (a + .03, a + .03, high + .05), '3a3d40', bevel=.01)
+    for x in (-1, 1):
+        for y in (-1, 1): p.box('Steel', (x*a - .025, y*a - .025, z), (x*a + .025, y*a + .025, high), '3a3d40')
+    half = [[(.07, .13), (.23, .13), (.385, .87), (.25, .87)], [(.3243, .58), (.5, .32), (.5, .60), (.385, .87)]]; letter = half + [[(1 - u, v) for u, v in q[::-1]] for q in half]
+    for r in ((1, 0), (0, 1), (-1, 0), (0, -1)):          # r: to the right as one looks at this face
+        n = (r[1], -r[0], 0.); at = lambda u, v, o: tuple(n[k]*(a + o) + (r + (0,))[k]*(u - .5)*size for k in (0, 1)) + (z + v*size,)
+        for q, o, tint in [([(0, 0), (1, 0), (1, 1), (0, 1)], 0., ground)] + [(q, .012, ink) for q in letter]: p.oriented('GlowSign', [at(u, v, o) for u, v in q], [n]*4, q, [(0, 1, 2), (0, 2, 3)], tint)
     p.solid((-.1, -.1, 0), (.1, .1, high)); return p
 
 
@@ -191,7 +202,7 @@ def things():
     seen = set(); yield lambda: name_piece('NamePassage', ['YERALTI', 'PİYADA KEÇİDİ'], .17, .30)
     for s, n in names().items():
         if n not in seen: seen.add(n); yield lambda s=s, n=n: name_piece(n, ['BAKI METROPOLİTENİ', f'“{upper(s.replace("-2", ""))}”', 'STANSİYASI'] if len(s) > 12 else ['BAKI METROPOLİTENİ', f'“{upper(s.replace("-2", ""))}” STANSİYASI'])
-    yield roof_green; yield roof_point; yield rail_iron; yield lambda: pole_sign('SignWay', 'blue sign of a passage under the street, on a pole', 'way'); yield lambda: pole_sign('SignMetro', 'lit box with the red M on a pole', 'metro', .6, 3.4, True); yield exit_sign; yield board; yield lambda: shop_window(0); yield lambda: shop_window(1); yield kiosk; yield stall
+    yield roof_green; yield roof_point; yield rail_iron; yield lambda: pole_sign('SignWay', 'blue sign of a passage under the street, on a pole', 'way'); yield metro_post; yield exit_sign; yield board; yield lambda: shop_window(0); yield lambda: shop_window(1); yield kiosk; yield stall
 
 
 def upper(t): return t.replace('i', 'İ').replace('ı', 'I').upper()

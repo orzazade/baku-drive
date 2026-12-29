@@ -57,6 +57,7 @@ The small things that make a street look like Baku: traffic lights, planting and
 - `LaneArch` is the arch of the airport road: 17 m between the posts, four lanes, boards at x = -5.7, -1.9, 1.9, 5.7. `SignArch` has 15 m and three boards. Zero is the road deck. Free height 5.4 m. Both have a second hit box for the other post (`hit2`).
 - `StreetScreen` is the material of the small lights on the arch. It shines by day and by night.
 - `WaterBarrier` repeats every 2.4 m (half a white one, a red one, half a white one). `WorksFence` also goes every 2.4 m, but its panels stand apart (`kind: row`).
+- `BendBoardRight` and `BendBoardLeft` are the red board with one white arrow head (road sign 1.34) for sharp bends, 1.2 x 0.6 m on two posts, its foot edge 0.92 m up. The arrow points to the right or the left of the driver who looks at it. Several stand in a row, 1.3 m from middle to middle, along a curve too: turn each to the cars.
 - `PosterLantern` and `AdColumn` are the black and dark green ones of the avenues, `PosterCase` the one of today.
 
 ## Which one is the usual one

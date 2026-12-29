@@ -1,6 +1,6 @@
 # Files from Epic Games
 
-These files started as code of Unreal Engine's vehicle template, copyright Epic Games, Inc. Some are unchanged but for the name of the project. They are here under the [Unreal Engine licence](https://www.unrealengine.com/eula/unreal), which lets anyone pass on its examples, and not under the MIT licence of this project. All other files in this folder are ours, under MIT.
+These files started as code of Unreal Engine's vehicle template, copyright Epic Games, Inc. Some are unchanged but for the name of the project. They are here under the [Unreal Engine licence](https://www.unrealengine.com/eula/unreal), which lets anyone pass on its examples, and not under the MIT licence of this project. The motorcycle's physics in `BakuDrive/ProjectRide/` comes from [Project Ride](https://github.com/yousif-mohamed1/Project-Ride), under the MIT licence that lies beside it, with changes of ours. All other files in this folder are ours, under MIT.
 
 - `BakuDrive.Target.cs`
 - `BakuDrive/BakuDrive.Build.cs`

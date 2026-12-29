@@ -2,6 +2,7 @@
 
 
 #include "BakuDrivePlayerController.h"
+#include "BakuBike.h"
 #include "BakuRest.h"
 #include "BakuDrivePawn.h"
 #include "BakuDriveUI.h"
@@ -93,7 +94,12 @@ void ABakuDrivePlayerController::Tick(float Delta)
 {
 	Super::Tick(Delta);
 
-	if (IsValid(VehiclePawn) && IsValid(VehicleUI))
+	if (const ABakuBike* Bike = Cast<ABakuBike>(GetPawn()); Bike && IsValid(VehicleUI))
+	{
+		VehicleUI->UpdateSpeed(float(Bike->Physics().speed * 100.0));
+		VehicleUI->UpdateGear(int32(Bike->Physics().gear));
+	}
+	else if (IsValid(VehiclePawn) && IsValid(VehicleUI))
 	{
 		VehicleUI->UpdateSpeed(VehiclePawn->GetChaosVehicleMovement()->GetForwardSpeed());
 		VehicleUI->UpdateGear(VehiclePawn->GetChaosVehicleMovement()->GetCurrentGear());
@@ -107,7 +113,7 @@ void ABakuDrivePlayerController::OnPossess(APawn* InPawn)
 	// get a pointer to the controlled pawn
 	ABakuDrivePawn* Car = Cast<ABakuDrivePawn>(InPawn);
 	// The player on foot has no speed to show.
-	if (VehicleUI) { VehicleUI->SetVisibility(Car ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed); }
+	if (VehicleUI) { VehicleUI->SetVisibility(Car || Cast<ABakuBike>(InPawn) ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed); }
 	if (!Car) { return; }
 	VehiclePawn = Car;
 

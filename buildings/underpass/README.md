@@ -25,8 +25,8 @@ A piece is named style + piece: `SandPassage`, `GreyTurn90`. Things that stand i
 - **Stairs** to the street: `Mouth`, `Flight1`, `Rest1`, `Flight2`, `Flight3`, `Front3` from the street down, 12.1 m. With less room they are squeezed down to .8 (treads 24 cm), then the landing goes, and at 8.5 m the **mouth moves outward**. `Net.moved` says by how much. With more room the passage goes on under the ceiling first.
   `FlightIn`, `FlightIn5`, `FlightIn2`, `FlightIn1`: ten, five, two steps and one between two depths under a ceiling.
 - **Heights** (`floors`): all are whole steps of 15 cm. A mouth lies on the step nearest to its ground, a passage 4.5 m or a little more under the street above it. No piece slopes: the difference is covered steps, spread along a long passage, before the foot of a stair at its upper end. What is joined by a way too short for its steps goes down with its neighbour.
-  The ground is measured at the mouths only; between them it is an estimate (`field`).
-- **Places** (`choices`): the cutting stays 60 cm from every road and 50 cm from every house, with its parapets where that works, else with the hole alone. First along its own way, then turned (straight at the point below, or with a bend, along the street), at most 15 m from its place on the map. Narrower and shorter cuttings come after the good ones; the shortest has its roof 3 m under the street.
+  The ground comes from the game (`ground` in street.json, a height every 5 m): a passage lies 3.6 m or more under the lowest street along it, and its covered steps keep earth over their roof. Only where that piece is missing it is an estimate between the mouths (`field`).
+- **Places** (`choices`): the cutting lies where the map program itself says that there is room (`free` in street.json: it also knows car parks, corners and the famous buildings), on ground that is even to 65 cm over its corners. Without that answer it stays 60 cm from every road and 50 cm from every house, with its parapets where that works, else with the hole alone. First along its own way, then turned (straight at the point below, or with a bend, along the street), at most 15 m from its place on the map. Narrower and shorter cuttings come after the good ones; the shortest has its roof 3 m under the street.
   A mouth for which nothing fits is left out, its passage ends with `End`.
 - **What is changed in the net first** (`tidy`, each change is noted): points in one spot are one; passages that cross get a crossing; a way that runs back over itself loses that point; points on a straight way go; a way that leaves a point beside another one (less than 40 degrees) begins further along its neighbour;
   points too near for their two joints become one; two stairs side by side get one mouth.
@@ -39,17 +39,17 @@ Walls under the ground are one sheet that looks inwards: from the earth one woul
 
 ## How many can be laid
 
-All 79 underpasses and all 20 stations that have a way under the ground close without a gap, with 311 mouths. 7 stations have none: one walks in from the street (İçərişəhər, Sahil, 28 May, Bakmil, Şah İsmayıl Xətai, Nizami, Xocəsən).
-35 mouths are turned. Of those that moved half moved by less than 2.2 m, the furthest 14.5 m. 88 of 100 pieces of passage lie 4.4 to 6 m deep, the deepest 9.2 m (u249204934), the shallowest 3.4 m.
-Ten mouths are left out; `all.py` names them:
+Laid on the ground of 28 Dec 2026, with the streets as wide as the game builds them. All 79 underpasses and all 20 stations that have a way under the ground close without a gap, with 310 mouths. 7 stations have none: one walks in from the street (İçərişəhər, Sahil, 28 May, Bakmil, Şah İsmayıl Xətai, Nizami, Xocəsən).
+48 mouths are turned. Of those that moved half moved by less than 2.5 m, the furthest 15 m.
+Eleven mouths are left out; `all.py` names them:
 
 | net | mouth | why |
 |---|---|---|
-| u1358849636, u384682370, u626012953 | n3755580904, n4495113740, n5910234480 | a road or a house on every place |
-| u1132288129, u220915346, u401554124, u497270528 | n10557766674, n2558478171, n4039692680, n4888555282 | the way to every free place is too short for the stairs |
-| u220915346, u765600694, Memar Əcəmi-2 | n2558478189, n7150389472, n5164565952 | every free place runs into the passages of the net |
+| u1132288129, u1358849636, u384682370, u497270528, u626012953 | n10557766674, n3755580904, n4495113740, n4888555282, n5910234480 | a road or a house on every place |
+| u220915346 (two), u224648429, Dərnəgül | n2558478171, n3131694641, n6434248077, n5165707433 | the way to every free place is too short for the stairs |
+| u1514065898, u765600694 | n13831808107, n7150389472 | every free place runs into the passages of the net |
 
-So u1132288129, u1358849636 and u401554124 have one mouth only.
+To lay them again after the streets or the ground of the game changed: run its map maker with `UNDER=1`, then `tools/underpass_ground.py` of the game (writes street.json), then `places.py`, then `check.py`; places.json goes to `art/spans/UnderpassPlaces.json` there.
 Three underpasses (u1432286066, u1432286070, u315157123, 9 mouths) are not in street.json. They are laid flat, and nobody has looked where their roads and houses are.
 Doors to the hall stand 3 m before the point of the hall. Everything behind them belongs to `metro/`. `HallBehind` is a stopgap for behind the glass until there is a hall.
 Escalators in the list are laid as stairs, `notes` says where.

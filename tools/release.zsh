@@ -20,11 +20,11 @@ cp $new $app/Contents/MacOS/BakuDrive; strip -x $app/Contents/MacOS/BakuDrive 2>
 me=${HOME:t}; other=baku-drive-builders-of-the-open-city; other=${(r:$#me::-:)other}
 LC_ALL=C ME=$me OTHER=$other perl -pi -e 'BEGIN { $a = $ENV{ME}; $b = $ENV{OTHER}; ($c, $d) = map { join("", map { "$_\0" } split //) } $a, $b } s/\Q$a\E/$b/g; s/\Q$c\E/$d/g' $app/Contents/MacOS/BakuDrive
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier io.github.baku-drive" $app/Contents/Info.plist
-cp $root/share/CREDITS.md $root/share/GAME-LICENSE.md $app/Contents/Resources/; cp $root/art/letters/OFL.txt $app/Contents/Resources/FiraSans-OFL.txt
+cp $root/share/CREDITS.md $root/share/GAME-LICENSE.md $app/Contents/Resources/; cp $root/art/letters/OFL.txt $app/Contents/Resources/FiraSans-OFL.txt; cp $root/unreal/Source/BakuDrive/ProjectRide/LICENSE $app/Contents/Resources/ProjectRide-LICENSE.txt
 # Without the right to be looked into by a debugger, which the tested app has.
 codesign --force --sign - $app >> $log 2>&1 || { print "RELEASE FAILED: the system does not take the app, see $log"; exit 1 }
 # The plain files of the city lie packed in there, where a search over the finished app cannot see them.
-inside=$out/inside; rm -rf $inside; $ue/Engine/Binaries/Mac/UnrealPak $app/Contents/UE/BakuDrive/Content/Paks/BakuDrive-Mac.pak -extract $inside >> $log 2>&1
+inside=$out/inside; rm -rf $inside; for pak in $app/Contents/UE/BakuDrive/Content/Paks/*.pak; do $ue/Engine/Binaries/Mac/UnrealPak $pak -extract $inside >> $log 2>&1; done
 [[ -f $inside/BakuDrive/Content/City/Data/city.json ]] || { print "RELEASE FAILED: the plain files could not be looked at, see $log"; exit 1 }
 named=$(LC_ALL=C grep -r -a -l $me $inside || true); [[ -z $named ]] || { print "RELEASE FAILED: the name of the maker's folder is in:\n${named//$inside\//}"; exit 1 }
 # It says nothing, so a picture is the proof that it started and has a city.

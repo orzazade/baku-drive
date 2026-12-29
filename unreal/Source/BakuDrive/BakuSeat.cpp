@@ -43,6 +43,8 @@ UBakuSeat::UBakuSeat()
 void UBakuSeat::BeginPlay()
 {
 	Super::BeginPlay();
+	// Whoever works at this computer moves the mouse: that is not the player here. What the seat sends goes past this door.
+	if (GEngine && GEngine->GameViewport) { GEngine->GameViewport->SetIgnoreInput(true); }
 	FParse::Value(FCommandLine::Get(), TEXT("BakuSeat="), Folder);
 	IFileManager::Get().MakeDirectory(*(Folder / TEXT("pictures")), true);
 }
@@ -165,7 +167,8 @@ void UBakuSeat::TickComponent(float Delta, ELevelTick TickType, FActorComponentT
 	Played += Goes; Total += Goes;
 	const FStep& One = Steps[Now];
 	for (const FKey& Key : One.Keys) { if (Key != EKeys::MouseScrollUp && Key != EKeys::MouseScrollDown) { Send(Key, IE_Repeat); } }
-	for (const TPair<FKey, float>& Stick : One.Sticks) { Send(Stick.Key, IE_Axis, Stick.Value, Goes); }
+	// Not in the picture in which it is let go: the game adds both up, and the gas stayed pressed for good.
+	if (Clock < One.Long) { for (const TPair<FKey, float>& Stick : One.Sticks) { Send(Stick.Key, IE_Axis, Stick.Value, Goes); } }
 	if (!One.Mouse.IsZero())
 	{
 		const float Part = FMath::Min(Goes, One.Long - Clock + Goes) / One.Long;

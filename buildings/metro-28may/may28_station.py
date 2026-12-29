@@ -42,4 +42,4 @@ s.door('street', 'from the station square into the hall; exit 1 of the metro', u
 s.door('escalators top', 'from the hall into the pit of the escalators', tx, 0., tz, 0, 6.6, 3.73); s.door('escalators foot', 'from the slanting tunnel into the low hall', comb, 0., 0., 0, 6.6, 3.73); s.door('platform', 'from the low hall into the hall between the pillars', A, 0., 0., 0, 4.96, 3.2)
 s.door('cabbarli', 'end of the passage towards the station Cəfər Cabbarlı; its own corridor joins here', steps + 13.6, 5.65, 1.95, 0, 2.90, 2.40, square=True)
 for y, d in ((-2.325, 'down'), (-.775, 'down'), (.775, 'up'), (2.325, 'up')): s.escalators.append(dict(step='EscalatorStep', y=y, every=.405, speed=.75, runs=d, pieces=pieces, start=[s.R(comb), 0., 0.], turn=180))
-s.save(HERE, 'May28', tz, way_on='ten steps and three more lead from the hall to `cabbarli`, 1.95 m above the platform')
+s.save(HERE, 'May28', tz, map=s.on_map({'street': (40.379766, 49.848633), 'street 2': (40.379831, 49.849075)}, 340.1), way_on='ten steps and three more lead from the hall to `cabbarli`, 1.95 m above the platform')

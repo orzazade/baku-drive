@@ -82,7 +82,7 @@ private:
 	{
 		FString Wears; int32 Model = 0; bool bByCar = false; uint32 Who = 0;
 		/** It stands there and nobody sits in it: no driver, no lamps of the brake. */
-		bool bParked = false;
+		bool bParked = false, bDark = false;
 		TArray<FVector> Way; TArray<double> Far;
 		TArray<TPair<float, FVector>> Goes;
 		TArray<TArray<double>> Hurts;
@@ -90,11 +90,42 @@ private:
 		TArray<double> Fling;
 		/** `Lean`: it lies on its side from the start, by so many degrees. `Smokes`: how much steam comes out of its hood. */
 		double S = 0.0, Yaw = 0.0; float Lean = 0.0f, Smokes = 0.0f, V = 0.0f, Roll = 0.0f, Pitch = 0.0f, Stops = 0.0f; bool bStands = false;
+		/** `wears: "Voge"`: the motorcycle, with a rider on it unless it is parked. */
+		TWeakObjectPtr<class UBakuBikeBody> Bike;
+		/** Where it is just now, for a camera that follows it. */
+		FTransform Is;
+		/** How far its wheels were in the street and over it, cm, at the worst moment of the take. */
+		FVector2D Gaps = FVector2D::ZeroVector;
 	};
 	TArray<FActor> Actors;
+	/** Which one of them the camera follows (`follows` in `camera`), instead of the player's car. */
+	int32 Follows = INDEX_NONE;
+	/** Other numbers for `Follows`: a wagon of the metro, the platform it stops at. */
+	static constexpr int32 Train_ = -10, Station_ = -11;
+	void Ride(FActor& One, const FVector& Spot, double Yaw, float Delta);
 	/** Somebody who stands there and looks at a place. */
-	struct FFolk { FString Name; FVector At, Sees; int32 Does = 0; };
-	TArray<FFolk> Folk;
+	struct FFolk { FString Name; FVector At, Sees; int32 Does = 0; /** `train` or `station`: their places count from there. */ FString On; int32 Is = INDEX_NONE; /** Metres a second, straight on from `At` past `Sees`; at second 0 he is at `At`. */ float Walks = 0.0f; };
+	TArray<FFolk> Folk, Walkers;
+	/** The metro of the shot (BakuFilmMetro.cpp): the train from one station to another does something at second `At`. */
+	struct FMetro
+	{
+		bool bOn = false, bUnder = true;
+		FString From, To, Does = TEXT("stops");
+		float At = 0.0f, Room = 0.0f;
+		/** 0 is the one in front. `Crowd`: another number, other passengers. */
+		int32 Wagon = 2, Crowd = 0, Service = INDEX_NONE, Station = INDEX_NONE;
+		TArray<FVector2D> Dark;
+		double Event = 0.0, Begins = 0.0, Ran = 0.0;
+		TArray<FFolk> Riders;
+	} Metro;
+	void ReadMetro(const FJsonObject& Shot);
+	bool FindTrain(const struct FBakuMetroData& All);
+	void RunMetro(float Time);
+	bool IsMetroThere() const;
+	FTransform Frame(const FString& Of) const;
+	double Lasts(float From, float To) const;
+	double SpeedAt(float Time) const { return SpeedOf(Speeds, Time); }
+	static double SpeedOf(const TArray<FVector2D>& List, float Time);
 	/** A thing on the player's car: metres ahead, right and up. */
 	struct FProp { FString Mesh; FVector At; FRotator Turn; double Size = 1.0; };
 	TArray<FProp> Props;

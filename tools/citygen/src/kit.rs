@@ -6,10 +6,14 @@ use crate::surface::{rings, Layer, KERB};
 use crate::{chance, dist, level, mix, to_wall, Tiles};
 
 /// One placed copy of a shape. Turns in degrees as Unreal counts them, `colour` is multiplied with the shape's own.
+#[derive(Clone)]
 pub struct Piece { pub part: &'static str, pub at: [f64; 3], pub turn: f64, pub pitch: f64, pub roll: f64, pub size: [f64; 3], pub colour: [f32; 3] }
 impl Piece {
     pub fn new(part: &'static str, at: [f64; 3], turn: f64) -> Self { Piece { part, at, turn, pitch: 0.0, roll: 0.0, size: [1.0; 3], colour: [1.0; 3] } }
 }
+
+/// Bridges, tunnels, the ways under the street and what spans a road: their solid boxes and holes are in the ground already, so nothing that clears a square may take a piece of them.
+pub fn built_in(part: &str) -> bool { ["Span", "Tube", "Side", "Under", "LifeSignArch", "LifeLaneArch"].iter().any(|n| part.starts_with(n)) }
 
 type Bag = Vec<(&'static str, f64)>;
 /// A family of wall pieces. Heights in metres: ground floor, every other floor, and the edge on top. `out`: how far the pieces stand before the wall.

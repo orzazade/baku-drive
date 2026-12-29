@@ -4,7 +4,8 @@ import numpy as np
 import mason as m, bodies as bd, curtain as cw, ring, folded, cladding as cl
 from curtain import lay, unit
 import hall
-from hall import CREAM, CHROME, STEEL, DARK, RED, WHITE, CONCRETE, DEEP
+from hall import CREAM, CHROME, STEEL, DARK, RED, WHITE, CONCRETE
+DEEP = -1.9                     # the ground falls 1.7 m at one corner of its yard; the passages run below that
 
 dice = np.random.default_rng(712)
 WIDE, LONG = 23.3, 37.7

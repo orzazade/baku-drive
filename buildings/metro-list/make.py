@@ -211,8 +211,14 @@ for S in STATIONS:
                 if (x - xs[0])*to < run2: x = xs[0] + to*(run2 + 4)
             N.add(c, world(x, 0 if min(v[1] for v in ex) < 0 < max(v[1] for v in ex) else sum(v[1] for v in ex)/len(ex)), PASS, "crossing", "guess", "guess", "one passage across the street that joins the feet of the stairs on both sides, as at the stations where it is mapped")
             for i, (vx, vy) in zip(row, ex):
+                sg = -1 if vx > x else 1; turned = h.get("turned", {}).get(i)
+                if turned:                          # a glass hall that is open towards the station: in at its front, down towards its back, and back beside it under the ground
+                    m, long, side = turned; how = "the hall over it is open on the side of the station; the way turns round below and comes back beside it"; vx += sg*m
+                    N.add(f"n{i}", world(vx, vy), 0, "street", "osm", "guess", f"place from the map, {m} m further to the front of its hall; the depth is the street"); N.door[i] = f"n{i}"
+                    for name_, px, py in (("foot", vx - sg*long, vy), ("back", vx - sg*long, vy + side), ("corner", x, vy + side)): N.add(f"n{i}-{name_}", world(px, py), PASS, "turn", "guess", "guess", how)
+                    N.link(f"n{i}", f"n{i}-foot", "stairs", 4, "guess", "guess", how, width_sure="guess"); N.link(f"n{i}-foot", f"n{i}-back", "passage", 5, "guess", "guess", how)
+                    N.link(f"n{i}-back", f"n{i}-corner", "passage", 5, "guess", "guess", how); N.link(f"n{i}-corner", c, "passage", 5, "guess", "guess", "across the street"); continue
                 N.add(f"n{i}", world(vx, vy), 0, "street", "osm", "source", "place from the map, the depth is the street"); N.door[i] = f"n{i}"
-                sg = -1 if vx > x else 1
                 N.add(f"n{i}-foot", world(vx + sg*run2, vy), PASS, "turn", "guess", "guess", "foot of the stairs, 30 degrees steep, along the street"); N.link(f"n{i}", f"n{i}-foot", "stairs", 4, "guess", "guess", "stairs run along the street, as at the stations where they are mapped", width_sure="guess")
                 if (x - vx)*sg < run2 + .5:         # the foot already lies at the cross passage or past it: from there straight to its middle, else the way would run back under the stairs
                     N.link(f"n{i}-foot", c, "passage", 5, "guess", "guess", "from the foot of the stairs straight to the middle of the cross passage"); continue

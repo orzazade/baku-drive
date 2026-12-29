@@ -44,6 +44,7 @@ public:
 
 	/** The player's own figure; none when there are no people in this copy of the game. */
 	const FFigure* Player() const;
+	const TArray<FFigure>& All() const { return Figures; }
 	/** One figure, not yet attached or registered. */
 	static UInstancedStaticMeshComponent* Draw(AActor* Of, const FFigure& Who, int32 Count);
 
@@ -72,11 +73,18 @@ public:
 	bool PutOut(const FVector& At, const FVector& Away, bool bRoom);
 	/** For a film: the one with this name stands here, on the ground below `At`, and does `Does`. Nobody of that name, or not here yet: false. */
 	bool Pose(const FString& Name, const FVector& At, float Yaw, int32 Does);
+	/** Somebody of the story, who goes and does what he is told from now on: his number, or none without the figures. */
+	int32 Cast(const FString& Name, const FVector& At, float Yaw) { return Pose(Name, At, Yaw, Stands) ? Posed.Num() - 1 : INDEX_NONE; }
+	/** `Speed`: how fast he moves over the ground, cm/s, for his feet. He turns softly when he stands. */
+	void Direct(int32 Who, const FVector& At, float Yaw, int32 Does, float Speed);
+	const TArray<TObjectPtr<UInstancedStaticMeshComponent>>& Shapes() const { return Drawn; }
 	/** Somebody between two distances. */
 	bool Near(const FVector& From, double Least, double Most, FVector& At) const;
 
 	/** How many of them are within `Room` centimetres. */
 	int32 Within(const FVector& At, double Room) const { int32 Num = 0; for (const FPerson& One : People) { Num += FVector::DistSquared(One.At, At) < Room * Room; } return Num; }
+
+	friend class UBakuMetroCrowd;	// reads the figures where there is no car
 
 private:
 

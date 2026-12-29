@@ -1,5 +1,6 @@
 #include "BakuTrafficSound.h"
 #include "BakuDrivePawn.h"
+#include "BakuEcho.h"
 #include "BakuSounds.h"
 #include "BakuTraffic.h"
 #include "Camera/PlayerCameraManager.h"
@@ -110,7 +111,7 @@ void UBakuTrafficSound::BeginPlay()
 	if (FApp::IsUnattended() || !Traffic || !Traffic->IsOn()) { SetComponentTickEnabled(false); return; }
 	Wave = NewObject<USoundWaveProcedural>(this);
 	Wave->SetSampleRate(FBakuTrafficVoice::Rate);
-	Wave->NumChannels = 2; Wave->Duration = INDEFINITELY_LOOPING_DURATION; Wave->SoundGroup = SOUNDGROUP_Default; Wave->bLooping = false;
+	Wave->NumChannels = 2; Wave->Duration = INDEFINITELY_LOOPING_DURATION; Wave->SoundGroup = SOUNDGROUP_Default; Wave->bLooping = false; BakuEcho::Give(Wave);
 	BakuSounds::Keep(this, Wave, Player);
 }
 

@@ -23,7 +23,7 @@ def known(say, P, F, M, names, N):
     for i, w in enumerate(hall.SIDES):
         q = post[np.abs(post[:, 2] - 5.58) < .03][:, :2] - hall.T; s, o = q@w.e, q@w.n; k = np.abs(s - 23.75) < 1.; say(abs(o[k].max() - 5.75) < .1, f'canopy {i + 1}: stands out {o[k].max():.2f} m, wanted 5.75'); k = (o > -.04) & (np.abs(s - 23.75) < 8)
         say(abs(s[k].min() - 18.) < .7 and abs(s[k].max() - 29.5) < .7, f'canopy {i + 1}: from {s[k].min():.2f} to {s[k].max():.2f} m, wanted 18.0 to 29.5')
-    say(P[:, 2].min() <= -3., f'foot at {P[:, 2].min():.2f} m, at least 3 m below the ground')
+    say(P[:, 2].min() <= -1., f'foot at {P[:, 2].min():.2f} m, at least 1 m below the ground; passages run under it')
 
 
 if __name__ == '__main__': check.main(FOOT_WAS, HEIGHTS, EYES, BOX, solid=SOLID, more=known, hull_slack=.40)
