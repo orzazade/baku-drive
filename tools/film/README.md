@@ -9,7 +9,7 @@ PROFILE=standard zsh -f tools/film/take.zsh <folder> target/film/shots/<name>.js
 FILM=night python3 tools/film/cut.py <folder of the takes> <song.wav> <out folder> [height]
 ```
 
-A take is a ProRes film and the car's own sound as `.wav`. `SIZE=3840x2160` is the picture; bigger works too, for a shot that is cropped later. ProRes `standard` needs about 75 MB for a second of 4K.
+A take is a ProRes film and the car's own sound as `.wav`. `SIZE=3840x2160` is the picture; bigger works too, for a shot that is cropped later. ProRes `standard` needs about 75 MB for a second of 4K, `PROFILE=hevc` 25 with no difference to be seen in the finished film.
 
 | File | What it does |
 |---|---|

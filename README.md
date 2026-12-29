@@ -1,4 +1,4 @@
-<a href="#the-film"><img src="pictures/top.webp" width="100%" alt="Baku Drive: a man on the seaside boulevard at night, a red sports car in the streets of Baku, the Flame Towers at sunset"></a>
+<a href="#the-films"><img src="pictures/top.webp" width="100%" alt="Baku Drive: a man on the seaside boulevard at night, a red sports car in the streets of Baku, the Flame Towers at sunset"></a>
 
 <h1 align="center">Baku Drive</h1>
 
@@ -15,16 +15,20 @@ Free to play, and free to use in anything that makes no money. Made with Unreal 
 </p>
 
 <p align="center">
-<a href="#the-film">Film</a> &nbsp;•&nbsp; <a href="#the-city">City</a> &nbsp;•&nbsp; <a href="#what-you-can-do">What you can do</a> &nbsp;•&nbsp; <a href="#play">Play</a> &nbsp;•&nbsp; <a href="#change-it">Change it</a> &nbsp;•&nbsp; <a href="#help">Help</a> &nbsp;•&nbsp; <a href="#azərbaycanca">Azərbaycanca</a>
+<a href="#the-films">Films</a> &nbsp;•&nbsp; <a href="#the-city">City</a> &nbsp;•&nbsp; <a href="#what-you-can-do">What you can do</a> &nbsp;•&nbsp; <a href="#play">Play</a> &nbsp;•&nbsp; <a href="#change-it">Change it</a> &nbsp;•&nbsp; <a href="#help">Help</a> &nbsp;•&nbsp; <a href="#azərbaycanca">Azərbaycanca</a>
 </p>
 
-## The film
+## The films
+
+<a href="https://cdn.jsdelivr.net/gh/orzazade/baku-drive@main/pictures/teaser.mp4"><img src="pictures/teaser.jpg" width="100%" alt="Play the teaser: a flight over the bay towards the arch of the Crescent hotel"></a>
+
+The teaser, 82 seconds. The wind of Baku saw the city grow for nine hundred years and thinks it knows where you will go. It is wrong three times. There is a [full HD copy](https://github.com/orzazade/baku-drive/releases/download/v1/baku-drive-teaser.mp4) (108 MB) and one in [4K](https://github.com/orzazade/baku-drive/releases/download/v1/baku-drive-teaser-4k.mp4) (666 MB).
 
 <a href="https://cdn.jsdelivr.net/gh/orzazade/baku-drive@main/pictures/find-me.mp4"><img src="pictures/film.jpg" width="100%" alt="Play the film: at night a man walks up to his father's red sports car"></a>
 
 "Find Me", two minutes. Ten years ago a father drove into the night and never came home. Tonight his car did, with a map of seven places in it. There is a [full HD copy](https://github.com/orzazade/baku-drive/releases/download/v1/find-me.mp4) for a big screen (136 MB).
 
-<sub>In-engine footage, filmed with finer settings than the game uses while you play. Music: "Ride The Wind" by [Scott Buckley](https://www.scottbuckley.com.au), shortened, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).</sub>
+<sub>In-engine footage, filmed with finer settings than the game uses while you play. Music: "Uprising" in the teaser and "Ride The Wind" in "Find Me", both by [Scott Buckley](https://www.scottbuckley.com.au), shortened, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).</sub>
 
 ## The city
 
@@ -84,7 +88,7 @@ You can also take the metro. It has three lines and 27 stations. Look for the re
 
 Your father has left his times on fourteen ways through the city. Drive past his old car to start. Arrows on the road show where to go, and they turn red where you are too fast for the bend. One way is a race against the metro.
 
-The story has only just begun. The film shows where it goes.
+The story has only just begun. "Find Me" shows where it goes.
 
 ## Play
 

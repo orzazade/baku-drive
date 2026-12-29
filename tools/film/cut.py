@@ -45,9 +45,10 @@ LAST = ",format=yuv422p10le," + SAME + ("" if os.environ.get("GRAIN") == "0" els
 def ends(s):
     """A flash of light at the start of a piece, a fade into black at its end."""
     return (',fade=t=in:st=0:d=%.2f:color=white' % s['flash'] if s.get('flash') else '') + (',fade=t=out:st=%.3f:d=%.2f' % (s['long'] - s['dark'], s['dark']) if s.get('dark') else '')
+KIND = ['-c:v', 'prores_videotoolbox', '-profile:v', PIECES, '-pix_fmt', 'p210le'] if H <= 1500 else ['-c:v', 'hevc_videotoolbox', '-profile:v', 'main10', '-b:v', '200M', '-tag:v', 'hvc1', '-pix_fmt', 'p010le']      # the big one in a third of the room
 def piece(i):
     s = shots[i]; to = '%s/%02d_%s-%d.mov' % (out, i, s['take'], H); src = '%s/%s.mov' % (takes, s['take'])
-    if not os.path.exists(src): missing.append(s['take']); run('-f', 'lavfi', '-i', 'color=c=0x202020:s=%dx%d:r=%d' % (W, H, RATE), '-vf', 'format=yuv422p10le,' + SAME, '-frames:v', s['frames'], '-c:v', 'prores_videotoolbox', '-profile:v', PIECES, '-pix_fmt', 'p210le', to); return to
+    if not os.path.exists(src): missing.append(s['take']); run('-f', 'lavfi', '-i', 'color=c=0x202020:s=%dx%d:r=%d' % (W, H, RATE), '-vf', 'format=yuv422p10le,' + SAME, '-frames:v', s['frames'], *KIND, to); return to
     if os.path.exists(to) and os.path.getmtime(to) > max(os.path.getmtime(p) for p in (src, __file__, film.__file__, HERE + '/night.py')): return to
     has = int(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=nb_frames', '-of', 'csv=p=0', src], capture_output=True, text=True).stdout.strip(' ,\n') or 0)
     if has < round(s['from'] * RATE) + s['frames'] and not ROUGH: short.append('%s has %d pictures, %d are needed' % (s['take'], has, round(s['from'] * RATE) + s['frames']))
@@ -56,7 +57,7 @@ def piece(i):
         low = '%s/%s.mov' % (takes, s['under']); late = '%s/%s-late.png' % (out, s['take'])
         if not os.path.exists(low): missing.append(s['under'])
         else: film.runs_on(W // 4, H // 4).save(late); two = ['-ss', s['from'], '-i', low, '-loop', 1, '-framerate', RATE, '-i', late]; a, b = s['run']; soft = s.get('soft', 9); front = "[0:v]%sformat=gbrp16le[l];[1:v]format=gbrp16le[d];[2:v]format=gray,geq=lum='clip(((T-%.3f)/%.3f*%.1f-lum(X,Y))*%.1f,0,255)'[m];[m][0:v]scale2ref=flags=bilinear[m2][x];[x]nullsink;[m2]format=gbrp16le[mm];[d][l][mm]maskedmerge," % (s['over'] + ',' if s.get('over') else '', a, b - a, 255 + 255 / soft, soft)
-    run('-ss', s['from'], '-i', src, *two, '-frames:v', s['frames'], '-filter_complex', front + ('crop=iw*%.3f:ih*%.3f,' % (s['crop'], s['crop']) if s.get('crop') else '') + (s['fix'] + ',' if s.get('fix') else '') + LOOKS[s.get('look', 'day')].format(w=W, h=H, g=H / 240, s=H / 24) + (',tpad=stop_mode=clone:stop_duration=9' if ROUGH else '') + ends(s) + LAST, '-r', RATE, '-an', '-c:v', 'prores_videotoolbox', '-profile:v', PIECES, '-pix_fmt', 'p210le', to)
+    run('-ss', s['from'], '-i', src, *two, '-frames:v', s['frames'], '-filter_complex', front + ('crop=iw*%.3f:ih*%.3f,' % (s['crop'], s['crop']) if s.get('crop') else '') + (s['fix'] + ',' if s.get('fix') else '') + LOOKS[s.get('look', 'day')].format(w=W, h=H, g=H / 240, s=H / 24) + (',tpad=stop_mode=clone:stop_duration=9' if ROUGH else '') + ends(s) + LAST, '-r', RATE, '-an', *KIND, to)
     return to
 missing, short = [], []
 ROUGH = os.environ.get('ROUGH') == '1'      # a try: a take that is too short stands still at its end
@@ -141,7 +142,7 @@ card([(getattr(film, 'LINE', 'Free and open source'), BIG, .03, TY + .125 + BIG,
 T0 = getattr(film, 'TITLE_AT', END); T1 = getattr(film, 'LINE_AT', END + (1 if T0 == END else 0.25) if T0 <= END else T0 + 0.5)
 over += [(E1, T0 * BAR, (END + TITLE_BARS - T0) * BAR, 0.0 if T0 == END else 0.8), (E2, T1 * BAR, (END + TITLE_BARS - T1) * BAR, 0.5)]
 listing = out + '/list.txt'; tail = frame(END + TITLE_BARS) - frame(END); black = out + '/black.mov'
-run('-f', 'lavfi', '-i', 'color=c=black:s=%dx%d:r=%d' % (W, H, RATE), '-vf', 'format=yuv422p10le,' + SAME, '-frames:v', tail, '-c:v', 'prores_videotoolbox', '-profile:v', PIECES, '-pix_fmt', 'p210le', black)
+run('-f', 'lavfi', '-i', 'color=c=black:s=%dx%d:r=%d' % (W, H, RATE), '-vf', 'format=yuv422p10le,' + SAME, '-frames:v', tail, *KIND, black)
 open(listing, 'w').write(''.join("file '%s'\n" % os.path.abspath(p) for p in pieces + [black]))
 blender = subprocess.run('ls /Applications/Blender.app/Contents/Resources/*/python/bin/python3.*', shell=True, capture_output=True, text=True).stdout.split()[0]
 if os.path.exists(out + '/mix.wav'): os.remove(out + '/mix.wav')

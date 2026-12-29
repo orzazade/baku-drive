@@ -27,7 +27,7 @@ The map data in `mapdata` and the city made from it are under the [Open Database
 | Crashes, breaking glass and wood, tyres, horns, passing cars | Independent.nu, rubberduck and domasx2 on [OpenGameArt](https://opengameart.org), Joseph Sardin on [BigSoundBank](https://bigsoundbank.com) | CC0 |
 | The city: streets, sea, wind, parks, cafes, fountains, steps, doors, cats and dogs | USC Cinema / Sunset Editorial collection on [archive.org](https://archive.org) and others, each file named in `buildings/sounds/SOURCES.md` | CC0; some birds, the Caspian Sea and the underpass from the [radio aporee](https://aporee.org/maps/) sound map: public domain |
 | The engine of your car, only in the finished game | [Sonniss GDC 2024 Game Audio Bundle](https://sonniss.com/gameaudiogdc/) | for use in games, not to be passed on as sound files |
-| Music of the film | "Ride The Wind" by [Scott Buckley](https://www.scottbuckley.com.au), shortened | CC BY 4.0 |
+| Music of the films | "Uprising" and "Ride The Wind" by [Scott Buckley](https://www.scottbuckley.com.au), shortened | CC BY 4.0 |
 | Letters on signs | Fira Sans, Mozilla and others | SIL Open Font License |
 
 The `SOURCES.md` files in `art` and `buildings` list the photographs each model was compared with.
